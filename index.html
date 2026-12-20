@@ -122,6 +122,10 @@
       #prog-pill .chalk-card-sm { font-size: 0.72rem; padding: 0.15rem 0.5rem; max-width: 88vw; overflow: hidden; text-overflow: ellipsis; }
     }
     #prog-pill { top: 0.35rem; }
+    #ex-prompt.ex-touch { left: auto !important; right: calc(20px + env(safe-area-inset-right, 0px)) !important; bottom: calc(40px + env(safe-area-inset-bottom, 0px)) !important; transform: none !important; padding: 16px 18px !important; font-size: 14px !important; border-radius: 999px !important; max-width: 46vw; text-align: center; touch-action: manipulation; }
+    @media (max-width: 768px), (max-height: 520px) {
+      #ex-hud { top: calc(2.4rem + env(safe-area-inset-top, 0px)) !important; font-size: 11px !important; padding: 4px 9px !important; max-width: 64vw !important; line-height: 1.25 !important; border-width: 2px !important; box-shadow: 3px 3px 0 #18181b !important; }
+    }
     /* Figuritas de personajes */
     .chfig { position: relative; font-size: var(--fs, 9px); width: 4em; height: 6em; margin: 0 auto; }
     .chfig i { position: absolute; display: block; border: 0.18em solid #18181b; box-sizing: border-box; }
@@ -7579,6 +7583,29 @@ class StoryUI {
       .story-btn.primary { background: #d97706; border-color: #f59e0b; }
       .story-btn.primary:hover { background: #b45309; }
       .slot-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #1e293b; padding: 10px; border-radius: 10px; font-size: 13px; }
+      #story-hud-bar { top: calc(14px + env(safe-area-inset-top, 0px)); left: calc(16px + env(safe-area-inset-left, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); }
+      #story-dialogue { max-height: calc(100dvh - 24px); overflow-y: auto; }
+      .story-modal-card { max-height: 92dvh; overflow-y: auto; }
+
+      /* Móvil / pantallas bajas */
+      @media (max-width: 768px), (max-height: 520px) {
+        #story-hud-bar { top: calc(6px + env(safe-area-inset-top, 0px)); gap: 8px; }
+        #story-chapter-badge { font-size: 11px; padding: 4px 9px; border-radius: 8px; max-width: 62vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #story-pause-btn { font-size: 12px; padding: 5px 10px; border-radius: 8px; }
+        .cine-bar, #cine-bottom-wrap { height: 9dvh; min-height: 34px; }
+        #cine-bottom-wrap { padding: 0 64px 0 12px; }
+        #cine-subtitle { font-size: 12.5px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        #cine-skip-btn { right: 8px; padding: 4px 9px; font-size: 11px; }
+        #story-dialogue { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: min(94vw, 760px); max-height: 64dvh; padding: 10px 12px; border-radius: 12px; }
+        #dlg-speaker { font-size: 12px; margin-bottom: 4px; letter-spacing: 0.6px; }
+        #dlg-text { font-size: 14px; line-height: 1.35; margin: 0 0 8px; }
+        #dlg-choices { gap: 6px; }
+        .dlg-choice-btn { padding: 8px 11px; font-size: 13px; border-radius: 8px; min-height: 38px; }
+        .story-modal-card { padding: 12px 14px; gap: 7px; width: min(420px, 92vw); }
+        .story-modal-card h2 { font-size: 16px; margin-bottom: 2px; }
+        .story-btn { padding: 8px 12px; font-size: 13px; min-height: 38px; }
+        .slot-row { padding: 6px 8px; font-size: 11.5px; }
+      }
     `;
     document.head.appendChild(style);
 
@@ -7587,14 +7614,14 @@ class StoryUI {
     root.innerHTML = `
       <div id="story-hud-bar" class="story-hidden">
         <div id="story-chapter-badge">Capítulo 1</div>
-        <button id="story-pause-btn" class="interactive">Pausa [ESC]</button>
+        <button id="story-pause-btn" class="interactive">${(('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 900) ? '⏸ Pausa' : 'Pausa [ESC]'}</button>
       </div>
 
       <div id="story-cinematic" class="story-hidden">
         <div class="cine-bar"></div>
         <div id="cine-bottom-wrap" class="interactive">
           <div id="cine-subtitle"></div>
-          <button id="cine-skip-btn">Saltar [Espacio]</button>
+          <button id="cine-skip-btn">${(('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 900) ? 'Saltar ▸' : 'Saltar [Espacio]'}</button>
         </div>
       </div>
 
@@ -7952,9 +7979,36 @@ class StoryUI {
         camera.lookAt(sh.l.x, sh.l.y, sh.l.z);
         if (s._shot !== idx) { s._shot = idx; const el = document.getElementById('cine-subtitle'); if (el) el.textContent = sh.t; }
       }
+      const EXJOY = { x: 0, y: 0, tid: null };
+      const mobTxt = t => isTouchUIVisible() ? String(t).replace(/\s*\(WASD\)/g, ' (joystick)').replace(/\[E\]/g, '(botón 💬)').replace(/WASD/g, 'el joystick') : t;
+      function exJoyEnsure() {
+        let z = document.getElementById('ex-joy');
+        if (z) return z;
+        z = document.createElement('div'); z.id = 'ex-joy';
+        z.style.cssText = 'position:fixed;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:128px;height:128px;border-radius:50%;background:rgba(24,24,27,.42);border:3px solid rgba(255,255,255,.72);box-shadow:0 4px 12px rgba(0,0,0,.35);z-index:41;touch-action:none;display:none;-webkit-touch-callout:none;user-select:none';
+        const k = document.createElement('div');
+        k.style.cssText = 'position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#eab308;border:3px solid #18181b;box-shadow:0 2px 6px rgba(0,0,0,.5)';
+        z.appendChild(k);
+        const upd = t => {
+          const r = z.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, max = r.width / 2 - 22;
+          let dx = t.clientX - cx, dy = t.clientY - cy; const d = Math.hypot(dx, dy);
+          if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+          k.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+          const nx = dx / max, ny = dy / max;
+          EXJOY.x = Math.abs(nx) > 0.15 ? nx : 0; EXJOY.y = Math.abs(ny) > 0.15 ? ny : 0;
+        };
+        const reset = () => { EXJOY.x = 0; EXJOY.y = 0; EXJOY.tid = null; k.style.transform = ''; };
+        z._reset = reset;
+        z.addEventListener('touchstart', e => { e.preventDefault(); if (EXJOY.tid !== null) return; const t = e.changedTouches[0]; EXJOY.tid = t.identifier; upd(t); }, { passive: false });
+        z.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === EXJOY.tid) upd(t); }, { passive: false });
+        const end = e => { for (const t of e.changedTouches) if (t.identifier === EXJOY.tid) reset(); };
+        z.addEventListener('touchend', end); z.addEventListener('touchcancel', end);
+        document.body.appendChild(z);
+        return z;
+      }
       function exUI(html) { let h = document.getElementById('ex-hud'); if (!h) { h = document.createElement('div'); h.id = 'ex-hud'; h.style.cssText = 'position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:40;background:#f5f2eb;border:3px solid #18181b;box-shadow:4px 4px 0 #18181b;padding:6px 14px;font:700 13px Inter,sans-serif;text-align:center;max-width:92vw'; document.body.appendChild(h); } h.innerHTML = html; }
-      function exPrompt(txt) { let p = document.getElementById('ex-prompt'); if (!p) { p = document.createElement('button'); p.id = 'ex-prompt'; p.style.cssText = 'position:fixed;bottom:18%;left:50%;transform:translateX(-50%);z-index:40;background:#eab308;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;padding:8px 18px;font:800 15px Inter,sans-serif;cursor:pointer'; p.onclick = interactExplore; document.body.appendChild(p); } p.style.display = txt ? 'block' : 'none'; if (txt) p.textContent = txt; }
-      function refreshExHud() { exUI('🎯 ' + EX.step.objective + '<br><span style="font-weight:600">' + EX.step.npcs.map(n => (EX.talked[n.name] ? '✔ ' : (n.req ? '● ' : '○ ')) + n.name).join(' · ') + '</span>'); }
+      function exPrompt(txt) { let p = document.getElementById('ex-prompt'); if (!p) { p = document.createElement('button'); p.id = 'ex-prompt'; p.style.cssText = 'position:fixed;bottom:18%;left:50%;transform:translateX(-50%);z-index:40;background:#eab308;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;padding:8px 18px;font:800 15px Inter,sans-serif;cursor:pointer'; p.onclick = interactExplore; document.body.appendChild(p); } p.classList.toggle('ex-touch', isTouchUIVisible()); p.style.display = txt ? 'block' : 'none'; if (txt) p.textContent = txt; }
+      function refreshExHud() { exUI('🎯 ' + mobTxt(EX.step.objective) + '<br><span style="font-weight:600">' + EX.step.npcs.map(n => (EX.talked[n.name] ? '✔ ' : (n.req ? '● ' : '○ ')) + n.name).join(' · ') + '</span>'); }
       function startExplore(step, chapter, flags, done) {
         endExplore(); clearCast(); setBrianSkin(); sfx.init();
         players.forEach((p, i) => { if (i) { p.outOfMatch = true; p.mesh.visible = false; } });
@@ -7964,8 +8018,9 @@ class StoryUI {
         setScreenState('STORY'); storyUI.hideAllOverlays(); storyUI.setChapterBadge(chapter, 'Explora'); refreshExHud();
       }
       function endExplore() {
+        EXJOY.x = 0; EXJOY.y = 0; EXJOY.tid = null;
         if (!EX) return; EX.npcs.forEach(n => scene.remove(n.mesh));
-        ['ex-hud', 'ex-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); }); EX = null;
+        ['ex-hud', 'ex-prompt', 'ex-joy'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); }); EX = null;
       }
       function nearestNpc() { let b = null, bd = 3.2; EX.npcs.forEach(n => { const d = Math.hypot(n.mesh.position.x - EX.x, n.mesh.position.z - EX.z); if (d < bd) { bd = d; b = n; } }); return b; }
       function interactExplore() {
@@ -7983,13 +8038,15 @@ class StoryUI {
       }
       function updateExplore(dt) {
         const me = players[0], on = storyEngine.state === 'EXPLORE'; let dx = 0, dz = 0;
-        if (on) { if (keysDown.KeyW || keysDown.ArrowUp) dz--; if (keysDown.KeyS || keysDown.ArrowDown) dz++; if (keysDown.KeyA || keysDown.ArrowLeft) dx--; if (keysDown.KeyD || keysDown.ArrowRight) dx++; }
+        if (on) { if (keysDown.KeyW || keysDown.ArrowUp) dz--; if (keysDown.KeyS || keysDown.ArrowDown) dz++; if (keysDown.KeyA || keysDown.ArrowLeft) dx--; if (keysDown.KeyD || keysDown.ArrowRight) dx++; dx += EXJOY.x; dz += EXJOY.y; }
+        const joyEl = isTouchUIVisible() ? exJoyEnsure() : document.getElementById('ex-joy');
+        if (joyEl) { const vis = on && isTouchUIVisible(); joyEl.style.display = vis ? 'block' : 'none'; if (!vis && joyEl._reset) joyEl._reset(); }
         const l = Math.hypot(dx, dz);
         if (l) { dx /= l; dz /= l; EX.x = Math.max(-17, Math.min(17, EX.x + dx * 5.4 * dt)); EX.z = Math.max(-15, Math.min(17, EX.z + dz * 5.4 * dt)); EX.face = Math.atan2(dx, dz); }
         hideOthers(); me.mesh.visible = true; me.x = EX.x; me.z = EX.z;
         me.mesh.position.set(EX.x, l ? Math.abs(Math.sin(performance.now() * 0.012)) * 0.12 : 0, EX.z); me.mesh.rotation.y = EX.face;
         camera.position.lerp(new THREE.Vector3(EX.x * 0.8, 8.5, EX.z + 11), Math.min(1, dt * 4)); camera.lookAt(EX.x, 1.2, EX.z - 2);
-        const n = on ? nearestNpc() : null; exPrompt(n ? 'E · Hablar con ' + n.name : null);
+        const n = on ? nearestNpc() : null; exPrompt(n ? (isTouchUIVisible() ? '💬 Hablar con ' : 'E · Hablar con ') + n.name : null);
       }
       window.addEventListener('keydown', (e) => { if ((e.code === 'KeyE' || e.code === 'Enter') && EX && storyEngine.state === 'EXPLORE') interactExplore(); });
 
@@ -8113,7 +8170,7 @@ class StoryUI {
         const top = g('hud-top'); if (top) { top.style.transformOrigin = on ? 'top left' : ''; top.style.transform = on ? `scale(${k})` : ''; top.style.right = on ? 'auto' : ''; top.style.width = on ? `calc((100vw - 1.5rem) / ${k})` : ''; }
         const bot = g('hud-bottom'); if (bot) { bot.style.transformOrigin = on ? 'bottom center' : ''; bot.style.setProperty('--tw-scale-x', on ? k : '1'); bot.style.setProperty('--tw-scale-y', on ? k : '1'); }
         const menu = document.querySelector('#main-menu-screen > div'); if (menu) menu.style.zoom = on ? k : '';
-        const root = g('story-mode-root'); if (root) root.style.zoom = on ? Math.max(0.65, k) : '';
+        const root = g('story-mode-root'); if (root) root.style.zoom = '';
       }
       window.addEventListener('resize', applyUiScale); window.addEventListener('orientationchange', () => setTimeout(applyUiScale, 250)); applyUiScale();
 
@@ -8710,11 +8767,49 @@ class StoryUI {
     })();
   </script>
   <script>
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    // PWA: service worker + aviso de actualización
+    (function () {
+      var isWeb = /^https?:$/.test(location.protocol);
+      if (!isWeb) return;
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('sw.js').catch(function () {});
+        });
+      }
+
+      function hash(str) { var h = 5381; for (var i = 0; i < str.length; i++) { h = ((h << 5) + h + str.charCodeAt(i)) | 0; } return String(h); }
+      function fetchPageHash() {
+        return fetch('index.html?chk=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.text() : null; })
+          .then(function (t) { return t ? hash(t) : null; })
+          .catch(function () { return null; });
+      }
+
+      var baseHash = null, shown = false;
+      function showUpdateBanner() {
+        if (shown) return; shown = true;
+        var b = document.createElement('div');
+        b.id = 'update-banner';
+        b.style.cssText = 'position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:100000;display:flex;align-items:center;gap:8px;background:#f5f2eb;color:#18181b;border:3px solid #18181b;box-shadow:4px 4px 0 #18181b;padding:6px 8px 6px 12px;font:800 13px Inter,system-ui,sans-serif;max-width:94vw';
+        b.innerHTML = '<span>🔄 Hay una nueva versión del juego</span>' +
+          '<button id="upd-now" style="background:#eab308;border:2px solid #18181b;padding:5px 10px;font:800 12px Inter,system-ui,sans-serif;cursor:pointer">Actualizar</button>' +
+          '<button id="upd-later" aria-label="Cerrar" style="background:transparent;border:0;padding:4px 6px;font:800 14px Inter,system-ui,sans-serif;cursor:pointer">✕</button>';
+        document.body.appendChild(b);
+        document.getElementById('upd-now').onclick = function () { location.reload(); };
+        document.getElementById('upd-later').onclick = function () { b.remove(); };
+      }
+
+      function check() {
+        if (shown || baseHash === null) return;
+        fetchPageHash().then(function (h) { if (h && h !== baseHash) showUpdateBanner(); });
+      }
+
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js').catch(function () {});
+        setTimeout(function () { fetchPageHash().then(function (h) { baseHash = h; }); }, 3000);
+        setInterval(check, 3 * 60 * 1000);
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
       });
-    }
+    })();
   </script>
 </body>
 </html>

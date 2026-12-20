@@ -1,6 +1,6 @@
 // Service worker de Cuadros 3D.
 // Sube el número de versión cuando quieras forzar que todos descarguen todo de nuevo.
-const CACHE = 'cuadros3d-v1';
+const CACHE = 'cuadros3d-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -17,11 +17,13 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || !req.url.startsWith('http')) return;
+  // Las comprobaciones de versión (?chk=) van siempre directas a la red.
+  if (new URL(req.url).searchParams.has('chk')) return;
 
   // La página: primero la red (así recibes las actualizaciones); sin internet, la copia guardada.
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).then(res => {
+      fetch(req, { cache: 'no-store' }).then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put('./index.html', copy));
         return res;
