@@ -558,14 +558,18 @@
           </div>
         </div>
 
-        <div class="pt-4 mt-5 border-t-2 border-[#18181b] grid grid-cols-2 gap-2.5">
-          <button id="menu-btn-characters" type="button" class="arcade-btn bg-[#7c3aed] hover:bg-violet-500 text-white py-2 px-3 text-left cursor-pointer">
-            <div class="font-display text-xl leading-none">PERSONAJES</div>
-            <div class="font-mono-tech text-[10px] text-violet-100 mt-0.5">Habilidades y lore</div>
+        <div class="pt-4 mt-5 border-t-2 border-[#18181b] grid grid-cols-3 gap-2.5">
+          <button id="menu-btn-characters" type="button" class="arcade-btn bg-[#7c3aed] hover:bg-violet-500 text-white py-2 px-2 text-left cursor-pointer">
+            <div class="font-display text-base sm:text-lg leading-none">PERSONAJES</div>
+            <div class="font-mono-tech text-[9px] text-violet-100 mt-0.5">Poderes y lore</div>
           </button>
-          <button id="menu-btn-achievements" type="button" class="arcade-btn bg-[#f5f2eb] hover:bg-white text-[#18181b] py-2 px-3 text-left cursor-pointer">
-            <div class="font-display text-xl leading-none">LOGROS</div>
-            <div class="font-mono-tech text-[10px] text-zinc-600 mt-0.5">Completados <strong id="menu-ach-count">0/0</strong></div>
+          <button id="menu-btn-achievements" type="button" class="arcade-btn bg-[#f5f2eb] hover:bg-white text-[#18181b] py-2 px-2 text-left cursor-pointer">
+            <div class="font-display text-base sm:text-lg leading-none">LOGROS</div>
+            <div class="font-mono-tech text-[9px] text-zinc-600 mt-0.5"><strong id="menu-ach-count">0/0</strong> hechos</div>
+          </button>
+          <button id="menu-btn-stats" type="button" class="arcade-btn bg-[#0ea5e9] hover:bg-sky-400 text-white py-2 px-2 text-left cursor-pointer">
+            <div class="font-display text-base sm:text-lg leading-none">STATS</div>
+            <div class="font-mono-tech text-[9px] text-sky-100 mt-0.5">Resumen y ranking</div>
           </button>
         </div>
         <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -725,6 +729,16 @@
             <button id="opt-music-mode-btn" type="button" class="bg-[#1d4ed8] hover:bg-blue-700 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">
               MÚSICA: ON
             </button>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
+            <div class="text-sm font-bold text-[#18181b]">Pista de música</div>
+            <button id="opt-track-btn" type="button" class="bg-[#7c3aed] hover:bg-violet-700 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">🎵 Patio Clásico</button>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
+            <div><div class="text-sm font-bold text-[#18181b]">Rendimiento</div><div class="font-mono-tech text-[10px] text-zinc-500">Menos calor y batería en el móvil</div></div>
+            <button id="opt-perf-btn" type="button" class="bg-[#ea580c] hover:bg-orange-600 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">AUTO</button>
           </div>
 
           <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
@@ -948,6 +962,46 @@
       // ----------------------------------------------------------------------
       // A. SINTETIZADOR DE AUDIO, BANDA SONORA 8-BIT Y MÚSICA ÉPICA DE REPLAY
       // ----------------------------------------------------------------------
+      const MUSIC_N = m => 440 * Math.pow(2, (m - 69) / 12);
+      function mkMusicTrack(name, ms, wave, chords, pat, bassSteps, drums) {
+        const mel = [], bass = [];
+        chords.forEach(ch => {
+          const tones = [...ch, ...ch.map(n => n + 12)];
+          for (let i = 0; i < 16; i++) {
+            const d = pat[i];
+            mel.push(d < 0 ? 0 : MUSIC_N(tones[d % tones.length] + 12));
+            bass.push(bassSteps.includes(i) ? MUSIC_N(ch[0] - 12) : 0);
+          }
+        });
+        return { name, ms, wave, mel, bass, drums };
+      }
+      const MUSIC_TRACKS = [
+        { name: 'Patio Clásico', ms: 118, wave: 'square', drums: false, mel: [
+            523.25, 0, 659.25, 783.99,  1046.50, 0, 783.99, 659.25,
+            587.33, 0, 698.46, 880.00,  783.99,  0, 659.25, 0,
+            523.25, 0, 659.25, 783.99,  1046.50, 987.77, 880.00, 783.99,
+            698.46, 0, 587.33, 493.88,  523.25,  0, 523.25, 0,
+            659.25, 659.25, 0, 783.99,  880.00, 0, 1046.50, 0,
+            783.99, 783.99, 0, 659.25,  587.33, 0, 659.25, 0,
+            698.46, 698.46, 0, 880.00,  987.77, 0, 1046.50, 987.77,
+            880.00, 783.99, 659.25, 587.33, 523.25, 0, 0, 0
+          ], bass: [
+            130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+            146.83, 0, 220.00, 0, 196.00, 0, 146.83, 0,
+            130.81, 0, 196.00, 0, 130.81, 0, 164.81, 0,
+            174.61, 0, 196.00, 0, 130.81, 0, 130.81, 0,
+            164.81, 0, 246.94, 0, 174.61, 0, 261.63, 0,
+            130.81, 0, 196.00, 0, 146.83, 0, 196.00, 0,
+            174.61, 0, 220.00, 0, 196.00, 0, 246.94, 0,
+            130.81, 196.00, 164.81, 146.83, 130.81, 0, 0, 0
+          ] },
+        mkMusicTrack('Recreo Retro', 105, 'square', [[60,64,67],[57,60,64],[65,69,72],[55,59,62]], [0,-1,2,-1,4,-1,2,-1,3,-1,5,-1,4,-1,2,1], [0,4,8,12], true),
+        mkMusicTrack('Noche de Grada', 138, 'triangle', [[57,60,64],[53,57,60],[60,64,67],[55,59,62]], [2,-1,-1,1,0,-1,-1,1,2,-1,3,-1,4,-1,-1,-1], [0,8], false),
+        mkMusicTrack('Gol en el Último Minuto', 92, 'sawtooth', [[62,65,69],[58,62,65],[65,69,72],[60,64,67]], [0,1,2,3,2,1,0,1,2,3,4,3,2,1,2,3], [0,2,4,6,8,10,12,14], true),
+        mkMusicTrack('Samba del Patio', 112, 'square', [[60,64,67],[62,65,69],[55,59,62],[60,64,67]], [0,-1,-1,2,-1,3,-1,-1,4,-1,2,-1,-1,3,-1,1], [0,3,6,8,11,14], true),
+        mkMusicTrack('Campeón Épico', 98, 'sawtooth', [[64,67,71],[60,64,67],[67,71,74],[62,66,69]], [0,-1,2,-1,4,-1,5,-1,4,-1,2,-1,3,-1,1,-1], [0,2,4,6,8,10,12,14], true)
+      ];
+
       const sfx = {
         ctx: null,
         muted: false,
@@ -956,6 +1010,7 @@
         ambientStarted: false,
         musicTimer: null,
         musicStep: 0,
+        trackId: 0,
         startSchoolAmbience() {
           if (this.ambientStarted || !this.ctx) return;
           this.ambientStarted = true;
@@ -1052,6 +1107,130 @@
             });
           } catch (e) {}
         },
+        _noiseBuf() {
+          if (!this._nb) {
+            const n = Math.floor(this.ctx.sampleRate * 0.25), b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0);
+            for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+            this._nb = b;
+          }
+          return this._nb;
+        },
+        playApplause(level = 1) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const c = this.ctx, now = c.currentTime, dur = 1.3 + level * 0.9, n = Math.floor(26 + level * 30);
+            const master = c.createGain();
+            master.gain.setValueAtTime(0.17 * Math.min(1.6, level), now);
+            master.gain.linearRampToValueAtTime(0.0001, now + dur + 0.25);
+            master.connect(c.destination);
+            for (let i = 0; i < n; i++) {
+              const t = now + Math.random() * dur * (0.55 + 0.45 * Math.random());
+              const src = c.createBufferSource(); src.buffer = this._noiseBuf(); src.playbackRate.value = 0.8 + Math.random() * 1.6;
+              const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1200 + Math.random() * 2800; f.Q.value = 0.8;
+              const g = c.createGain();
+              g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.004);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05 + Math.random() * 0.05);
+              src.connect(f); f.connect(g); g.connect(master); src.start(t, Math.random() * 0.12, 0.12);
+            }
+          } catch (e) {}
+        },
+        playCrowdBooBig() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const c = this.ctx, now = c.currentTime, lp = c.createBiquadFilter();
+            lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(c.destination);
+            [104, 118, 131, 147, 166].forEach((f, i) => {
+              const o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+              o.type = 'sawtooth'; o.frequency.setValueAtTime(f, now + i * 0.03); o.frequency.linearRampToValueAtTime(f * 0.78, now + 1.3);
+              lfo.frequency.value = 5 + i; lg.gain.value = 3; lfo.connect(lg); lg.connect(o.frequency);
+              g.gain.setValueAtTime(0.0001, now + i * 0.03); g.gain.linearRampToValueAtTime(0.05, now + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
+              o.connect(g); g.connect(lp); o.start(now + i * 0.03); lfo.start(now); o.stop(now + 1.45); lfo.stop(now + 1.45);
+            });
+          } catch (e) {}
+        },
+        playCrowdCry() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const c = this.ctx, now = c.currentTime, bp = c.createBiquadFilter();
+            bp.type = 'bandpass'; bp.Q.value = 2.2; bp.frequency.setValueAtTime(760, now); bp.frequency.linearRampToValueAtTime(430, now + 1.4); bp.connect(c.destination);
+            [330, 262, 392, 294].forEach((f, i) => {
+              const o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+              o.type = 'sawtooth'; o.frequency.setValueAtTime(f, now + i * 0.04); o.frequency.exponentialRampToValueAtTime(f * 0.52, now + 1.4);
+              lfo.frequency.value = 6.5; lg.gain.value = 9; lfo.connect(lg); lg.connect(o.frequency);
+              g.gain.setValueAtTime(0.0001, now + i * 0.04); g.gain.linearRampToValueAtTime(0.09, now + 0.18); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
+              o.connect(g); g.connect(bp); o.start(now + i * 0.04); lfo.start(now); o.stop(now + 1.55); lfo.stop(now + 1.55);
+            });
+          } catch (e) {}
+        },
+        startCrowdBed() {
+          if (this._bed || !this.ctx || this.ambientMuted || this.muted) return;
+          try {
+            const c = this.ctx, src = c.createBufferSource(), bp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
+            src.buffer = this._noiseBuf(); src.loop = true; src.playbackRate.value = 0.5;
+            bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.5; lp.type = 'lowpass'; lp.frequency.value = 1500;
+            g.gain.value = 0.012;
+            src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(c.destination); src.start();
+            this._bed = { src, g };
+          } catch (e) {}
+        },
+        stopCrowdBed() {
+          if (!this._bed) return;
+          try { this._bed.g.gain.value = 0; this._bed.src.stop(); this._bed.src.disconnect(); } catch (e) {}
+          this._bed = null;
+        },
+        _voice(t, f0, f1, dur, vol, formant) {
+          const c = this.ctx, o = c.createOscillator(), g = c.createGain(), bp = c.createBiquadFilter();
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+          bp.type = 'bandpass'; bp.frequency.value = formant; bp.Q.value = 4;
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(bp); bp.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+        },
+        playMJ() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const t0 = this.ctx.currentTime;
+            this._voice(t0, 520, 900, 0.11, 0.13, 1900); this._voice(t0 + 0.16, 560, 960, 0.11, 0.13, 1900);
+            this._voice(t0 + 0.5, 300, 430, 0.18, 0.11, 900); this._voice(t0 + 0.7, 430, 660, 0.22, 0.11, 1300); this._voice(t0 + 0.95, 660, 380, 0.25, 0.11, 700);
+            this._voice(t0 + 1.35, 720, 300, 0.2, 0.15, 1100);
+            for (let i = 0; i < 4; i++) {
+              const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = t0 + i * 0.4;
+              o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+              g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+              o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.16);
+            }
+          } catch (e) {}
+        },
+        _synthSarpe() {
+          if (!this.ctx) return;
+          try {
+            const c = this.ctx, t0 = c.currentTime, N = m => 440 * Math.pow(2, (m - 69) / 12);
+            const riff = [64, 0, 67, 64, 0, 69, 67, 0, 64, 0, 67, 71, 69, 0, 67, 0];
+            for (let r = 0; r < 3; r++) riff.forEach((m, i) => {
+              const t = t0 + (r * 16 + i) * 0.14;
+              if (m) { const o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = N(m);
+                g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.13); }
+              if (i % 4 === 0) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+                g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.16); }
+            });
+          } catch (e) {}
+        },
+        playSarpe() {
+          if (this.muted) return;
+          try {
+            if (!this._sarpeAudio) {
+              const a = new Audio('audio/el_sarpe.mp3'); a.preload = 'auto'; a.volume = 0.85;
+              a.addEventListener('error', () => { this._sarpeMissing = true; });
+              this._sarpeAudio = a;
+            }
+            const a = this._sarpeAudio;
+            if (this._sarpeMissing) { this._synthSarpe(); return; }
+            a.currentTime = 0;
+            const p = a.play();
+            if (p && p.catch) p.catch(() => this._synthSarpe());
+            clearTimeout(this._sarpeStop);
+            this._sarpeStop = setTimeout(() => { try { a.pause(); } catch (e) {} }, 9000);
+          } catch (e) { this._synthSarpe(); }
+        },
         playBark() {
           if (this.muted || !this.ctx) return;
           try {
@@ -1108,66 +1287,55 @@
         startChiptuneLoop() {
           this.startBattleLoop();
           if (this.musicTimer) return;
-          const melodyNotes = [
-            523.25, 0, 659.25, 783.99,  1046.50, 0, 783.99, 659.25,
-            587.33, 0, 698.46, 880.00,  783.99,  0, 659.25, 0,
-            523.25, 0, 659.25, 783.99,  1046.50, 987.77, 880.00, 783.99,
-            698.46, 0, 587.33, 493.88,  523.25,  0, 523.25, 0,
-            659.25, 659.25, 0, 783.99,  880.00, 0, 1046.50, 0,
-            783.99, 783.99, 0, 659.25,  587.33, 0, 659.25, 0,
-            698.46, 698.46, 0, 880.00,  987.77, 0, 1046.50, 987.77,
-            880.00, 783.99, 659.25, 587.33, 523.25, 0, 0, 0
-          ];
-          const bassNotes = [
-            130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
-            146.83, 0, 220.00, 0, 196.00, 0, 146.83, 0,
-            130.81, 0, 196.00, 0, 130.81, 0, 164.81, 0,
-            174.61, 0, 196.00, 0, 130.81, 0, 130.81, 0,
-            164.81, 0, 246.94, 0, 174.61, 0, 261.63, 0,
-            130.81, 0, 196.00, 0, 146.83, 0, 196.00, 0,
-            174.61, 0, 220.00, 0, 196.00, 0, 246.94, 0,
-            130.81, 196.00, 164.81, 146.83, 130.81, 0, 0, 0
-          ];
-
+          const track = MUSIC_TRACKS[this.trackId] || MUSIC_TRACKS[0];
+          const melodyNotes = track.mel, bassNotes = track.bass;
+          const mVol = track.wave === 'sawtooth' ? 0.018 : 0.028;
           this.musicTimer = setInterval(() => {
             if (this.musicMuted || !this.ctx || this.ctx.state !== 'running') return;
-            // Pausar música normal durante el Replay épico del Cuadro 1 para dejar sonar la fanfarria épica
             if (typeof game !== 'undefined' && game.screenState === 'REPLAY') return;
             if (typeof game !== 'undefined' && game.story && game.story.active && game.screenState === 'PLAYING') return;
             try {
               const idx = this.musicStep % melodyNotes.length;
               this.musicStep++;
               const now = this.ctx.currentTime;
-
               const mFreq = melodyNotes[idx];
               if (mFreq > 0) {
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'square';
-                osc.frequency.setValueAtTime(mFreq, now);
-                gain.gain.setValueAtTime(0.028, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.105);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.11);
+                const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+                osc.type = track.wave; osc.frequency.setValueAtTime(mFreq, now);
+                gain.gain.setValueAtTime(mVol, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.105);
+                osc.connect(gain); gain.connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.11);
               }
-
               const bFreq = bassNotes[idx];
               if (bFreq > 0) {
-                const bOsc = this.ctx.createOscillator();
-                const bGain = this.ctx.createGain();
-                bOsc.type = 'triangle';
-                bOsc.frequency.setValueAtTime(bFreq, now);
-                bGain.gain.setValueAtTime(0.042, now);
-                bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-                bOsc.connect(bGain);
-                bGain.connect(this.ctx.destination);
-                bOsc.start(now);
-                bOsc.stop(now + 0.14);
+                const bOsc = this.ctx.createOscillator(), bGain = this.ctx.createGain();
+                bOsc.type = 'triangle'; bOsc.frequency.setValueAtTime(bFreq, now);
+                bGain.gain.setValueAtTime(0.042, now); bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                bOsc.connect(bGain); bGain.connect(this.ctx.destination); bOsc.start(now); bOsc.stop(now + 0.14);
+              }
+              if (track.drums) {
+                if (idx % 4 === 0) {
+                  const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+                  o.frequency.setValueAtTime(150, now); o.frequency.exponentialRampToValueAtTime(45, now + 0.1);
+                  g.gain.setValueAtTime(0.07, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                  o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + 0.13);
+                }
+                if (idx % 2 === 1 || idx % 8 === 4) {
+                  const len = Math.floor(0.04 * this.ctx.sampleRate), buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
+                  for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / len);
+                  const src = this.ctx.createBufferSource(), hp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+                  src.buffer = buf; hp.type = 'highpass'; hp.frequency.value = idx % 8 === 4 ? 1200 : 6000;
+                  g.gain.value = idx % 8 === 4 ? 0.05 : 0.022;
+                  src.connect(hp); hp.connect(g); g.connect(this.ctx.destination); src.start(now);
+                }
               }
             } catch (e) {}
-          }, 118);
+          }, track.ms);
+        },
+        setMusicTrack(id) {
+          this.trackId = id;
+          if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; }
+          this.musicStep = 0;
+          if (this.ctx) this.startChiptuneLoop();
         },
         playEpicReplayTheme() {
           if (this.muted || !this.ctx) return;
@@ -1428,6 +1596,8 @@
         pointerLock: true,
         musicEnabled: true,
         ambientEnabled: true,
+        musicTrack: 0,
+        perf: 'auto',
         thirdPerson: false,
         tutorialSeen: false,
         livesConfig: 0, // 0 = Infinitas (Rotación Clásica), 1, 3, 5
@@ -1558,10 +1728,13 @@
       // D. ESCENA 3D DEL PATIO ESCOLAR EN 360° (CANCHA LIMPIA SOLO CON CUADROS)
       // ----------------------------------------------------------------------
       const canvas = document.getElementById('game-canvas');
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const IS_MOBILE_DEVICE = (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && Math.min(screen.width, screen.height) <= 900;
+      const PERF_MODE = (userSettings.perf && userSettings.perf !== 'auto') ? userSettings.perf : (IS_MOBILE_DEVICE ? 'balanced' : 'high');
+      const PERF = ({ high: { dpr: 2, shadows: true, aa: true, fps: 0 }, balanced: { dpr: 1.25, shadows: false, aa: true, fps: 0 }, saver: { dpr: 1, shadows: false, aa: false, fps: 30 } })[PERF_MODE] || { dpr: 2, shadows: true, aa: true, fps: 0 };
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: PERF.aa, powerPreference: PERF_MODE === 'high' ? 'high-performance' : 'low-power' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PERF.dpr));
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.enabled = PERF.shadows;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
       const scene = new THREE.Scene();
@@ -2476,7 +2649,14 @@
         { name: 'Ernesto',   shirt: '#4338ca', pants: '#0f172a', skin: '#e0a97d', hairStyle: 'short',        bodyType: 'stocky',   heightType: 'medium', faceStyle: 'fierce',    isCeleb: false, secretSkill: null },
         { name: 'Papu',      shirt: '#ca8a04', pants: '#1e293b', skin: '#f5c29b', hairStyle: 'short',        bodyType: 'slim',     heightType: 'short',  faceStyle: 'happy',     isCeleb: false, secretSkill: null },
         { name: 'Jax',       shirt: '#0f172a', pants: '#334155', skin: '#e0a97d', hairStyle: 'shades',       bodyType: 'athletic', heightType: 'tall',   faceStyle: 'fierce',    isCeleb: false, secretSkill: null },
-        { name: 'Celeste',   shirt: '#38bdf8', pants: '#1e293b', skin: '#fde68a', hairStyle: 'ponytail',     bodyType: 'feminine', heightType: 'medium', faceStyle: 'cute',      isCeleb: false, secretSkill: null }
+        { name: 'Celeste',   shirt: '#38bdf8', pants: '#1e293b', skin: '#fde68a', hairStyle: 'ponytail',     bodyType: 'feminine', heightType: 'medium', faceStyle: 'cute',      isCeleb: false, secretSkill: null },
+        { name: 'Angel',     shirt: '#1e40af', pants: '#18181b', skin: '#d99b66', hairStyle: 'balding', bodyType: 'stocky',   heightType: 'giant',  faceStyle: 'chill',     isCeleb: false, secretSkill: 'angel_baby_spike' },
+        { name: 'Brianna',   shirt: '#be185d', pants: '#1e293b', skin: '#fde68a', hairStyle: 'long',    hairColor: '#facc15', bodyType: 'feminine', heightType: 'medium', faceStyle: 'cute',      isCeleb: false, secretSkill: null },
+        { name: 'Nikita',    shirt: '#dc2626', pants: '#f8fafc', skin: '#f5c29b', hairStyle: 'ponytail', hairColor: '#3b2314', bodyType: 'feminine', heightType: 'short',  faceStyle: 'fierce',    isCeleb: false, secretSkill: 'nikita_turkish_carpet' },
+        { name: 'Catalina',  shirt: '#0ea5e9', pants: '#7c2d12', skin: '#e0a97d', hairStyle: 'long',    hairColor: '#7c2d12', bodyType: 'feminine', heightType: 'medium', faceStyle: 'happy',     isCeleb: false, secretSkill: null },
+        { name: 'Marco Daishi', shirt: '#f8fafc', pants: '#18181b', skin: '#fcd9b6', hairStyle: 'glasses', bodyType: 'athletic', heightType: 'medium', faceStyle: 'fierce', isCeleb: false, secretSkill: 'marco_samurai_strike' },
+        { name: 'Feith',     shirt: '#65a30d', pants: '#7c2d12', skin: '#d99b66', hairStyle: 'glasses', hairColor: '#78350f', bodyType: 'feminine', heightType: 'tall',   faceStyle: 'chill',     isCeleb: false, secretSkill: 'feith_hippie_vines' },
+        { name: 'Toledo',    shirt: '#f59e0b', pants: '#1e3a8a', skin: '#e0a97d', hairStyle: 'short',   bodyType: 'standard', heightType: 'medium', faceStyle: 'happy',     isCeleb: false, secretSkill: 'toledo_sarpe_song' },
       ];
 
       const CELEB_EASTER_EGGS = [
@@ -2485,7 +2665,9 @@
         { name: 'Leo Messi',  shirt: '#38bdf8', pants: '#0f172a', skin: '#f1c29b', hairStyle: 'messi',  bodyType: 'standard', heightType: 'short',  isCeleb: true, secretSkill: null },
         { name: 'Shrek',      shirt: '#f5f2eb', pants: '#5c3a21', skin: '#65a30d', hairStyle: 'shrek',  bodyType: 'stocky',   heightType: 'tall',   isCeleb: true, secretSkill: null },
         { name: 'El Chavo',   shirt: '#eab308', pants: '#78350f', skin: '#f5c29b', hairStyle: 'chavo',  bodyType: 'slim',     heightType: 'short',  isCeleb: true, secretSkill: null },
-        { name: 'CJ',         shirt: '#f8fafc', pants: '#1d4ed8', skin: '#5c3818', hairStyle: 'short',  bodyType: 'athletic', heightType: 'medium', isCeleb: true, secretSkill: null }
+        { name: 'CJ',         shirt: '#f8fafc', pants: '#1d4ed8', skin: '#5c3818', hairStyle: 'short',  bodyType: 'athletic', heightType: 'medium', isCeleb: true, secretSkill: null },
+        { name: 'Doctor Doom', shirt: '#15803d', pants: '#475569', skin: '#64748b', hairStyle: 'short', hairColor: '#374151', bodyType: 'stocky', heightType: 'tall', isCeleb: true, secretSkill: 'doom_arcane_teleport' },
+        { name: 'Michael Jackson', shirt: '#18181b', pants: '#18181b', skin: '#c68642', hairStyle: 'curls', hairColor: '#0a0a0a', bodyType: 'slim', heightType: 'medium', isCeleb: true, secretSkill: 'mj_moonwalk_sounds' },
       ];
 
       function makeNameSprite(name, isHuman, isCeleb = false, isCrying = false) {
@@ -2527,7 +2709,7 @@
         const legsMat = new THREE.MeshStandardMaterial({ color: appearance.pants, roughness: 0.75 });
         const bodyMat = new THREE.MeshStandardMaterial({ color: appearance.shirt, roughness: 0.6 });
         const skinMat = new THREE.MeshStandardMaterial({ color: appearance.skin || '#f5c29b', roughness: 0.45 });
-        const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.8 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: appearance.hairColor || 0x1e1b18, roughness: 0.8 });
         const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
 
         // Pierna izquierda y pierna derecha separadas para animar patadas secretas (chilena / zurdazo)
@@ -3065,7 +3247,7 @@
       // Visor 3D rotatorio del avatar en el menú principal
       const previewCanvas = document.getElementById('avatar-preview-canvas');
       const previewRenderer = new THREE.WebGLRenderer({ canvas: previewCanvas, antialias: true, alpha: true });
-      previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PERF.dpr));
       const previewScene = new THREE.Scene();
       const previewCam = new THREE.PerspectiveCamera(42, 1.4, 0.1, 20);
       previewCam.position.set(0, 1.25, 3.35);
@@ -4175,12 +4357,20 @@
         sfx.playElimination();
         game.roundNumber += 1;
         spectatorCheerTimer = 1.8;
-        if (killerId && killerId !== loser.id) {
+        const _killerP = killerId ? players.find(p => p.id === killerId) : null;
+        if (loser.isHuman) {
+          sfx.playCrowdBooBig();
+        } else if (isCrowdFavorite(loser)) {
+          sfx.playCrowdCry();
+        } else if (killerId && killerId !== loser.id) {
           sfx.playCrowdCheer();
-          jaggerPet.cheerTimer = 2.0;
-          if (Math.random() < 0.5) sfx.playBark();
+          if (_killerP && _killerP.isHuman) sfx.playApplause(1 + Math.min(1, (_killerP.killStreak || 0) * 0.25));
         } else {
           sfx.playCrowdBoo();
+        }
+        if (killerId && killerId !== loser.id) {
+          jaggerPet.cheerTimer = 2.0;
+          if (Math.random() < 0.5) sfx.playBark();
         }
 
         // El escudo de 2 kills dura solo 1 turno activo si no era el perdedor
@@ -4234,6 +4424,10 @@
         const remainingPlayers = players.filter(p => !p.outOfMatch);
         const newActiveSquares = game.maxLives > 0 ? Math.min(6, remainingPlayers.length) : 6;
         game.activeSquareCount = newActiveSquares;
+        if (game.maxLives > 0 && remainingPlayers.length <= 2) {
+          game.powers.shieldPlayerId = null;
+          shieldJustUnlockedBy = null;
+        }
         syncClosedCourtsVisuals();
 
         if (game.maxLives > 0 && remainingPlayers.length === 1) {
@@ -4901,7 +5095,7 @@
           fwd += -touchState.moveY;
         }
 
-        if (fwd !== 0 || str !== 0) {
+        if ((fwd !== 0 || str !== 0) && !(me.rootedTimer > 0)) {
           const len = Math.max(1, Math.hypot(fwd, str));
           if (Math.hypot(fwd, str) > 1) {
             fwd /= len;
@@ -5301,7 +5495,240 @@
         }
       }
 
+      // =====================================================================
+      // NUEVAS HABILIDADES DE PERSONAJES + EFECTOS
+      // =====================================================================
+      const fxFlashes = [];
+      function spawnFlash(x, y, z, color, size, life, kind) {
+        let geo;
+        if (kind === 'slash') geo = new THREE.BoxGeometry(size, 0.07, 0.07);
+        else if (kind === 'spot') geo = new THREE.CylinderGeometry(0.15, size, 5, 20, 1, true);
+        else if (kind === 'disc') geo = new THREE.CircleGeometry(size, 28);
+        else geo = new THREE.SphereGeometry(size, 12, 12);
+        const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: kind === 'spot' ? 0.28 : 0.85, depthWrite: false, side: THREE.DoubleSide });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x, y, z);
+        if (kind === 'slash') mesh.rotation.z = -0.6;
+        characterSecretFXGroup.add(mesh);
+        fxFlashes.push({ mesh, life, max: life, kind });
+      }
+
+      // --- Angel y su bebé ---
+      let angelBabyMesh = null;
+      function spawnAngelBaby(owner) {
+        if (angelBabyMesh) { characterSecretFXGroup.remove(angelBabyMesh); angelBabyMesh = null; }
+        const baby = new THREE.Group();
+        const skinM = new THREE.MeshStandardMaterial({ color: 0xe0a97d, roughness: 0.5 });
+        const clothM = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.7 });
+        const diaperM = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.30, 0.22), clothM); body.position.y = 0.40;
+        const diaper = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.14, 0.25), diaperM); diaper.position.y = 0.22;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 14), skinM); head.position.y = 0.70;
+        const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshStandardMaterial({ color: 0x1c1917 })); tuft.position.set(0, 0.89, 0);
+        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.08), skinM); armL.position.set(-0.2, 0.46, 0);
+        const armR = armL.clone(); armR.position.x = 0.2;
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 0.09), skinM); legL.position.set(-0.09, 0.08, 0);
+        const legR = legL.clone(); legR.position.x = 0.09;
+        baby.add(body, diaper, head, tuft, armL, armR, legL, legR);
+        baby.userData.arms = [armL, armR];
+        const sq = SQUARES[owner.square];
+        baby.position.set(sq.cx + 0.95, 0, sq.cz + (owner.square <= 2 ? 0.7 : -0.7));
+        characterSecretFXGroup.add(baby);
+        angelBabyMesh = baby;
+        const A = game.powers;
+        A.angelOwnerId = owner.id; A.angelTimer = 10; A.angelShots = 2; A.angelCooldown = 0.4;
+        A.angelStage = 0; A.angelHitIn = 0; A.angelBusy = false;
+      }
+
+      // --- Nikita: alfombra voladora ---
+      let carpetMesh = null;
+      function spawnCarpet() {
+        if (carpetMesh) { characterSecretFXGroup.remove(carpetMesh); carpetMesh = null; }
+        const g = new THREE.Group();
+        const red = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.05, 0.75), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.8 }));
+        const gold = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.04, 0.85), new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.6 }));
+        gold.position.y = -0.02;
+        const star = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 5), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        star.position.y = 0.03;
+        g.add(gold, red, star);
+        characterSecretFXGroup.add(g);
+        carpetMesh = g;
+      }
+
+      // --- Feith: lianas ---
+      const vineMeshes = {};
+      function applyVineRoot(p) {
+        p.rootedTimer = 5;
+        if (vineMeshes[p.id]) { characterSecretFXGroup.remove(vineMeshes[p.id]); delete vineMeshes[p.id]; }
+        const g = new THREE.Group();
+        const leaf = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 });
+        const dark = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.8 });
+        const pink = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6 });
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2, r = 0.42;
+          const vine = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.9, 6), i % 2 ? leaf : dark);
+          vine.position.set(Math.cos(a) * r, 0.95, Math.sin(a) * r);
+          vine.rotation.z = Math.cos(a) * 0.35; vine.rotation.x = -Math.sin(a) * 0.35;
+          g.add(vine);
+          if (i % 3 === 0) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), pink); f.position.set(Math.cos(a) * r * 1.1, 0.5 + (i % 4) * 0.4, Math.sin(a) * r * 1.1); g.add(f); }
+        }
+        g.position.set(p.x, 0, p.z);
+        characterSecretFXGroup.add(g);
+        vineMeshes[p.id] = g;
+        setBanner(`🌿 ¡${p.name} QUEDÓ ATRAPADO ENTRE LIANAS!`, 'No puede moverse durante 5 segundos');
+        sfx.playSaveChime();
+        if (p.isHuman && game.screenState === 'PLAYING') {
+          showEventToast('HABILIDAD DE PERSONAJE', '🌿 ¡ATRAPADO ENTRE LIANAS!', 'No puedes moverte durante 5 s', '#14532d', '#bbf7d0');
+        }
+      }
+
+      function resetNewAbilities() {
+        const A = game.powers;
+        if (angelBabyMesh) { characterSecretFXGroup.remove(angelBabyMesh); angelBabyMesh = null; }
+        if (carpetMesh) { characterSecretFXGroup.remove(carpetMesh); carpetMesh = null; }
+        Object.keys(vineMeshes).forEach(k => { characterSecretFXGroup.remove(vineMeshes[k]); delete vineMeshes[k]; });
+        A.angelTimer = 0; A.angelBusy = false; A.angelStage = 0; A.carpetTimer = 0; A.vineArmed = false; A.vineOwnerId = null; A.doomTp = null; A.marcoTrail = 0;
+        players.forEach(p => { p.rootedTimer = 0; });
+        while (fxFlashes.length) { const f = fxFlashes.pop(); characterSecretFXGroup.remove(f.mesh); }
+      }
+
+      function updateNewCharacterAbilities(dt, timeSec) {
+        const A = game.powers;
+
+        // Arreglo: los NPC que saltaron con una habilidad bajan siempre al suelo
+        players.forEach(p => {
+          if (!p.isHuman && !p.isRemoteHuman && p.y > 0) {
+            p.y = Math.max(0, p.y - dt * 3.4);
+            if (p.mesh) p.mesh.position.y = p.y;
+          }
+          if (p.rootedTimer > 0) {
+            p.rootedTimer = Math.max(0, p.rootedTimer - dt);
+            const vm = vineMeshes[p.id];
+            if (vm) {
+              vm.position.set(p.x, 0, p.z);
+              vm.scale.setScalar(1 + Math.sin(timeSec * 10) * 0.03);
+              vm.visible = !p.outOfMatch;
+              if (p.rootedTimer === 0) { characterSecretFXGroup.remove(vm); delete vineMeshes[p.id]; }
+            }
+          }
+        });
+        if (A.vineArmed && game.screenState !== 'PLAYING') { A.vineArmed = false; A.vineOwnerId = null; }
+
+        // Angel + bebé: levanta la bola y el bebé remata
+        if (A.angelTimer > 0) {
+          A.angelTimer = Math.max(0, A.angelTimer - dt);
+          A.angelCooldown = Math.max(0, A.angelCooldown - dt);
+          const angel = players.find(pl => pl.id === A.angelOwnerId && !pl.outOfMatch);
+          if (!angel || angel.square < 1 || !angelBabyMesh) {
+            A.angelTimer = 0;
+          } else {
+            const sq = SQUARES[angel.square];
+            const bx = sq.cx + 0.95, bz = sq.cz + (angel.square <= 2 ? 0.7 : -0.7);
+            angelBabyMesh.position.x = bx; angelBabyMesh.position.z = bz;
+            angelBabyMesh.rotation.y = Math.atan2(game.ball.pos.x - bx, game.ball.pos.z - bz);
+            let hop = Math.abs(Math.sin(timeSec * 4)) * 0.05;
+            const arms = angelBabyMesh.userData.arms;
+            if (A.angelStage === 0) {
+              arms.forEach(a => { a.rotation.z = 0; });
+              if (game.roundActive && !game.servePending && A.angelShots > 0 && A.angelCooldown === 0 && game.ball.lastHitterId !== angel.id) {
+                const ballSq = getSquareAt(game.ball.pos.x, game.ball.pos.z);
+                const d = Math.hypot(game.ball.pos.x - sq.cx, game.ball.pos.z - sq.cz);
+                if ((ballSq === angel.square || d < 2.4) && game.ball.pos.y < 2.2) {
+                  game.ball.vel.set((bx - game.ball.pos.x) / 0.78, 5.4, (bz - game.ball.pos.z) / 0.78);
+                  game.ball.spin = 0; game.ball.isSmash = false;
+                  game.ball.lastHitterId = angel.id;
+                  A.angelStage = 1; A.angelHitIn = 0.78; A.angelBusy = true;
+                  sfx.playDrawTick(760);
+                  setBanner(`👶 ¡${angel.name} LEVANTA LA BOLA!`, 'El bebé se prepara para rematar');
+                }
+              }
+            } else {
+              A.angelHitIn -= dt;
+              const prog01 = 1 - Math.max(0, A.angelHitIn) / 0.78;
+              hop = Math.max(0, Math.sin(Math.max(0, prog01 - 0.35) / 0.65 * Math.PI)) * 0.55;
+              arms.forEach(a => { a.rotation.z = (a.position.x < 0 ? 1 : -1) * (0.4 + prog01 * 2.2); });
+              if (!game.roundActive) {
+                A.angelStage = 0; A.angelBusy = false;
+              } else if (A.angelHitIn <= 0) {
+                const targets = getAvailableTargetSquares(angel.square);
+                const destSq = SQUARES[targets[Math.floor(Math.random() * targets.length)]];
+                game.ball.pos.set(bx, Math.max(game.ball.pos.y, 0.9), bz);
+                A.angelBusy = true;
+                launchBallToward(destSq.cx + (Math.random() - 0.5) * 1.4, destSq.cz + (Math.random() - 0.5) * 1.4, 1.0, (Math.random() - 0.5) * 0.6, true, angel);
+                A.angelBusy = false; A.angelStage = 0;
+                A.angelShots -= 1; A.angelCooldown = 0.9;
+                ballMat.emissive.setHex(0xfacc15);
+                sfx.playSecretKick();
+                spawnFlash(bx, 0.9, bz, 0xfde047, 0.45, 0.4, 'ball');
+                setBanner(`👶 ¡EL BEBÉ DE ${angel.name} REMATÓ!`, `Remates restantes: ${A.angelShots}`);
+              }
+            }
+            angelBabyMesh.position.y = hop;
+          }
+          if (A.angelTimer === 0 || (A.angelShots <= 0 && A.angelStage === 0)) {
+            if (angelBabyMesh) { characterSecretFXGroup.remove(angelBabyMesh); angelBabyMesh = null; }
+            A.angelOwnerId = null; A.angelTimer = 0; A.angelBusy = false; A.angelStage = 0;
+          }
+        }
+
+        // Nikita: la alfombra acompaña a la pelota
+        if (A.carpetTimer > 0) {
+          A.carpetTimer = Math.max(0, A.carpetTimer - dt);
+          if (carpetMesh) {
+            carpetMesh.position.set(game.ball.pos.x, game.ball.pos.y - 0.32, game.ball.pos.z);
+            carpetMesh.rotation.y = timeSec * 4;
+            carpetMesh.rotation.z = Math.sin(timeSec * 9) * 0.15;
+          }
+          if (A.carpetTimer === 0 && carpetMesh) { characterSecretFXGroup.remove(carpetMesh); carpetMesh = null; }
+        }
+
+        // Marco: estela de cortes
+        if (A.marcoTrail > 0) {
+          A.marcoTrail = Math.max(0, A.marcoTrail - dt);
+          A.marcoTick = (A.marcoTick || 0) - dt;
+          if (A.marcoTick <= 0) {
+            A.marcoTick = 0.04;
+            spawnFlash(game.ball.pos.x, game.ball.pos.y, game.ball.pos.z, 0xffffff, 0.9, 0.28, 'slash');
+          }
+        }
+
+        // Doctor Doom: teletransporte arcano
+        if (A.doomTp) {
+          A.doomTp.t -= dt;
+          if (game.roundActive) setBallVisible(false);
+          if (A.doomTp.t <= 0) {
+            const tp = A.doomTp; A.doomTp = null;
+            if (game.roundActive) {
+              spawnFlash(game.ball.pos.x, game.ball.pos.y, game.ball.pos.z, 0x22c55e, 0.5, 0.35, 'ball');
+              game.ball.pos.set(tp.lx, 2.6, tp.lz);
+              game.ball.vel.set(0, -0.6, 0);
+              setBallVisible(true);
+              ballMesh.position.copy(game.ball.pos);
+              spawnFlash(tp.lx, 2.6, tp.lz, 0x4ade80, 0.7, 0.5, 'ball');
+              sfx.playSuperpower('sonic');
+            } else {
+              setBallVisible(true);
+            }
+          }
+        }
+
+        // Destellos temporales
+        for (let i = fxFlashes.length - 1; i >= 0; i--) {
+          const f = fxFlashes[i];
+          f.life -= dt;
+          const k = Math.max(0, f.life / f.max);
+          if (f.kind !== 'spot') f.mesh.scale.setScalar(1 + (1 - k) * 1.6);
+          f.mesh.material.opacity = k * (f.kind === 'spot' ? 0.28 : 0.85);
+          if (f.life <= 0) {
+            characterSecretFXGroup.remove(f.mesh);
+            f.mesh.geometry.dispose(); f.mesh.material.dispose();
+            fxFlashes.splice(i, 1);
+          }
+        }
+      }
+
       function updateCharacterSecretAbilities(dt, timeSec) {
+        updateNewCharacterAbilities(dt, timeSec);
         // 1. Prop temporal en manos del jugador
         if (game.powers.propTimer > 0) {
           game.powers.propTimer = Math.max(0, game.powers.propTimer - dt);
@@ -5388,7 +5815,7 @@
 
       // Habilidades secretas únicas de cada personaje (~11% de activación al devolver)
       function maybeTriggerCharacterSecretAbility(hitter, isRescue) {
-        if (game.servePending || isRescue || !hitter || !hitter.secretSkill) return false;
+        if (game.servePending || isRescue || !hitter || !hitter.secretSkill || game.powers.angelBusy) return false;
         if (Math.random() > 0.11) return false;
 
         const skill = hitter.secretSkill;
@@ -5497,6 +5924,70 @@
           sfx.playSecretKick();
           skillLabel = `🚲 ¡CHILENA CRUZADA DE ${hitter.name}!`;
           skillSub = 'Disparo rápido y cruzado con efecto';
+        } else if (skill === 'angel_baby_spike') {
+          spawnAngelBaby(hitter);
+          ballMat.emissive.setHex(0xfacc15);
+          sfx.playSaveChime();
+          skillLabel = `👶 ¡EL BEBÉ DE ${hitter.name} ENTRA A JUGAR!`;
+          skillSub = 'Levanta la bola y el bebé remata (2 veces)';
+        } else if (skill === 'nikita_turkish_carpet') {
+          game.ball.vel.x *= 1.2;
+          game.ball.vel.z *= 1.2;
+          game.ball.vel.y = Math.max(2.4, game.ball.vel.y * 0.9);
+          game.ball.spin = (Math.random() >= 0.5 ? 1 : -1) * 2.4;
+          ballMat.emissive.setHex(0xdc2626);
+          spawnCarpet();
+          game.powers.carpetTimer = 1.9;
+          sfx.playSecretFanfare();
+          skillLabel = `🧿 ¡ALFOMBRA VOLADORA DE ${hitter.name}!`;
+          skillSub = 'Magia turca: la pelota curva y acelera';
+        } else if (skill === 'marco_samurai_strike') {
+          game.ball.vel.x *= 2.15;
+          game.ball.vel.z *= 2.15;
+          game.ball.vel.y *= 0.48;
+          game.ball.isSmash = true;
+          ballMat.emissive.setHex(0xffffff);
+          game.powers.marcoTrail = 0.9;
+          spawnFlash(hitter.x, 1.5, hitter.z, 0xdc2626, 1.1, 0.7, 'disc');
+          sfx.playSuperpower('sonic');
+          sfx.playSecretKick();
+          skillLabel = `⚔️ ¡CORTE RELÁMPAGO DE ${hitter.name}! 斬`;
+          skillSub = '「一閃」 Un solo tajo a velocidad extrema';
+        } else if (skill === 'feith_hippie_vines') {
+          ballMat.emissive.setHex(0x16a34a);
+          game.powers.vineArmed = true;
+          game.powers.vineOwnerId = hitter.id;
+          spawnFlash(hitter.x, 1.2, hitter.z, 0xf472b6, 0.6, 0.6, 'ball');
+          sfx.playSaveChime();
+          skillLabel = `🌿 ¡LIANAS HIPPIES DE ${hitter.name}!`;
+          skillSub = 'Quien devuelva la bola queda atrapado 5 s';
+        } else if (skill === 'doom_arcane_teleport') {
+          const g0 = 11.4, y0 = game.ball.pos.y, vy0 = game.ball.vel.y;
+          const tl = (vy0 + Math.sqrt(Math.max(0, vy0 * vy0 + 2 * g0 * (y0 - BALL_RADIUS)))) / g0;
+          game.powers.doomTp = { t: 0.30, lx: game.ball.pos.x + game.ball.vel.x * tl, lz: game.ball.pos.z + game.ball.vel.z * tl };
+          ballMat.emissive.setHex(0x22c55e);
+          spawnFlash(game.ball.pos.x, game.ball.pos.y, game.ball.pos.z, 0x22c55e, 0.5, 0.4, 'ball');
+          sfx.playSuperpower('sonic');
+          skillLabel = `🌀 ¡TELETRANSPORTE DE ${hitter.name}!`;
+          skillSub = 'La bola desaparece y cae sobre el cuadro destino';
+        } else if (skill === 'mj_moonwalk_sounds') {
+          game.powers.slowmoTimer = 1.8;
+          game.powers.activeEffectName = 'MOONWALK';
+          ballMat.emissive.setHex(0xfacc15);
+          triggerPlayerEmote(hitter, 'dance', false);
+          spawnFlash(hitter.x, 2.5, hitter.z, 0xfde047, 1.1, 2.2, 'spot');
+          sfx.playMJ();
+          sfx.playApplause(1.1);
+          skillLabel = `🕺 ¡MOONWALK DE ${hitter.name}!`;
+          skillSub = 'Pasos imposibles: cámara lenta y la grada enloquece';
+        } else if (skill === 'toledo_sarpe_song') {
+          game.powers.slowmoTimer = 3.0;
+          game.powers.activeEffectName = 'EL SARPE';
+          ballMat.emissive.setHex(0xf59e0b);
+          players.filter(pl => !pl.outOfMatch && pl.square >= 1).forEach(pl => triggerPlayerEmote(pl, 'dance', false));
+          sfx.playSarpe();
+          skillLabel = `🎶 ¡SUENA «EL SARPE»! (${hitter.name})`;
+          skillSub = 'Toda la cancha baila y la pelota se pone lenta';
         }
 
         if (skillLabel) {
@@ -5512,6 +6003,10 @@
 
       function launchBallToward(targetX, targetZ, power, spin, isSmash, hitter) {
         if (hitter && hitter.isHuman && window.progHook) window.progHook('hit', { smash: !!isSmash });
+        if (hitter && game.powers.vineArmed && hitter.id !== game.powers.vineOwnerId) {
+          game.powers.vineArmed = false; game.powers.vineOwnerId = null;
+          applyVineRoot(hitter);
+        }
         const isRescue = canPlayerSaveTeammate(hitter);
         const savedPlayer = isRescue ? players.find(p => !p.outOfMatch && p.square === game.ball.currentBounceSq) : null;
 
@@ -5556,6 +6051,7 @@
           if (window.progHook) window.progHook('save', { byHuman: !!hitter.isHuman, saved: savedPlayer.name, savedHuman: !!savedPlayer.isHuman });
           sfx.playSaveChime();
           sfx.playCrowdCheer();
+          if (hitter.isHuman) sfx.playApplause(1.3);
           jaggerPet.cheerTimer = 1.8;
           sfx.playBark();
           spectatorCheerTimer = 1.6;
@@ -5675,7 +6171,7 @@
           const dx = targetX - bot.x;
           const dz = targetZ - bot.z;
           const distToTarget = Math.hypot(dx, dz);
-          if (distToTarget > 0.05) {
+          if (distToTarget > 0.05 && !(bot.rootedTimer > 0)) {
             const step = Math.min(distToTarget, moveSpeed * dt);
             bot.x += (dx / distToTarget) * step;
             bot.z += (dz / distToTarget) * step;
@@ -5732,6 +6228,7 @@
       // ----------------------------------------------------------------------
       function checkForcefieldDeflection() {
         if (game.gameMode !== 'superpowers' || !game.powers.shieldPlayerId) return false;
+        if (game.maxLives > 0 && players.filter(p => !p.outOfMatch).length <= 2) return false;
         if (!game.roundActive || game.ball.hasBouncedSinceHit) return false;
 
         const shieldOwner = players.find(p => !p.outOfMatch && p.id === game.powers.shieldPlayerId);
@@ -6607,6 +7104,8 @@
       }
 
       function cleanupMultiplayer() {
+        const nb = document.getElementById('net-badge'); if (nb) nb.remove();
+        mp.ballBuf = []; mp.lastSnapSeq = 0; mp.rtt = 0;
         mp.active = false;
         mp.isHost = false;
         mp.clients.clear();
@@ -6637,18 +7136,26 @@
         } else if (msg.type === 'CLIENT_INPUT') {
           const targetSlot = players.find(p => p.remotePeerId === senderId);
           if (targetSlot && !targetSlot.outOfMatch) {
-            targetSlot.targetX = msg.x;
-            targetSlot.targetY = msg.y;
-            targetSlot.targetZ = msg.z;
-            if (typeof msg.yaw === 'number') targetSlot.facingYaw = msg.yaw;
-            if (msg.emote && targetSlot.emoteType !== msg.emote) {
-              triggerPlayerEmote(targetSlot, msg.emote, false);
+            const freshInput = !msg.seq || !targetSlot._inSeq || msg.seq > targetSlot._inSeq;
+            if (msg.seq && freshInput) targetSlot._inSeq = msg.seq;
+            if (freshInput) {
+              targetSlot.targetX = msg.x;
+              targetSlot.targetY = msg.y;
+              targetSlot.targetZ = msg.z;
+              if (typeof msg.yaw === 'number') targetSlot.facingYaw = msg.yaw;
+              if (msg.emote && targetSlot.emoteType !== msg.emote) {
+                triggerPlayerEmote(targetSlot, msg.emote, false);
+              }
             }
             if (msg.hit && canPlayerHitBall(targetSlot)) {
               const isSmash = !game.servePending && !canPlayerSaveTeammate(targetSlot) && targetSlot.y > 0.25;
               launchBallToward(msg.aimX, msg.aimZ, msg.power || 0.65, msg.spin || 0, isSmash, targetSlot);
             }
           }
+        } else if (msg.type === 'PING') {
+          const pc = mp.clients.get(senderId);
+          if (pc) pc.rtt = msg.rtt || 0;
+          if (conn && conn.open) { try { conn.send({ type: 'PONG', t: msg.t }); } catch (e) {} }
         } else if (msg.type === 'CHAT_MSG') {
           appendChatMessage(msg.sender || 'Amigo', msg.text || '', false);
           broadcastFromHost(msg);
@@ -6671,6 +7178,7 @@
         } else if (msg.type === 'START_MATCH') {
           if (msg.mode) mp.selectedMode = msg.mode;
           if (typeof msg.lives === 'number') mp.selectedLives = msg.lives;
+          mp.lastSnapSeq = 0; mp.ballBuf = [];
           document.getElementById('mp-modal').classList.add('hidden');
           document.getElementById('options-modal').classList.add('hidden');
           applyOnlineRosterToScene(msg.slots, msg.mode || mp.selectedMode, msg.lives ?? mp.selectedLives);
@@ -6678,7 +7186,13 @@
           orientCameraToCenter();
           requestGamePointerLock();
         } else if (msg.type === 'STATE_SNAPSHOT') {
+          if (msg.seq && msg.seq <= (mp.lastSnapSeq || 0)) return;
+          mp.lastSnapSeq = msg.seq || 0;
           applySnapshotFromHost(msg);
+        } else if (msg.type === 'PONG') {
+          const rtt = Math.round(performance.now() - msg.t);
+          mp.rtt = mp.rtt ? Math.round(mp.rtt * 0.6 + rtt * 0.4) : rtt;
+          showNetBadge('📶 ' + mp.rtt + ' ms', mp.rtt);
         } else if (msg.type === 'CHAT_MSG') {
           appendChatMessage(msg.sender || 'Sala', msg.text || '', false);
         } else if (msg.type === 'EMOTE_EVENT') {
@@ -6789,7 +7303,7 @@
             mp.peer = peer;
             peer.on('open', id => {
               mp.localPeerId = id;
-              const conn = peer.connect(MP_PREFIX + code, { reliable: true });
+              const conn = peer.connect(MP_PREFIX + code, { reliable: false });
               mp.hostConn = conn;
               conn.on('open', () => {
                 setMpStatus('¡Conectado! Esperando al anfitrión.');
@@ -6852,6 +7366,7 @@
         const me = players[0];
         sendToHost({
           type: 'CLIENT_INPUT',
+          seq: (mp.inSeq = (mp.inSeq || 0) + 1),
           x: me.x,
           y: me.y,
           z: me.z,
@@ -6865,23 +7380,62 @@
         });
       }
 
+      const r2 = v => Math.round(v * 100) / 100;
+
+      // Suaviza la pelota en el teléfono de los invitados (muestra ~70 ms en el pasado entre dos snapshots)
+      function updateClientBall(now) {
+        const buf = mp.ballBuf;
+        if (!buf || !buf.length) return;
+        const rt = now - 70;
+        while (buf.length > 2 && buf[1].t <= rt) buf.shift();
+        const a = buf[0], b = buf[1] || buf[0];
+        let x, y, z;
+        if (a === b || rt <= a.t) { x = a.x; y = a.y; z = a.z; }
+        else if (rt >= b.t) { x = b.x; y = b.y; z = b.z; }
+        else if (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > 5) { x = b.x; y = b.y; z = b.z; }
+        else {
+          const k = (rt - a.t) / (b.t - a.t);
+          x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k; z = a.z + (b.z - a.z) * k;
+        }
+        game.ball.pos.set(x, y, z);
+        ballMesh.position.copy(game.ball.pos);
+        ballShadow.position.set(x, 0.02, z);
+      }
+
+      function showNetBadge(text, ms) {
+        let el = document.getElementById('net-badge');
+        if (!text || game.screenState !== 'PLAYING') { if (el) el.remove(); return; }
+        if (!el) {
+          el = document.createElement('div'); el.id = 'net-badge';
+          el.style.cssText = 'position:fixed;top:2px;left:50%;transform:translateX(-50%);z-index:21;pointer-events:none;font:700 10px JetBrains Mono,monospace;color:#fff;padding:1px 7px;border-radius:6px;background:rgba(24,24,27,.6)';
+          document.body.appendChild(el);
+        }
+        el.textContent = text;
+        el.style.color = ms < 80 ? '#86efac' : (ms < 150 ? '#fde047' : '#fca5a5');
+      }
+      function hostNetBadge() {
+        let worst = null;
+        mp.clients.forEach(c => { if (c.rtt && (!worst || c.rtt > worst.rtt)) worst = { name: (c.profile && c.profile.name) || 'Amigo', rtt: c.rtt }; });
+        if (!worst) { showNetBadge(null); return; }
+        showNetBadge('📶 ' + worst.name + ': ' + worst.rtt + ' ms', worst.rtt);
+      }
+
       function broadcastHostSnapshot() {
         const snap = {
           type: 'STATE_SNAPSHOT',
+          seq: (mp.snapSeq = (mp.snapSeq || 0) + 1),
           mode: game.gameMode,
           maxLives: game.maxLives,
           activeSquareCount: game.activeSquareCount,
           lastEliminatedId: game.lastEliminatedId,
           shieldPlayerId: game.powers.shieldPlayerId,
           ball: {
-            x: game.ball.pos.x,
-            y: game.ball.pos.y,
-            z: game.ball.pos.z,
+            x: r2(game.ball.pos.x),
+            y: r2(game.ball.pos.y),
+            z: r2(game.ball.pos.z),
             scale: game.powers.ballScale,
             visible: ballMesh.visible
           },
-          bannerTitle: game.bannerTitle,
-          bannerSub: game.bannerSub,
           players: players.map(p => ({
             peerId: p.remotePeerId || (p.isHuman ? mp.localPeerId : null),
             name: p.name,
@@ -6892,13 +7446,17 @@
             c1Count: p.c1Count,
             eliminations: p.eliminations,
             saves: p.saves,
-            x: p.x,
-            y: p.y,
-            z: p.z,
-            yaw: p.facingYaw || 0,
+            x: r2(p.x),
+            y: r2(p.y),
+            z: r2(p.z),
+            yaw: r2(p.facingYaw || 0),
             emote: p.emoteTimer > 0 ? p.emoteType : null
           }))
         };
+        if (game.bannerTitle !== mp._bt || game.bannerSub !== mp._bs || snap.seq % 60 === 0) {
+          mp._bt = game.bannerTitle; mp._bs = game.bannerSub;
+          snap.bannerTitle = game.bannerTitle; snap.bannerSub = game.bannerSub;
+        }
         broadcastFromHost(snap);
       }
 
@@ -6913,12 +7471,19 @@
         game.powers.shieldPlayerId = snap.shieldPlayerId || null;
         syncForcefieldVisual();
 
-        game.ball.pos.set(snap.ball.x, snap.ball.y, snap.ball.z);
-        ballMesh.position.copy(game.ball.pos);
+        if (!mp.ballBuf) mp.ballBuf = [];
+        const wasHidden = !ballMesh.visible;
+        mp.ballBuf.push({ t: performance.now(), x: snap.ball.x, y: snap.ball.y, z: snap.ball.z });
+        if (mp.ballBuf.length > 30) mp.ballBuf.shift();
+        if (wasHidden || mp.ballBuf.length === 1) {
+          mp.ballBuf = [mp.ballBuf[mp.ballBuf.length - 1]];
+          game.ball.pos.set(snap.ball.x, snap.ball.y, snap.ball.z);
+          ballMesh.position.copy(game.ball.pos);
+          ballShadow.position.set(snap.ball.x, 0.02, snap.ball.z);
+        }
         ballMesh.scale.setScalar(snap.ball.scale || 1.0);
-        ballShadow.position.set(snap.ball.x, 0.02, snap.ball.z);
         setBallVisible(snap.ball.visible !== false);
-        setBanner(snap.bannerTitle, snap.bannerSub);
+        if (snap.bannerTitle !== undefined) setBanner(snap.bannerTitle, snap.bannerSub);
 
         snap.players.forEach(sp => {
           const localMatch = players.find(p =>
@@ -8236,7 +8801,7 @@ class StoryUI {
         ['nem10','hard','Obsesión','Elimina 10 veces al mismo personaje.','elimSame',10],
         ['king5','hard','Reinado','Aguanta 5 rondas seguidas en el Cuadro 1.','maxKing',5],
         ['win5','hard','Pentacampeón','Gana 5 partidas.','wins',5],
-        ['skills13','hard','Enciclopedia de poderes','Presencia las 13 habilidades distintas.','skillsSeen',13],
+        ['skills13','hard','Enciclopedia de poderes','Presencia las 20 habilidades distintas.','skillsSeen',20],
         ['victims15','hard','Cazador de todos','Elimina a 15 personajes diferentes.','victims',15],
         ['match8','hard','Partida redonda','Logra 8 bajas en una sola partida.','maxElimsMatch',8],
         ['storydone','hard','Leyenda del patio','Termina el Modo Historia.','storyDone',1],
@@ -8286,14 +8851,19 @@ class StoryUI {
         { lv: 26, kind: 'shirt', val: '#fbbf24', label: 'Camiseta dorada' },
         { lv: 27, kind: 'skin',  val: '#38bdf8', label: 'Piel celeste fantasía' },
         { lv: 28, kind: 'shirt', val: '#6b21a8', label: 'Camiseta ultravioleta' },
-        { lv: 30, kind: 'skin',  val: '#a78bfa', label: 'Piel mística' }
+        { lv: 30, kind: 'skin',  val: '#a78bfa', label: 'Piel mística' },
+        { lv: 3,  kind: 'music', val: 1, label: 'Música: Recreo Retro' },
+        { lv: 6,  kind: 'music', val: 2, label: 'Música: Noche de Grada' },
+        { lv: 10, kind: 'music', val: 3, label: 'Música: Gol en el Último Minuto' },
+        { lv: 15, kind: 'music', val: 4, label: 'Música: Samba del Patio' },
+        { lv: 22, kind: 'music', val: 5, label: 'Música: Campeón Épico' }
       ];
 
       const progDefault = () => ({
         xp: 0, skills: {}, saveMap: {}, elimMap: {}, ach: {},
         c: { elims:0, saves:0, beenSaved:0, hits:0, smashes:0, c1:0, matches:0, wins:0, winsSuper:0, winsLives1:0,
              flawless:0, mpMatches:0, chapters:0, storyDone:0, skillTotal:0, seconds:0, maxStreak:0, maxKing:0,
-             maxElimsMatch:0, maxSavesMatch:0 }
+             maxElimsMatch:0, maxSavesMatch:0, deaths:0 }
       });
       let prog = progDefault();
       try {
@@ -8515,7 +9085,14 @@ class StoryUI {
         maradiaga_swap_square:  { ico: '🔄', name: 'Cambio tribal', desc: 'Intercambia su cuadro con el de otro jugador.' },
         pizarro_math_sq5:       { ico: '📐', name: 'Ecuación exacta', desc: 'Cálculo perfecto: la pelota va directo al Cuadro 5.' },
         valerio_pool_swim:      { ico: '🏊', name: 'Piscina', desc: 'Llena su cuadro de agua y se pone a nadar.' },
-        brayan_cross_bicycle:   { ico: '🚲', name: 'Chilena cruzada', desc: 'Disparo rápido y cruzado con efecto.' }
+        brayan_cross_bicycle:   { ico: '🚲', name: 'Chilena cruzada', desc: 'Disparo rápido y cruzado con efecto.' },
+        angel_baby_spike:       { ico: '👶', name: 'Bebé rematador', desc: 'Su bebé aparece en el cuadro: Angel levanta la bola y el bebé la remata (2 veces).' },
+        nikita_turkish_carpet:  { ico: '🧿', name: 'Alfombra voladora', desc: 'Lanza la pelota sobre una alfombra voladora turca que la hace curvar y acelerar.' },
+        marco_samurai_strike:   { ico: '⚔️', name: 'Corte relámpago', desc: 'Un tajo de samurái: la pelota sale a una velocidad extrema.' },
+        feith_hippie_vines:     { ico: '🌿', name: 'Lianas hippies', desc: 'La pelota queda cargada de naturaleza: quien la devuelva queda atrapado entre lianas 5 s.' },
+        doom_arcane_teleport:   { ico: '🌀', name: 'Teletransporte arcano', desc: 'La pelota desaparece y reaparece sobre el cuadro destino, sin tiempo de reacción.' },
+        mj_moonwalk_sounds:     { ico: '🕺', name: 'Moonwalk', desc: 'Baila con sus gritos de siempre: cámara lenta y la grada enloquece.' },
+        toledo_sarpe_song:      { ico: '🎶', name: 'El Sarpe', desc: 'Suena «El Sarpe»: toda la cancha se pone a bailar y la pelota baja la velocidad.' }
       };
       const CHAR_INFO = {
         Brian: ['Protagonista · El retador', 'Llegó al cole sin fama ni cuadro propio, pero con hambre de trono. Cada recreo es una nueva oportunidad para demostrar que el Cuadro 1 también puede ser suyo.'],
@@ -8540,7 +9117,16 @@ class StoryUI {
         Ernesto: ['El Muro', 'Robusto, serio y muy competitivo. Lo que cae en su cuadro difícilmente rebota dos veces.'],
         Papu: ['El Travieso', 'El más bajito y el más pillo. Se gana a todos con un chiste y los vence con la pelota antes de que se den cuenta.'],
         Jax: ['El Forastero', 'Gafas oscuras hasta de noche. Llegó de otro cole y presume que allá se jugaba con reglas más duras.'],
-        Celeste: ['La Brisa', 'Tranquila como un cielo de verano. Su juego es suave, pero cuando acelera nadie la alcanza.']
+        Celeste: ['La Brisa', 'Tranquila como un cielo de verano. Su juego es suave, pero cuando acelera nadie la alcanza.'],
+        Angel: ['El Gigante Bueno', 'Más alto y más ancho que cualquier puerta del colegio, con la cabeza rapada y el corazón blando. Nunca viene solo al patio: su pequeño bebé lo acompaña y le pega a la pelota mejor que medio equipo.'],
+        Brianna: ['La Rubia del Recreo', 'Llegó a mitad de año y en una semana ya sabía los turnos mejor que nadie. Su cabello rubio se ve desde el otro lado de la cancha, y su sonrisa no le promete nada bueno al Cuadro 1.'],
+        Nikita: ['La Viajera', 'La más pequeña del grupo, pero cargada de historias de Estambul. Dicen que su alfombra no es de adorno y que el té turco de su termo la hace imparable.'],
+        Catalina: ['La Estratega', 'Tranquila, observadora y siempre un paso adelante. Anota en su cuaderno cómo juega cada rival y casi nunca se equivoca con el siguiente golpe.'],
+        'Marco Daishi': ['El Samurái del Patio', 'Estudiante de intercambio con lentes y una disciplina de acero. Practica en silencio hasta que, de un solo corte, la pelota desaparece del campo.'],
+        Feith: ['La Hippie', 'Alta, con lentes y siempre descalza sobre el pasto. Predica paz y amor... hasta que la pelota le llega: entonces la naturaleza toma partido.'],
+        Toledo: ['El Fiestero', 'Donde está Toledo hay música. Dice que un buen punto se celebra bailando y que nadie pierde mientras suene su canción favorita.'],
+        'Doctor Doom': ['El Soberano', 'Invitado de armadura verde y capa ondeante. Gobierna su cuadro como si fuera un reino y jura que la pelota solo va donde él lo decide.'],
+        'Michael Jackson': ['El Rey del Pop', 'Invitado que llegó al patio con guante brillante y pasos de baile imposibles. Cada punto es un espectáculo, y la grada lo sabe.']
       };
       const CHAR_GUEST = 'Invitado especial que apareció en el patio un día de recreo largo. Llegó, saludó a todos y pidió turno como cualquier otro.';
       const BODY_LBL = { standard: 'Estándar', athletic: 'Atlético', slim: 'Delgado', stocky: 'Robusto', feminine: 'Femenina', tribal: 'Tribal', muscular: 'Musculoso' };
@@ -8560,7 +9146,7 @@ class StoryUI {
       }
       function charFigure(c, fs) {
         const big = ['afro', 'mega_afro', 'curls'].includes(c.hairStyle);
-        const hair = ['cap', 'saprissa_cap'].includes(c.hairStyle) ? c.shirt : '#27272a';
+        const hair = ['cap', 'saprissa_cap'].includes(c.hairStyle) ? c.shirt : (c.hairColor || '#27272a');
         return `<div class="chfig" style="--fs:${fs}px;--sk:${c.skin};--sh:${c.shirt};--pn:${c.pants};--hr:${hair}">${big ? '<i class="hr af"></i>' : ''}<i class="h"></i>${!big && c.hairStyle !== 'balding' ? '<i class="hr"></i>' : ''}<i class="b"></i><i class="l"></i></div>`;
       }
       function progOverlay(id) {
@@ -8662,6 +9248,170 @@ class StoryUI {
         render();
       }
 
+      // ======================================================================
+      // STATS + TABLA GENERAL
+      // ======================================================================
+      // Para activar la tabla general: crea una base de datos "Realtime Database" en Firebase
+      // y pega aquí su URL, por ejemplo: 'https://mi-juego-default-rtdb.firebaseio.com'
+      const GLOBAL_STATS_URL = '';
+
+      const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      const fmtTime = sec => { const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h > 0 ? `${h} h ${m % 60} min` : `${m} min`; };
+      const topOf = map => { let k = null, v = 0; Object.keys(map).forEach(n => { if (map[n] > v) { v = map[n]; k = n; } }); return k ? `${k} (${v})` : '—'; };
+
+      function progRecord() {
+        return {
+          name: String((userSettings.avatar && userSettings.avatar.name) || 'JUGADOR').slice(0, 16),
+          level: progLevelInfo(prog.xp).level, xp: prog.xp, wins: prog.c.wins, matches: prog.c.matches,
+          elims: prog.c.elims, saves: prog.c.saves, ach: Object.keys(prog.ach).length,
+          minutes: Math.floor(prog.c.seconds / 60), ts: Date.now()
+        };
+      }
+      let lastPublish = 0;
+      function progPublish(force) {
+        if (!GLOBAL_STATS_URL || !prog.share || !navigator.onLine) return Promise.resolve(false);
+        if (!force && Date.now() - lastPublish < 20000) return Promise.resolve(false);
+        lastPublish = Date.now();
+        if (!prog.pid) { prog.pid = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); progSave(); }
+        return fetch(`${GLOBAL_STATS_URL}/players/${prog.pid}.json`, { method: 'PUT', body: JSON.stringify(progRecord()), keepalive: true })
+          .then(r => r.ok).catch(() => false);
+      }
+      function progLeave() {
+        if (!GLOBAL_STATS_URL || !prog.pid) return Promise.resolve();
+        return fetch(`${GLOBAL_STATS_URL}/players/${prog.pid}.json`, { method: 'DELETE' }).catch(() => {});
+      }
+      function progFetchBoard() {
+        return fetch(`${GLOBAL_STATS_URL}/players.json`).then(r => r.json()).then(obj => Object.keys(obj || {}).map(k => ({ id: k, ...obj[k] })));
+      }
+
+      function openStats() {
+        let tab = 'me', sortKey = 'xp', board = null, boardErr = false;
+        const o = progOverlay('stats-overlay');
+        const li0 = () => progLevelInfo(prog.xp);
+        const card = (l, v) => `<div class="border-2 border-[#18181b] bg-white px-2.5 py-1.5"><div class="font-mono-tech text-[10px] text-zinc-500 uppercase">${l}</div><div class="font-display text-xl leading-tight">${v}</div></div>`;
+        const mine = () => {
+          const c = prog.c, deaths = c.deaths || 0;
+          const wr = c.matches ? Math.round(c.wins / c.matches * 100) : 0;
+          const kd = deaths ? (c.elims / deaths).toFixed(2) : (c.elims ? '∞' : '0');
+          const skillTop = topOf(prog.skills);
+          return `<div class="grid grid-cols-2 gap-1.5">
+            ${card('Partidas jugadas', c.matches)}${card('Victorias', `${c.wins} <span class="text-sm text-zinc-500">(${wr}%)</span>`)}
+            ${card('Bajas', c.elims)}${card('Caídas', deaths)}${card('Ratio bajas/caídas', kd)}${card('Mejor partida (bajas)', c.maxElimsMatch)}
+            ${card('Rescates', c.saves)}${card('Veces rescatado', c.beenSaved)}${card('Golpes', c.hits)}${card('Remates', c.smashes)}
+            ${card('Llegadas al Cuadro 1', c.c1)}${card('Mejor reinado (rondas)', c.maxKing)}${card('Mejor racha de bajas', c.maxStreak)}${card('Mejor partida (rescates)', c.maxSavesMatch)}
+            ${card('Tiempo jugado', fmtTime(c.seconds))}${card('Partidas online', c.mpMatches)}${card('Victorias en Superpoderes', c.winsSuper)}${card('Capítulos de historia', c.chapters)}
+            ${card('Habilidades vistas', `${Object.keys(prog.skills).length}/${Object.keys(CHAR_SKILLS).length}`)}${card('Logros', `${Object.keys(prog.ach).length}/${PROG_ACH.length}`)}
+            ${card('Rivales distintos eliminados', Object.keys(prog.elimMap).length)}${card('Habilidad más vista', skillTop === '—' ? '—' : esc(CHAR_SKILLS[skillTop.split(' (')[0]] ? CHAR_SKILLS[skillTop.split(' (')[0]].name : skillTop))}
+          </div>
+          <div class="grid grid-cols-1 gap-1.5 mt-1.5">${card('Rival más eliminado', esc(topOf(prog.elimMap)))}${card('Compañero más rescatado', esc(topOf(prog.saveMap)))}</div>`;
+        };
+        const boardView = () => {
+          if (!GLOBAL_STATS_URL) {
+            return `<div class="border-2 border-[#18181b] bg-[#fef9c3] p-3 font-sport font-semibold text-sm leading-snug">La tabla general todavía no está conectada. Para activarla, el creador del juego solo tiene que pegar la URL de una base de datos de Firebase en <b>GLOBAL_STATS_URL</b> dentro de <b>index.html</b>. Mientras tanto, tus estadísticas se guardan en este dispositivo.</div>`;
+          }
+          const sorts = [['xp', 'NIVEL'], ['wins', 'VICTORIAS'], ['elims', 'BAJAS'], ['saves', 'RESCATES'], ['ach', 'LOGROS']];
+          const join = prog.share
+            ? `<button id="st-leave" type="button" class="border-2 border-[#18181b] bg-white px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">Salir de la tabla</button>`
+            : `<button id="st-join" type="button" class="border-2 border-[#18181b] bg-[#16a34a] text-white px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">Unirme a la tabla general</button>`;
+          let rows = '';
+          if (board === null) rows = `<div class="font-mono-tech text-xs text-zinc-600 p-3">${boardErr ? 'No se pudo cargar la tabla. Revisa tu conexión.' : 'Cargando…'}</div>`;
+          else if (!board.length) rows = `<div class="font-mono-tech text-xs text-zinc-600 p-3">Aún no hay jugadores. ¡Sé el primero en unirte!</div>`;
+          else {
+            const sorted = board.slice().sort((a, b) => (b[sortKey] || 0) - (a[sortKey] || 0) || (b.xp || 0) - (a.xp || 0)).slice(0, 50);
+            rows = sorted.map((r, i) => {
+              const me = r.id === prog.pid;
+              const val = sortKey === 'xp' ? `Nv. ${r.level || 1}` : (r[sortKey] || 0);
+              return `<div class="flex items-center gap-2 border-2 border-[#18181b] ${me ? 'bg-[#fef9c3]' : 'bg-white'} px-2 py-1 mb-1">
+                <span class="font-display text-lg w-7 text-center">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
+                <span class="font-sport font-bold text-base flex-1 min-w-0 truncate">${esc(r.name || 'JUGADOR')}${me ? ' (tú)' : ''}</span>
+                <span class="font-mono-tech text-[10px] text-zinc-500 hidden sm:inline">Nv.${r.level || 1} · ${r.wins || 0}V</span>
+                <span class="font-display text-lg">${val}</span></div>`;
+            }).join('');
+          }
+          return `<div class="flex items-center justify-between gap-2 mb-1.5">${join}<div class="font-mono-tech text-[10px] text-zinc-500">Se muestra tu nombre y tus stats</div></div>
+            <div class="flex gap-1.5 overflow-x-auto pb-1.5 mb-1">${sorts.map(s => `<button type="button" data-sort="${s[0]}" class="shrink-0 border-2 border-[#18181b] ${s[0] === sortKey ? 'bg-[#eab308]' : 'bg-white'} px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">${s[1]}</button>`).join('')}</div>${rows}`;
+        };
+        const loadBoard = () => {
+          if (!GLOBAL_STATS_URL) return;
+          board = null; boardErr = false; render();
+          progPublish(true).then(() => progFetchBoard()).then(b => { board = b; render(); }).catch(() => { boardErr = true; render(); });
+        };
+        const render = () => {
+          const li = li0(), pct = li.max ? 100 : Math.round(li.cur / li.need * 100);
+          o.innerHTML = `<div class="chalk-card max-w-2xl mx-auto p-3 sm:p-5">
+            <div class="flex items-center justify-between gap-2 border-b-2 border-[#18181b] pb-2 mb-2">
+              <div><div class="font-display text-3xl sm:text-4xl leading-none">STATS</div><div class="font-mono-tech text-[10px] text-zinc-600">${esc((userSettings.avatar && userSettings.avatar.name) || 'JUGADOR')} · Nivel ${li.level} · ${progRank(li.level)}</div></div>
+              <button id="st-close" type="button" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕ Cerrar</button>
+            </div>
+            <div class="h-2.5 bg-zinc-200 border-2 border-[#18181b] mb-2"><div class="h-full bg-[#16a34a]" style="width:${pct}%"></div></div>
+            <div class="flex gap-1.5 mb-2">${[['me', 'MIS ESTADÍSTICAS'], ['board', 'TABLA GENERAL']].map(t => `<button type="button" data-st="${t[0]}" class="flex-1 border-2 border-[#18181b] ${t[0] === tab ? 'bg-[#eab308]' : 'bg-white'} px-2 py-1.5 font-sport font-extrabold text-sm cursor-pointer">${t[1]}</button>`).join('')}</div>
+            ${tab === 'me' ? mine() : boardView()}</div>`;
+        };
+        o.addEventListener('click', e => {
+          if (e.target.closest('#st-close')) { o.remove(); return; }
+          const t = e.target.closest('[data-st]');
+          if (t) { tab = t.dataset.st; if (tab === 'board') loadBoard(); else render(); return; }
+          const s = e.target.closest('[data-sort]'); if (s) { sortKey = s.dataset.sort; render(); return; }
+          if (e.target.closest('#st-join')) { prog.share = true; progSave(); loadBoard(); return; }
+          if (e.target.closest('#st-leave')) { prog.share = false; progSave(); progLeave().then(loadBoard); return; }
+        });
+        render();
+      }
+
+      // ======================================================================
+      // PÚBLICO: favoritos que hacen llorar a la grada
+      // ======================================================================
+      function isCrowdFavorite(p) {
+        if (!p || p.isHuman) return false;
+        return ['memo', 'mauro', 'leo messi', 'cr7', 'el chavo', 'michael jackson', 'toledo', 'angel', 'pizarro'].includes(String(p.name).toLowerCase());
+      }
+
+      // ======================================================================
+      // MÚSICA DEL MENÚ (se desbloquea por nivel) Y RENDIMIENTO
+      // ======================================================================
+      sfx.trackId = (userSettings.musicTrack && (!window.progLockLevel('music', userSettings.musicTrack) || window.progLockLevel('music', userSettings.musicTrack) <= window.progLevel())) ? userSettings.musicTrack : 0;
+      function refreshTrackBtn() {
+        const b = document.getElementById('opt-track-btn');
+        if (b) b.textContent = '🎵 ' + (MUSIC_TRACKS[sfx.trackId] || MUSIC_TRACKS[0]).name;
+      }
+      document.getElementById('opt-track-btn').addEventListener('click', () => {
+        const lvl = window.progLevel();
+        for (let step = 1; step <= MUSIC_TRACKS.length; step++) {
+          const id = (sfx.trackId + step) % MUSIC_TRACKS.length;
+          if ((window.progLockLevel('music', id) || 0) <= lvl) {
+            userSettings.musicTrack = id; saveSettings(); sfx.setMusicTrack(id); refreshTrackBtn();
+            const next = MUSIC_TRACKS.findIndex((t, i) => i > 0 && (window.progLockLevel('music', i) || 0) > lvl);
+            if (next > 0) progPill('🔒 Próxima pista: nivel ' + window.progLockLevel('music', next));
+            return;
+          }
+        }
+      });
+      refreshTrackBtn();
+
+      const PERF_LABELS = { auto: 'AUTO', high: 'ALTO', balanced: 'EQUILIBRADO', saver: 'AHORRO' };
+      const perfBtn = document.getElementById('opt-perf-btn');
+      perfBtn.textContent = PERF_LABELS[userSettings.perf || 'auto'] + (userSettings.perf === 'auto' || !userSettings.perf ? ' (' + PERF_LABELS[PERF_MODE] + ')' : '');
+      perfBtn.addEventListener('click', () => {
+        const order = ['auto', 'high', 'balanced', 'saver'];
+        userSettings.perf = order[(order.indexOf(userSettings.perf || 'auto') + 1) % order.length];
+        saveSettings();
+        perfBtn.textContent = PERF_LABELS[userSettings.perf] + ' · recargando…';
+        setTimeout(() => location.reload(), 500);
+      });
+
+      // Ganchos extra: público de fondo, reinicio de habilidades y caídas del jugador
+      const progHookBase = window.progHook;
+      window.progHook = function (name, d) {
+        try {
+          if (name === 'matchStart') { resetNewAbilities(); sfx.startCrowdBed(); }
+          if (name === 'menu') { resetNewAbilities(); sfx.stopCrowdBed(); }
+          if (name === 'elim' && d && d.loserIsHuman) prog.c.deaths = (prog.c.deaths || 0) + 1;
+        } catch (e) {}
+        const r = progHookBase(name, d);
+        if (name === 'matchEnd' || name === 'menu') progPublish(false);
+        return r;
+      };
+      document.getElementById('menu-btn-stats').addEventListener('click', openStats);
       document.getElementById('menu-btn-characters').addEventListener('click', openCharacters);
       document.getElementById('menu-btn-achievements').addEventListener('click', openAchievements);
       progRefreshMenu();
@@ -8671,6 +9421,8 @@ class StoryUI {
       let lastFrameTime = performance.now();
       function animate(now) {
         requestAnimationFrame(animate);
+        const capFps = PERF.fps || ((IS_MOBILE_DEVICE && game.screenState === 'MAIN_MENU') ? 30 : 0);
+        if (capFps && (now - lastFrameTime) < (1000 / capFps) - 2) return;
         const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
         lastFrameTime = now;
         const isStoryPaused = (typeof storyEngine !== 'undefined' && storyEngine.state === 'PAUSED');
@@ -8744,12 +9496,18 @@ class StoryUI {
             updateBallPhysics(dt);
             syncPlayersPositions(false, timeSec);
 
+            if (mp.active && mp.isHost && now - (mp.lastBadgeTime || 0) > 2000) { mp.lastBadgeTime = now; hostNetBadge(); }
             if (mp.active && mp.isHost && now - mp.lastSnapshotTime > 33) {
               mp.lastSnapshotTime = now;
               broadcastHostSnapshot();
             }
           } else {
+            updateClientBall(now);
             syncPlayersPositions(false, timeSec);
+            if (now - (mp.lastPingTime || 0) > 2000) {
+              mp.lastPingTime = now;
+              sendToHost({ type: 'PING', t: performance.now(), rtt: mp.rtt || 0 });
+            }
             if (now - mp.lastClientInputTime > 33) {
               mp.lastClientInputTime = now;
               sendClientInput(false);
