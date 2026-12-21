@@ -732,6 +732,11 @@
           </div>
 
           <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
+            <div><div class="text-sm font-bold text-[#18181b]">Controles táctiles</div><div class="font-mono-tech text-[10px] text-zinc-500">Mueve los botones y cambia su tamaño</div></div>
+            <button id="opt-touch-edit-btn" type="button" class="bg-[#16a34a] hover:bg-green-700 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">PERSONALIZAR</button>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
             <div class="text-sm font-bold text-[#18181b]">Pista de música</div>
             <button id="opt-track-btn" type="button" class="bg-[#7c3aed] hover:bg-violet-700 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">🎵 Patio Clásico</button>
           </div>
@@ -1598,6 +1603,7 @@
         ambientEnabled: true,
         musicTrack: 0,
         perf: 'auto',
+        touchLayout: { global: 1, items: {} },
         thirdPerson: false,
         tutorialSeen: false,
         livesConfig: 0, // 0 = Infinitas (Rotación Clásica), 1, 3, 5
@@ -1730,7 +1736,7 @@
       const canvas = document.getElementById('game-canvas');
       const IS_MOBILE_DEVICE = (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && Math.min(screen.width, screen.height) <= 900;
       const PERF_MODE = (userSettings.perf && userSettings.perf !== 'auto') ? userSettings.perf : (IS_MOBILE_DEVICE ? 'balanced' : 'high');
-      const PERF = ({ high: { dpr: 2, shadows: true, aa: true, fps: 0 }, balanced: { dpr: 1.25, shadows: false, aa: true, fps: 0 }, saver: { dpr: 1, shadows: false, aa: false, fps: 30 } })[PERF_MODE] || { dpr: 2, shadows: true, aa: true, fps: 0 };
+      const PERF = ({ high: { dpr: 2, shadows: true, aa: true, fps: 0 }, balanced: { dpr: 2, shadows: false, aa: true, fps: 0 }, saver: { dpr: 1.5, shadows: false, aa: false, fps: 30 } })[PERF_MODE] || { dpr: 2, shadows: true, aa: true, fps: 0 };
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: PERF.aa, powerPreference: PERF_MODE === 'high' ? 'high-performance' : 'low-power' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PERF.dpr));
       renderer.setSize(window.innerWidth, window.innerHeight);
@@ -4873,7 +4879,8 @@
 
         // Joystick izquierdo para moverse
         if (moveZone && joyBase && joyKnob) {
-          const maxRadius = 42;
+          let maxRadius = 42;
+          window.__setJoyMaxRadius = v => { maxRadius = v; };
           const resetJoystick = () => {
             touchState.moveTouchId = null;
             touchState.moveX = 0;
@@ -9412,6 +9419,137 @@ class StoryUI {
         return r;
       };
       document.getElementById('menu-btn-stats').addEventListener('click', openStats);
+      // ======================================================================
+      // CONTROLES TÁCTILES PERSONALIZABLES (mover y cambiar tamaño)
+      // ======================================================================
+      const TOUCH_CTRLS = [
+        { id: 'mobile-move-zone', label: 'JOYSTICK', joy: true },
+        { id: 'btn-touch-ball', label: 'GOLPEAR' },
+        { id: 'btn-touch-jump', label: 'SALTAR' },
+        { id: 'btn-touch-spin-l', label: 'CURVA Q' },
+        { id: 'btn-touch-spin-r', label: 'CURVA E' },
+        { id: 'btn-touch-magnet', label: 'IMÁN' }
+      ];
+      const JOY0 = { zone: 176, base: 112, knob: 48, max: 42 };
+      function touchLayoutState() {
+        if (!userSettings.touchLayout || typeof userSettings.touchLayout !== 'object') userSettings.touchLayout = { global: 1, items: {} };
+        const L = userSettings.touchLayout;
+        if (!L.items) L.items = {};
+        if (!L.global) L.global = 1;
+        return L;
+      }
+      function applyTouchLayout() {
+        const L = touchLayoutState();
+        TOUCH_CTRLS.forEach(c => {
+          const el = document.getElementById(c.id);
+          if (!el) return;
+          const it = L.items[c.id] || {}, s = (L.global || 1) * (it.s || 1);
+          el.style.translate = (it.dx || 0) + 'px ' + (it.dy || 0) + 'px';
+          if (c.joy) {
+            const base = document.getElementById('mobile-joystick-base'), knob = document.getElementById('mobile-joystick-knob');
+            el.style.width = el.style.height = (JOY0.zone * s) + 'px';
+            if (base) { base.style.width = base.style.height = (JOY0.base * s) + 'px'; }
+            if (knob) { knob.style.width = knob.style.height = (JOY0.knob * s) + 'px'; }
+            if (window.__setJoyMaxRadius) window.__setJoyMaxRadius(JOY0.max * s);
+          } else {
+            el.style.scale = String(s);
+          }
+        });
+      }
+
+      function openTouchEditor() {
+        if (document.getElementById('touch-editor')) return;
+        const L = touchLayoutState();
+        const optModal = document.getElementById('options-modal');
+        if (optModal) optModal.classList.add('hidden');
+        const layer = document.getElementById('mobile-controls-layer');
+        const mag = document.getElementById('btn-touch-magnet');
+        layer.classList.remove('hidden'); mag.classList.remove('hidden');
+        const ov = document.createElement('div');
+        ov.id = 'touch-editor';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.45);touch-action:none';
+        document.body.appendChild(ov);
+        let sel = 'btn-touch-ball';
+        const handles = {};
+        const label = id => (TOUCH_CTRLS.find(c => c.id === id) || {}).label || '';
+        const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+        const panel = document.createElement('div');
+        panel.style.cssText = 'position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:2;width:min(30rem,64vw);background:#f5f2eb;color:#18181b;border:3px solid #18181b;box-shadow:4px 4px 0 #18181b;padding:8px 10px;font:700 12px Inter,system-ui,sans-serif';
+        panel.innerHTML = `<div style="font:800 13px Inter,system-ui,sans-serif">Arrastra cada botón para moverlo</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="min-width:6.5rem">Tamaño general</span><input id="te-global" type="range" min="0.7" max="1.6" step="0.05" style="flex:1"><span id="te-global-v" style="min-width:2.6rem;text-align:right"></span></div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:6px"><span>Seleccionado:</span><b id="te-sel" style="flex:1"></b>
+            <button id="te-minus" type="button" style="border:2px solid #18181b;background:#fff;width:34px;height:30px;font:800 16px Inter,sans-serif;cursor:pointer">−</button>
+            <button id="te-plus" type="button" style="border:2px solid #18181b;background:#fff;width:34px;height:30px;font:800 16px Inter,sans-serif;cursor:pointer">+</button></div>
+          <div style="display:flex;gap:6px;margin-top:8px"><button id="te-reset" type="button" style="flex:1;border:2px solid #18181b;background:#fff;padding:6px;font:800 12px Inter,sans-serif;cursor:pointer">Restablecer</button>
+            <button id="te-done" type="button" style="flex:1;border:2px solid #18181b;background:#16a34a;color:#fff;padding:6px;font:800 12px Inter,sans-serif;cursor:pointer">Listo</button></div>`;
+        ov.appendChild(panel);
+
+        TOUCH_CTRLS.forEach(c => {
+          const h = document.createElement('div');
+          h.dataset.id = c.id;
+          h.style.cssText = 'position:fixed;border:2px dashed #fde047;border-radius:14px;touch-action:none;cursor:grab;box-sizing:border-box';
+          const lb = document.createElement('span');
+          lb.textContent = c.label;
+          lb.style.cssText = 'position:absolute;left:0;top:-15px;font:800 9px JetBrains Mono,monospace;background:#18181b;color:#fde047;padding:0 4px;white-space:nowrap';
+          h.appendChild(lb); ov.appendChild(h); handles[c.id] = h;
+          let sx = 0, sy = 0, sdx = 0, sdy = 0, drag = false;
+          h.addEventListener('pointerdown', e => {
+            e.preventDefault(); sel = c.id; drag = true;
+            const it = L.items[c.id] || (L.items[c.id] = {});
+            sx = e.clientX; sy = e.clientY; sdx = it.dx || 0; sdy = it.dy || 0;
+            try { h.setPointerCapture(e.pointerId); } catch (err) {}
+            refresh();
+          });
+          h.addEventListener('pointermove', e => {
+            if (!drag) return;
+            e.preventDefault();
+            const it = L.items[c.id];
+            it.dx = sdx + (e.clientX - sx); it.dy = sdy + (e.clientY - sy);
+            applyTouchLayout();
+            const el = document.getElementById(c.id), r = el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+            if (r.left < 4) it.dx += 4 - r.left;
+            if (r.right > W - 4) it.dx -= r.right - (W - 4);
+            if (r.top < 4) it.dy += 4 - r.top;
+            if (r.bottom > H - 4) it.dy -= r.bottom - (H - 4);
+            applyTouchLayout(); place();
+          });
+          const end = () => { if (drag) { drag = false; saveSettings(); } };
+          h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+        });
+
+        function place() {
+          TOUCH_CTRLS.forEach(c => {
+            const el = document.getElementById(c.id), h = handles[c.id], r = el.getBoundingClientRect();
+            h.style.left = r.left + 'px'; h.style.top = r.top + 'px'; h.style.width = r.width + 'px'; h.style.height = r.height + 'px';
+            const on = c.id === sel;
+            h.style.borderColor = on ? '#22c55e' : '#fde047';
+            h.style.background = on ? 'rgba(34,197,94,.16)' : 'rgba(253,224,71,.08)';
+          });
+        }
+        function refresh() {
+          panel.querySelector('#te-sel').textContent = label(sel) + ' (' + Math.round(((L.items[sel] && L.items[sel].s) || 1) * 100) + '%)';
+          panel.querySelector('#te-global').value = L.global || 1;
+          panel.querySelector('#te-global-v').textContent = Math.round((L.global || 1) * 100) + '%';
+          place();
+        }
+        panel.querySelector('#te-global').addEventListener('input', e => { L.global = Number(e.target.value); applyTouchLayout(); refresh(); saveSettings(); });
+        const step = d => { const it = L.items[sel] || (L.items[sel] = {}); it.s = clamp(Math.round(((it.s || 1) + d) * 100) / 100, 0.6, 2.2); applyTouchLayout(); refresh(); saveSettings(); };
+        panel.querySelector('#te-minus').addEventListener('click', () => step(-0.1));
+        panel.querySelector('#te-plus').addEventListener('click', () => step(0.1));
+        panel.querySelector('#te-reset').addEventListener('click', () => { L.items = {}; L.global = 1; applyTouchLayout(); refresh(); saveSettings(); });
+        const onResize = () => { applyTouchLayout(); place(); };
+        window.addEventListener('resize', onResize);
+        panel.querySelector('#te-done').addEventListener('click', () => {
+          window.removeEventListener('resize', onResize);
+          ov.remove(); saveSettings(); syncTouchControlsVisibility();
+        });
+        refresh();
+      }
+      const touchEditBtn = document.getElementById('opt-touch-edit-btn');
+      if (touchEditBtn) touchEditBtn.addEventListener('click', openTouchEditor);
+      applyTouchLayout();
+
       document.getElementById('menu-btn-characters').addEventListener('click', openCharacters);
       document.getElementById('menu-btn-achievements').addEventListener('click', openAchievements);
       progRefreshMenu();
