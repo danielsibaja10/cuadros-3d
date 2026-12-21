@@ -4420,6 +4420,7 @@
           loser.lives = Math.max(0, loser.lives - 1);
           if (loser.lives === 0) {
             permanentlyOut = true;
+            if (loser.isStoryAlly && game.story.active) (game.story.alliesLost = game.story.alliesLost || []).push(loser.name);
             loser.outOfMatch = true;
             loser.square = 0;
             loser.queuePos = -1;
@@ -4438,6 +4439,8 @@
 
         if (game.maxLives > 0 && remainingPlayers.length === 1) {
           matchChampion = remainingPlayers[0];
+        } else if (game.maxLives > 0 && game.story.active && game.story.allyMode && remainingPlayers.every(p => p.isHuman || p.isStoryAlly)) {
+          matchChampion = players[0];
         }
 
         // Subir de cuadro a los que estaban debajo del perdedor
@@ -4537,6 +4540,7 @@
             const humanWonStory = Boolean(matchChampion && matchChampion.isHuman);
             if (humanLostStory || humanWonStory) {
               const cb = game.story.onMatchResult;
+              try { if (game.story.step) storyEngine.flags['lost_' + game.story.step.id] = (game.story.alliesLost || []).length; storyEngine.flags['lives_' + game.story.step.id] = Math.max(0, players[0].lives || 0); } catch (e) {}
               game.story.active = false;
               game.story.onMatchResult = null;
               try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
@@ -7894,6 +7898,364 @@ const STORY_CHAPTERS=[
 ];
 
 
+// ===================================================================
+// TEMPORADA 2 · "EL EQUIPO"
+// Brian es el entrenador del equipo oficial del colegio en la Copa Interescolar Máxima.
+// Línea: [quien, texto, opciones?, condición?]
+// Opción: [etiqueta, {flags}, quien2?, respuesta?]   (clave "+x" suma al valor guardado)
+// Condición: "flag", "!flag", "flag=valor", "flag>=3", unidas con "&" (se evalúan al abrir el diálogo)
+// ===================================================================
+const DL=(id,L)=>{const n={};L.forEach((l,i)=>{const k=i?'n'+i:'start',nx=i+1<L.length?'n'+(i+1):'end';
+  const b={speaker:l[0],text:l[1],cond:l[3]||null,skip:nx};
+  if(l[2]){n[k]={...b,choices:l[2].map((c,j)=>({label:c[0],flags:c[1]||{},next:c[3]?k+'c'+j:nx}))};
+    l[2].forEach((c,j)=>{if(c[3])n[k+'c'+j]={speaker:c[2],text:c[3],next:nx};});}
+  else n[k]={...b,next:nx};});return {type:'dialogue',id,nodes:n};};
+const EXP2=(id,obj,npcs)=>({type:'explore',id,objective:obj,npcs:npcs.map(p=>({name:p[0],x:p[1],z:p[2],dlg:DL(id+p[0],p[3]),req:p[4]!==0}))});
+const MT2=(id,title,obj,opp,spd,rea,agg,ball,lives,ai,sp,size,extra)=>{const m=MT(id,title,obj,opp,spd,rea,agg,ball,lives,ai,sp,size);Object.assign(m.rules,extra||{});return m;};
+
+const STORY_CHAPTERS_S2=[
+{id:1,title:"Capítulo 1: El Llamado",subtitle:"El patio ya no es suficiente",estimatedMinutes:12,steps:[
+ CINE('s2c1a',[S([0,22,32],[0,10,20],[0,1,0],5,"Un año después. El patio sigue igual… pero ya nadie lo mira igual."),
+  S([-6,2.6,10],[-3,2.2,6],[0,1.4,0],5,"Brian, el retador que le ganó a Pizarro, ahora es leyenda del cole. Y las leyendas pesan."),
+  S([8,3,-2],[4,2.6,2],[0,1.5,6],5,"Esa mañana, un cartel nuevo en la pared: COPA INTERESCOLAR MÁXIMA. Seis colegios. Un solo campeón."),
+  S([0,3,-6],[0,2.6,-2],[0,1.5,8],5,"Y por la puerta del patio, sin prisa, entró una vieja conocida: Pizarro.")],[[B,0,10],['Pizarro',0,-8]]),
+ DL('s2c1d1',[
+  ['Pizarro',"Brian. El patio te sienta bien. Tienes cara de quien duerme poco."],
+  [B,"Pizarro… ¿qué haces aquí? ¿Quieres la revancha?"],
+  ['Pizarro',"Algo peor: una responsabilidad. Este año hay Copa Interescolar. Seis colegios, un campeón máximo, y cada colegio presenta un equipo oficial de seis jugadores."],
+  ['Pizarro',"Tu colegio ya tiene equipo. Lo que no tiene es alguien que lo dirija."],
+  [B,"¿Y quién…?"],
+  ['Pizarro',"Memo te recomendó. Dijo que ya te enseñó todo lo que sabía, y que lo que falta lo vas a descubrir enseñando."],
+  [B,"Yo no soy entrenador. Yo apenas aprendí a no rendirme."],
+  ['Pizarro',"Esa es exactamente la clase que necesita un equipo que lleva años perdiendo. ¿Qué dices?",[
+    ["Acepto. Pero el equipo se decide entre todos.",{style:'team','+t_all':1},'Pizarro',"Buena respuesta. Los equipos que se eligen juntos pierden menos veces… y duelen más cuando pierden."],
+    ["Acepto. Yo decido quién juega.",{style:'captain'},'Pizarro',"Cuidado, muchacho. Mandar es fácil. Que te sigan, no."],
+    ["Necesito pensarlo.",{style:'doubt'},'Pizarro',"Piensa rápido. El sorteo es en una semana y los otros colegios ya entrenan."]]],
+  ['Pizarro',"Tu capitán se llama Brayan. Hablan bien de su talento… y mal de su carácter. Suerte, entrenador."]]),
+ EXP2('s2c1x',"Reúne al equipo: habla con Brayan, Memo, Sibaja, Corrales, Sebastián y Amanda. Opcional: ayuda a Corrales.",[
+  ['Brayan',-9,-1,[
+    ['Brayan',"Así que tú eres el famoso Brian. El que «nunca se rinde». Yo llevo tres años en este equipo y nadie me pidió opinión.",null,'!met_brayan'],
+    [B,"Brayan, no vine a quitarte nada.",null,'!met_brayan'],
+    ['Brayan',"Ya lo hiciste. Yo era el capitán que todos esperaban. Ahora soy el capitán al que van a mandar.",[
+      ["Quiero que seas mi capitán de verdad.",{'+t_brayan':1,brayan_cap:'yes'},'Brayan',"…No me trates como a un niño. Pero lo voy a pensar."],
+      ["Necesito que me respetes para que el equipo funcione.",{brayan_cap:'order'},'Brayan',"El respeto no se pide. Se gana en la cancha."],
+      ["Si no te gusta, ahí está la puerta.",{'+t_brayan':-1,brayan_cap:'no'},'Brayan',"Qué bien. Por fin dices algo que sí entiendo."]],'!met_brayan'],
+    ['Brayan',"Te reto. Tú contra mí y contra dos más del equipo. Cuando termines de hablar con todos, te espero en la cancha.",[["Acepto el reto.",{brayan_duel:'yes',met_brayan:1}]],'!met_brayan'],
+    ['Brayan',"Cuando termines con los demás, te espero en la cancha. No me hagas esperar.",null,'met_brayan']]],
+  ['Memo',0,-9,[
+    ['Memo',"Muchacho. O mejor dicho… entrenador.",null,'!met_memo'],
+    [B,"No me digas así, Memo. Me hace sentir viejo.",null,'!met_memo'],
+    ['Memo',"Te hace sentir responsable, que es peor. Las seis cabezas que vas a dirigir son más difíciles que cualquier Pizarro. Cada uno carga algo que no dice.",null,'!met_memo'],
+    ['Memo',"Me anotaron en la lista del equipo. Dicen que hace falta experiencia. No les dije que mi rodilla ya no aguanta un partido completo.",[
+      ["¿Cómo está esa rodilla, de verdad?",{saw_limp:1,'+t_memo':1},'Memo',"Está. Como un viejo amigo que ronca. Ahora no hablemos de eso."],
+      ["Estás en el equipo porque te lo ganaste, Memo.",{'+t_memo':1},'Memo',"No me hagas eso. No me ilusiones a mi edad."],
+      ["Tú siempre serás mi entrenador.",{'+t_memo':1},'Memo',"Y tú, el mejor error que cometí."]],'!met_memo'],
+    ['Memo',"Toma. Mi silbato de madera. Lo tengo desde que empecé. Úsalo mejor que yo.",[["Lo voy a cuidar.",{memo_whistle:1,met_memo:1}]],'!met_memo'],
+    ['Memo',"Ve con los demás. Yo te espero en la banca… despacio.",null,'met_memo']]],
+  ['Sibaja',9,-2,[
+    ['Sibaja',"¡Entrenador! ¿Es cierto que vamos contra cinco colegios? Yo vengo de un barrio donde si pierdes no se acaba el mundo… se acaba la semana. ¡Y yo no pienso perder una semana!",null,'!met_sibaja'],
+    [B,"Tranquilo, Sibaja. Primero hay que aprender a ganar juntos.",null,'!met_sibaja'],
+    ['Sibaja',"Mi volea no necesita a nadie. Necesita pelota y espacio.",[
+      ["Tu volea es increíble. Con el equipo detrás será imparable.",{'+t_sibaja':1},'Sibaja',"…Eso suena bonito. A ver si es verdad."],
+      ["Si no pasas la pelota, te siento en la banca.",{'+t_sibaja':-1,sibaja_bench:1},'Sibaja',"¿En la banca? ¿A mí? Ja. Veremos quién se arrepiente."],
+      ["Cuéntame por qué juegas con tanta rabia.",{'+t_sibaja':2,sibaja_story:1},'Sibaja',"Mi papá me llevaba al estadio todos los domingos. Desde que se fue a trabajar lejos, el fútbol es lo único que me queda de él. No quiero decepcionarlo."]],'!met_sibaja'],
+    ['Sibaja',"Que nadie me diga que no voy a llegar. Ya lo sé yo solo.",[["Vamos a llegar. Juntos.",{met_sibaja:1}]],'!met_sibaja'],
+    ['Sibaja',"Aquí estoy. Listo para lo que mande, entrenador.",null,'met_sibaja']]],
+  ['Corrales',-6,-7,[
+    ['Corrales',"Entrenador, he calculado la probabilidad de ganar la Copa: 3,7 %. Pero eso era antes de que usted llegara. La recalculé: ahora es 3,9 %.",null,'!met_corrales'],
+    [B,"Corrales, esos son malos números.",null,'!met_corrales'],
+    ['Corrales',"Son números honestos. Además… perdí mi cuaderno de estrategias. Tenía dos años de análisis de cada colegio rival. Sin él, no soy nadie.",[
+      ["Tranquilo, lo encontramos.",{q_nb:1,met_corrales:1,'+t_corrales':1},'Corrales',"Gracias. Creo que Papu andaba cerca de mi mochila."],
+      ["Eres alguien con o sin cuaderno.",{q_nb:1,met_corrales:1,'+t_corrales':2},'Corrales',"Nunca me habían dicho eso. Gracias… aun así, lo quiero de vuelta. Creo que lo tiene Papu."],
+      ["Entonces improvisa.",{q_nb:1,met_corrales:1,'+t_corrales':-1},'Corrales',"Improvisar. Qué palabra tan poco científica. Está bien… creo que lo tiene Papu."]],'!met_corrales'],
+    ['Corrales',"¿Alguna novedad de mi cuaderno? Papu dijo algo del «árbol de mangos», pero no entendí nada.",null,'met_corrales&q_nb=1'],
+    ['Corrales',"¡Mi cuaderno! ¡Está completo! Hasta el dibujo de la cancha que hice a los doce años… Entrenador, gracias.",[
+      ["Me alegra. Devuélveselo a tus rivales con datos, no con miedo.",{q_nb:3,'+t_corrales':1,corrales_open:1},'Corrales',"Datos, no miedo. Voy a bordarlo en la camiseta."],
+      ["Úsalo para ayudarnos a jugar mejor, pero no te escondas detrás.",{q_nb:3,'+t_corrales':2,corrales_open:1},'Corrales',"Nunca nadie me había pedido que saliera de detrás de un cuaderno. Lo intentaré."]],'q_nb=2'],
+    ['Corrales',"Ya anoté el primer colegio rival: Bosque Verde. Cuando empiece el entrenamiento te muestro los datos.",null,'q_nb=3']]],
+  ['Sebastián',6,-8,[
+    ['Sebastián',"¡Entrenador! Sebastián, corresponsal oficial y sexto jugador del equipo. Con su permiso, voy a documentar todo: victorias, derrotas y lo que se coma Camila en el recreo.",null,'!met_sebastian'],
+    [B,"Sebastián, a veces la cámara estorba.",null,'!met_sebastian'],
+    ['Sebastián',"A veces la cámara es lo único que me deja ver cosas. ¿Cuáles son las reglas?",[
+      ["Documenta, pero respeta cuando pidamos privacidad.",{'+t_sebastian':1,seb_rule:'privacy'},'Sebastián',"Prometido. Lo que no sale al aire… no sale."],
+      ["Apaga la cámara en los entrenamientos.",{seb_rule:'off'},'Sebastián',"Entonces me quedo sin material. Pero se hará."],
+      ["Grábalo todo. La gente tiene que vernos.",{'+t_sebastian':1,seb_rule:'all'},'Sebastián',"¡Así se habla! Esto va a ser una película."]],'!met_sebastian'],
+    ['Sebastián',"Entrenador… entre nosotros: yo no soy el mejor jugador. Si me quiere en la banca, no me voy a enojar. Pero quiero estar en el equipo.",[
+      ["Estás en el equipo porque ves cosas que los demás no ven.",{'+t_sebastian':2,met_sebastian:1},'Sebastián',"…Voy a hacer que se arrepientan de dudar de mí."],
+      ["Vas a jugar cuando te lo ganes.",{met_sebastian:1}]],'!met_sebastian'],
+    ['Sebastián',"Cámara lista. Cuando quiera, entrenador.",null,'met_sebastian']]],
+  ['Amanda',12,6,[
+    ['Amanda',"Entrenador. Mi caballo y yo vamos a donde vaya el equipo. Es un paquete.",null,'!met_amanda'],
+    [B,"Eh… ¿lo vamos a subir al bus escolar?",null,'!met_amanda'],
+    ['Amanda',"Se porta mejor que Sibaja.",null,'!met_amanda'],
+    ['Amanda',"Trueno me lo regaló mi abuelo antes de enfermarse. Si no ganamos la beca de la Copa, mi familia tendrá que vender la finca.",[
+      ["Vamos a ganar por la finca, y por ti.",{amanda_farm:1,'+t_amanda':1},'Amanda',"No te pido promesas. Pídeme esfuerzo."],
+      ["No cargues con eso tú sola.",{amanda_farm:1,'+t_amanda':2},'Amanda',"…Gracias. Nadie me había preguntado cómo estaba. Solo cómo jugaba."],
+      ["Vamos partido a partido.",{amanda_farm:0},'Amanda',"Partido a partido. Está bien."]],'!met_amanda'],
+    ['Amanda',"Trueno ya está listo. Yo también.",[["Cuento contigo.",{met_amanda:1}]],'!met_amanda'],
+    ['Amanda',"Trueno te manda saludos. A su manera.",null,'met_amanda']]],
+  ['Karime',-12,7,[
+    ['Karime',"Soy la manager del equipo, aunque nadie me nombró. Alguien tiene que llevar la libreta.",null,'!met_karime'],
+    ['Karime',"Primer rival: Colegio Bosque Verde. Su capitana, Feith, tiene lianas hippies: quien devuelva su bola cargada queda atrapado cinco segundos. Cuidado con eso.",[["Anotado. Gracias, Karime.",{karime_tip:1,met_karime:1}]],'!met_karime'],
+    ['Karime',"Ya te lo dije: lianas, cinco segundos. No te quedes quieto.",null,'met_karime']],0],
+  ['Papu',8,11,[
+    ['Papu',"¡El entrenador! ¿Quieres una apuesta? Que yo no te digo dónde escondí algo.",null,'q_nb!=1&!met_papu'],
+    ['Papu',"Uy… me descubrieron. El cuaderno de Corrales está en el árbol de mangos, atrás del comedor. Fue una broma, ¿ya?",[
+      ["Tráelo ahora mismo y pídele perdón.",{q_nb:2,met_papu:1,papu_sorry:1},'Papu',"Voy corriendo. Y le llevo un mango de disculpa."],
+      ["Te perdono si me ayudas con el equipo esta semana.",{q_nb:2,met_papu:1,papu_join:1,'+t_all':1},'Papu',"¿Yo, ayudante del entrenador? ¡Trato hecho!"]],'q_nb=1'],
+    ['Papu',"Ya devolví el cuaderno. Cuenta conmigo para lo que necesites.",null,'q_nb>=2'],
+    ['Papu',"Sigo apostando que ganas la Copa. Pero no te digo cuánto apuesto.",null,'met_papu&q_nb!=1&q_nb<2']],0],
+  ['Camila',-3,6,[
+    ['Camila',"Entrenador, ¿quiere un huevo duro? Memo siempre compra y no se los come.",null,'!met_camila'],
+    ['Camila',"Entre nosotros: lo vi ayer poniéndose hielo en la rodilla detrás de la cafetería. Cuando le pregunté, dijo que era para el calor. No le crean.",[
+      ["Gracias por decírmelo, Camila.",{saw_limp:1,met_camila:1,'+t_memo':0}],
+      ["No es asunto tuyo.",{met_camila:1}]],'!met_camila'],
+    ['Camila',"Los huevos siguen disponibles, entrenador.",null,'met_camila']],0]
+ ]),
+ DL('s2c1d2',[
+  ['Brayan',"Aquí, en la cancha, hablamos el mismo idioma. Tú, yo, Sibaja y Sebastián. Todos contra todos. El último en pie manda."],
+  ['Brayan',"Si ganas, tienes mi respeto. Si pierdes… el equipo es mío.",null,'brayan_cap!=yes'],
+  ['Brayan',"Me dijiste que querías que fuera tu capitán. Pues demuéstrame que tú puedes ser mi entrenador.",null,'brayan_cap=yes'],
+  ['Sibaja',"¡Yo voy por todo, entrenador! ¡A ver esa mano izquierda!"],
+  ['Sebastián',"En vivo desde el patio: el debut del entrenador. Sonríe, Brian."],
+  [B,"Que empiece el partido."]]),
+ MT2('s2c1m',"Selección: el reto de Brayan","Gana el reto contra Brayan, Sibaja y Sebastián",'Brayan',0.9,0.88,0.6,1.05,3,2,false,4,{rivals:['Sibaja','Sebastián']}),
+ DL('s2c1d3',[
+  ['Brayan',"…Nadie me había ganado con esa cabeza tan fría."],
+  [B,"No gané por fuerte. Gané porque tú estabas peleando solo."],
+  ['Brayan',"Eso me dolió más que perder. Pero tienes razón.",[
+    ["Dale la mano. «Juntos somos mejores».",{'+t_brayan':2,'+t_all':1,brayan_peace:'yes'},'Brayan',"Juntos. De acuerdo, entrenador. Pero seré capitán de verdad, no de adorno."],
+    ["«Mañana a las seis. No llegues tarde.»",{'+t_brayan':1,brayan_peace:'cold'},'Brayan',"Llegaré antes que tú. Ya verás."],
+    ["«La próxima vez, piensa antes de retarme.»",{'+t_brayan':-1,brayan_peace:'no'},'Brayan',"Y tú, antes de creerte intocable."]]],
+  ['Memo',"Hoy vi dos Brians: el que juega y el que dirige. El segundo me gustó más."],
+  ['Memo',"Mañana empiezan los entrenamientos de verdad. Y voy a estar ahí. Aunque cojee.",[
+    ["Memo, tu rodilla…",{'+t_memo':1,memo_talk:'try'},'Memo',"Está bien. Es el invierno, que la despierta. No me quites lo único que me queda."],
+    ["Aquí no eres «el viejo». Eres un jugador del equipo.",{'+t_memo':2,memo_talk:'equal'},'Memo',"…Gracias, muchacho."],
+    ["Hablaremos de eso con calma.",{memo_talk:'later'},'Memo',"Siempre dejas la conversación importante para después. Como yo."]]]]),
+ CINE('s2c1b',[S([0,5,16],[0,4,6],[0,1.5,0],5,"Seis jugadores. Seis historias. Un solo uniforme."),
+  S([-14,6,0],[-8,4,2],[0,1.5,0],5,"El primer rival ya tiene nombre: Colegio Bosque Verde. Su capitana, Feith, no ha perdido un solo partido."),
+  S([14,3,-12],[10,2.6,-8],[18,2,-16],5,"Y desde lo alto de las gradas, alguien con gafas oscuras anotaba cada movimiento…"),
+  S([0,24,30],[0,12,18],[0,1,0],6,"Capítulo 1 terminado. Pero la Copa… apenas empieza.")],
+  [[B,0,2],['Brayan',-3,-1],['Memo',3,-1],['Sibaja',-6,-3],['Corrales',6,-3],['Sebastián',-2,-5],['Amanda',2,-5],['Jax',16,-14]])
+]}
+];
+
+// ===================================================================
+// TEMPORADA 2 · FINALES, CAPÍTULO 2 Y CAPÍTULO FINAL (oculto hasta escribir 3-5)
+// ===================================================================
+const S2_KEYS=['brayan','memo','sibaja','corrales','sebastian','amanda'];
+const S2_NAMES={brayan:'Brayan',memo:'Memo',sibaja:'Sibaja',corrales:'Corrales',sebastian:'Sebastián',amanda:'Amanda'};
+const s2Trust=f=>S2_KEYS.reduce((a,k)=>a+(f['t_'+k]||0),0)+(f.t_all||0);
+const s2Perf=f=>{const ids=Object.keys(f).filter(k=>k.startsWith('lives_'));if(!ids.length)return 6;let sum=0,lost=0;
+  ids.forEach(k=>{sum+=Math.min(3,f[k]||0);lost+=f['lost_'+k.slice(6)]||0;});
+  return Math.max(0,Math.min(10,Math.round(sum/ids.length/3*7+3-lost)));};
+const s2Repl=f=>({papu:'Papu',camila:'Camila',nacho:'Nacho',karime:'Karime'}[f.repl]||null);
+const s2Ending=f=>{const trust=s2Trust(f),perf=s2Perf(f),won=!f.lost_match_s2fm;let id;
+  if(won)id=(f.team_broken||f.memo_pushed)?'precio':(trust>=10&&perf>=6?'juntos':(trust<5?'solos':'campeones'));
+  else id=(trust>=7&&!f.team_broken)?'honor':'roto';
+  return{id,trust,perf,won};};
+const S2_ENDINGS={
+ juntos:{t:'CAMPEONES, JUNTOS',l:["La Copa Máxima brilló bajo el sol del patio… y casi nadie la miraba.","Seis jugadores se abrazaban en el centro de la cancha, y Brian, por primera vez, no se sintió el entrenador. Se sintió uno más.","«Esto no se llama ganar», dijo Memo. «Esto se llama tener a quién abrazar.»"]},
+ campeones:{t:'CAMPEONES',l:["El pitido final sonó y el patio explotó. Habían ganado la Copa.","No todo fue perfecto: quedaron palabras sin decir y abrazos a medias.","Pero Brian sabía que el equipo tenía tiempo. Y que a un equipo, el tiempo también lo forma."]},
+ solos:{t:'CAMPEONES, PERO SOLOS',l:["La Copa Máxima fue suya. Ganaron.","Pero al terminar, cada uno se fue por su lado, sin esperar a nadie.","Brian se quedó en la cancha vacía con el trofeo en las manos, preguntándose si entrenar era esto… o algo más."]},
+ precio:{t:'CAMPEONES A UN PRECIO',l:["Ganaron la Copa. Pero algo se quedó roto en el camino.","Hubo decisiones que se tomaron por el marcador y no por las personas.","Brian miró el trofeo… y no pudo evitar ver los rostros de quienes pagaron para que existiera."]},
+ honor:{t:'SUBCAMPEONES CON HONOR',l:["No ganaron. La Copa se fue a otro colegio.","Pero cuando sonó el pitido final, el equipo se quedó abrazado en la cancha, sin soltarse.","«Perdimos juntos», dijo Brian. «Y juntos, el año que viene, volvemos.»"]},
+ roto:{t:'EL EQUIPO SE ROMPE',l:["Perdieron la final, y con ella algo más.","Nadie se miró a los ojos. Nadie esperó a nadie. La derrota fue solo el pretexto.","Brian se quedó con el silbato de madera en la mano, comprendiendo tarde lo que Memo quiso decirle el primer día."]}
+};
+const s2Epilogue=f=>{const w=!f.lost_match_s2fm,r=[];
+ r.push(f.memo_pushed?"Memo no volvió a jugar, pero nunca dejó de venir a las gradas con su guitarra.":(s2Trust(f)>=8?"Memo se operó la rodilla con el apoyo del equipo y hoy entrena a los más pequeños.":"Memo colgó el silbato y volvió a la guitarra. Dice que no extraña la cancha. Miente."));
+ r.push((f.t_sibaja||0)>=3?(f.stream_dad?"Sibaja le dedicó la Copa a su papá, que lo vio por video desde un pueblo sin señal.":"Sibaja aprendió a jugar sin rabia. Su papá lo supo por una llamada y lloró."):"Sibaja sigue jugando con fuego. A veces ya no quema.");
+ r.push((f.t_amanda||0)>=3&&w?"La beca salvó la finca de Amanda. Trueno sigue siendo el mejor jugador del equipo.":"Amanda y Trueno siguen buscando la manera de salvar la finca, un partido a la vez.");
+ r.push((f.t_corrales||0)>=3?"Corrales dejó de esconderse detrás del cuaderno. Ahora lo lee en voz alta.":"Corrales anotó cada detalle de este año. Algún día lo va a publicar.");
+ r.push((f.t_sebastian||0)>=3?"Sebastián convirtió el torneo en un documental. Nadie lo ve más a él que a su cámara… y a él ya no le importa.":"Sebastián guardó sus videos en una carpeta que se llama «Por si acaso».");
+ r.push((f.t_brayan||0)>=3?"Brayan es el capitán que siempre quiso ser: de los que esperan al último.":"Brayan sigue demostrando que su hermano también tenía razón.");
+ const rp=s2Repl(f);if(rp)r.push(rp+" entró al equipo para quedarse.");
+ return r;};
+
+const S2CAST='<div class="cr-name">BRIAN <span class="cr-sub">· el entrenador</span></div><div class="cr-name">BRAYAN <span class="cr-sub">· el capitán</span></div><div class="cr-name">MEMO <span class="cr-sub">· la experiencia</span></div><div class="cr-name">SIBAJA <span class="cr-sub">· la volea</span></div><div class="cr-name">CORRALES <span class="cr-sub">· el cuaderno</span></div><div class="cr-name">SEBASTIÁN <span class="cr-sub">· la cámara</span></div><div class="cr-name">AMANDA <span class="cr-sub">· y Trueno</span></div><div class="cr-name">PIZARRO <span class="cr-sub">· el comisionado</span></div>';
+const S2_PRESETS={
+ unido:{t_all:2,t_brayan:3,t_memo:3,t_sibaja:3,t_corrales:3,t_sebastian:2,t_amanda:3,lives_s2c2m:3,injured:'Memo',repl:'camila',stream_dad:1,amanda_farm:1,sibaja_story:1,memo_doctor:1,brayan_brother:1,corrales_open:1,drill:'sprint',inj_react:'carry'},
+ distante:{t_all:0,t_brayan:0,t_memo:1,t_sibaja:-1,t_corrales:1,t_sebastian:0,t_amanda:1,lives_s2c2m:2,lost_s2c2m:1,injured:'Sibaja',repl:'nacho',drill:'volea',inj_react:'cold'},
+ roto:{team_broken:1,memo_pushed:1,t_all:-1,t_brayan:-2,t_memo:0,t_sibaja:-2,t_corrales:0,t_sebastian:-1,t_amanda:0,lives_s2c2m:1,lost_s2c2m:2,injured:'Brayan',repl:'papu',drill:'defensa',inj_react:'cold'}
+};
+
+// ---------- CAPÍTULO 1: cierre con créditos y desbloqueo del capítulo 2 ----------
+STORY_CHAPTERS_S2[0].steps.push({type:'credits',id:'s2c1cr',title:'BRIAN',subtitle:'TEMPORADA 2 · EL EQUIPO',cast:S2CAST,
+ extra:'<div class="cr-role" style="margin-top:2rem">Capítulo 1 completado</div><div class="cr-name text-[#eab308]">CAPÍTULO 2 DESBLOQUEADO</div><div class="cr-sub">Toca «Continuar» en el Modo Historia</div>'});
+
+// ---------- CAPÍTULO 2 ----------
+const S2_INJ={
+ Memo:f=>[['Memo',"Tranquilos, no pasa na…"],['Narrador',"Un crujido seco. Memo cae sobre la cancha con las manos en la rodilla."],['Corrales',"¡Entrenador! ¡No se mueva, Memo, no se mueva!"],['Memo',"Estoy… estoy bien. Solo un segundo."],
+  [B,"No estás bien, Memo.",[
+   ["Lo cargo yo mismo a la enfermería.",{'+t_memo':2,inj_react:'carry'},'Memo',"Nunca pensé que el que me iba a cuidar sería mi alumno."],
+   ["Que Camila lo atienda: sabe de hielo.",{'+t_memo':1,inj_react:'help'},'Memo',"…Gracias. Camila sí guarda un secreto."],
+   ["Deja de fingir. Estás fuera.",{'+t_memo':-2,inj_react:'cold'},'Memo',"Lo sé. Pero no tenías que decirlo así."]]],
+  ['Narrador',"El doctor del colegio lo confirma: Memo no podrá jugar lo que queda de la Copa."]],
+ Sibaja:f=>[['Sibaja',"¡Una más! ¡Una más y la rompo!"],['Narrador',"Sibaja golpea con rabia. Su tobillo se dobla al aterrizar. Un grito corta el entrenamiento."],['Brayan',"¡Sibaja!"],['Sibaja',"¡Estoy bien! ¡Déjenme levantarme!"],
+  [B,"Sibaja, mírame.",[
+   ["Te quedas en el piso. Es una orden.",{inj_react:'order'},'Sibaja',"Mi papá… mi papá iba a verme…"],
+   ["Respira. No vas a perder nada por cuidarte.",{'+t_sibaja':2,inj_react:'care'},'Sibaja',"…Gracias por no gritarme."],
+   ["Te lo dije. La rabia no gana partidos.",{'+t_sibaja':-2,inj_react:'cold'},'Sibaja',"Cállese."]]],
+  ['Narrador',"Esguince de tobillo. Sibaja no podrá jugar lo que queda de la Copa."]],
+ Brayan:f=>[['Brayan',"¡Mía! ¡Yo la llevo!"],['Narrador',"Brayan se lanza a una pelota imposible y cae mal sobre el brazo. Se escucha un golpe seco."],['Brayan',"No… no me cambie. Por favor, no me cambie."],
+  [B,"Brayan…",[
+   ["No te voy a cambiar. Te voy a cuidar.",{'+t_brayan':2,inj_react:'care'},'Brayan',"Eso nunca se lo dijeron a mi hermano."],
+   ["Serás el capitán desde la banca.",{'+t_brayan':1,brayan_bench_cap:1,inj_react:'cap'},'Brayan',"¿Capitán… desde la banca? Qué cosa tan rara. La acepto."],
+   ["No puedes jugar así. Fin de la discusión.",{'+t_brayan':-2,inj_react:'cold'},'Brayan',"Igual que con mi hermano. Igual."]]],
+  ['Narrador',"Fractura de muñeca. Brayan no podrá jugar lo que queda de la Copa."]]
+};
+STORY_CHAPTERS_S2.push({id:2,title:"Capítulo 2: Seis personalidades",subtitle:"Nadie entra a la cancha igual",estimatedMinutes:18,steps:[
+ CINE('s2c2a',[S([0,20,28],[0,9,16],[0,1,0],5,"Seis de la mañana. El patio todavía huele a rocío."),
+  S([-8,3,6],[-4,2.4,2],[0,1.5,-2],5,"El equipo oficial entrenaba por primera vez bajo las órdenes de Brian."),
+  S([8,3,6],[4,2.4,2],[0,1.5,-3],5,"Cada uno cargaba en la mochila algo que no era un uniforme."),
+  S([0,10,-10],[0,6,-4],[0,1,8],5,"Y en tres días, Bosque Verde llegaría a su cancha.")],
+  [[B,0,10],['Brayan',-8,0],['Memo',8,0],['Sibaja',-4,-5],['Corrales',4,-5],['Sebastián',-10,-6],['Amanda',10,-6]]),
+ EXP2('s2c2x',"Primer entrenamiento: habla con cada jugador y ayúdalos con sus asuntos. Opcional: Camila, Papu y Karime.",[
+  ['Brayan',-9,-1,[
+   ['Brayan',"Llegué a las cinco y media, entrenador. Antes que usted, como prometí.",null,'!met_brayan2&brayan_peace=cold'],
+   ['Brayan',"Capitán de verdad, no de adorno. Eso dijimos. ¿Calentamos juntos?",null,'!met_brayan2&brayan_peace=yes'],
+   ['Brayan',"Aquí estoy. Que conste: no vine por usted, vine por el equipo.",null,'!met_brayan2&brayan_peace=no'],
+   ['Brayan',"Mi hermano fue capitán hace dos años. Lo cambiaron a mitad de temporada y nadie le explicó por qué. Yo… no quiero que me pase lo mismo.",[
+    ["Eso no te va a pasar mientras yo esté aquí.",{'+t_brayan':2,brayan_brother:1,met_brayan2:1},'Brayan',"No prometa lo que no controla. Pero gracias."],
+    ["Gánate el puesto cada día. Así funciona esto.",{brayan_brother:1,met_brayan2:1},'Brayan',"Eso sí lo entiendo."],
+    ["No me cuentes tus problemas. Juega.",{'+t_brayan':-1,met_brayan2:1},'Brayan',"Entendido, entrenador."]],'!met_brayan2'],
+   ['Brayan',"Cuando quiera empezar el ejercicio, avíseme.",null,'met_brayan2']]],
+  ['Memo',0,-9,[
+   ['Memo',"Hoy me desperté con la rodilla como un reloj: sabe exactamente la hora en que va a llover.",null,'!met_memo2'],
+   ['Memo',"Ya sé lo que piensas, muchacho. Pero si me siento en la banca, me siento viejo. Déjame sudar con ellos.",[
+    ["Haz solo los ejercicios suaves, Memo.",{memo_light:1,'+t_memo':1,met_memo2:1},'Memo',"Suaves. Qué insulto tan bonito. Está bien."],
+    ["Hoy entrena completo. Mañana hablamos.",{memo_full:1,met_memo2:1},'Memo',"¡Ahora sí hablas como mi entrenador!"],
+    ["Pasa por la enfermería antes. Es una orden.",{memo_doctor:1,'+t_memo':2,met_memo2:1},'Memo',"Órdenes de un alumno… qué ironía. Voy."]],'!met_memo2'],
+   ['Memo',"Hay cosas que se dicen con un silbato y otras con la mano en el hombro. Practica ambas.",null,'met_memo2']]],
+  ['Sibaja',9,-2,[
+   ['Sibaja',"¡Entrenador! Ya hice cien voleas. Mi pie está listo… y mi cabeza, más.",null,'!met_sibaja2'],
+   ['Sibaja',"Anoche no dormí pensando en mi papá. Dijo que iba a intentar ver el partido, pero allá donde trabaja no hay señal.",[
+    ["Quizá encontremos la manera de que lo vea.",{q_sib:1,'+t_sibaja':1,met_sibaja2:1},'Sibaja',"Si lo logra, le juro que me porto bien una semana entera."],
+    ["Juega por ti, no por él.",{'+t_sibaja':-1,met_sibaja2:1},'Sibaja',"Fácil decirlo cuando tu papá sí te espera en casa."]],'!met_sibaja2&sibaja_story'],
+   ['Sibaja',"¡Hoy voy a romper la red! ¿Pasa? ¡Hoy pasa!",[["Así se habla.",{met_sibaja2:1}]],'!met_sibaja2&!sibaja_story'],
+   ['Sibaja',"¿Ya habló con Sebastián? Dicen que él puede grabar videos largos y mandarlos después.",null,'met_sibaja2&q_sib=1'],
+   ['Sibaja',"¡Mi papá va a ver el partido! No sé cómo agradecerle…",[["Agradéceme jugando por el equipo.",{q_sib:3,'+t_sibaja':2,stream_dad:1}]],'q_sib=2'],
+   ['Sibaja',"Aquí estoy, entrenador. Fuego bajo control.",null,'met_sibaja2&q_sib!=1&q_sib!=2']]],
+  ['Corrales',-6,-7,[
+   ['Corrales',"Entrenador, el cuaderno ya tiene los datos de Bosque Verde. Su patrón: Feith carga la bola con lianas cuando se siente acorralada.",null,'!met_corrales2&corrales_open'],
+   ['Corrales',"Tengo datos del primer rival. Pero… me da vergüenza explicarlos en voz alta.",null,'!met_corrales2&!corrales_open'],
+   ['Corrales',"¿Quieres el análisis completo, o solo un consejo rápido?",[
+    ["Completo. Explícanos a todos.",{intel_feith:2,'+t_corrales':1,met_corrales2:1},'Corrales',"¡Qué emoción! Cuando todos escuchen mi cuaderno, se darán cuenta de que sirve."],
+    ["Solo un consejo rápido.",{intel_feith:1,met_corrales2:1},'Corrales',"Consejo: no devuelvas la bola verde. Eso es todo."]],'!met_corrales2'],
+   ['Corrales',"Mi cuaderno y yo estamos listos.",null,'met_corrales2']]],
+  ['Sebastián',6,-8,[
+   ['Sebastián',"Entrenador, el equipo se ve bien en cámara. Mejor que en la vida real, la verdad.",null,'!met_sebastian2'],
+   ['Sebastián',"Entre nosotros: si me deja en la banca, también grabo desde ahí. Pero me gustaría jugar un poco.",[
+    ["Si trabajas en equipo, juegas.",{'+t_sebastian':1,met_sebastian2:1},'Sebastián',"Trato hecho."],
+    ["Tu rol es otro: ver lo que nadie ve.",{seb_bench:1,met_sebastian2:1},'Sebastián',"…Claro. Alguien tiene que contar la historia."]],'!met_sebastian2'],
+   ['Sebastián',"Hablé con Sibaja. Su papá trabaja lejos, ¿no? Si usted quiere, grabo el partido completo y se lo mando apenas llegue a un pueblo con wifi.",[
+    ["Hazlo. Significa mucho para él.",{q_sib:2,'+t_sebastian':1,stream_ok:1},'Sebastián',"Entonces va a quedar con la mejor calidad que mi cámara pueda dar."],
+    ["Concéntrate en el equipo, Sebastián.",{'+t_sebastian':-1,q_sib:0},'Sebastián',"Claro. Entiendo."]],'q_sib=1'],
+   ['Sebastián',"¡Cámara lista! Cuando quiera, entrenador.",null,'met_sebastian2&q_sib!=1']]],
+  ['Amanda',12,6,[
+   ['Amanda',"Trueno no quiso comer desde ayer. Está nervioso por el equipo. Necesita manzanas, pero la cafetería ya no tiene.",null,'!met_amanda2'],
+   ['Amanda',"¿Podría hablar con Camila? Ella siempre guarda alguna.",[
+    ["Voy ahora mismo.",{q_apple:1,met_amanda2:1}],
+    ["Pídeselas tú. Yo tengo que entrenar.",{'+t_amanda':-1,met_amanda2:1}]],'!met_amanda2'],
+   ['Amanda',"¡Manzanas! Trueno va a poder correr hoy. Gracias, entrenador.",[["Para eso estoy.",{q_apple:3,'+t_amanda':2}]],'q_apple=2'],
+   ['Amanda',"Trueno y yo, listos.",null,'met_amanda2&q_apple!=2']]],
+  ['Camila',-3,6,[
+   ['Camila',"Entrenador, tengo manzanas… pero solo para quien me ayuda con la fila del almuerzo.",[
+    ["Te ayudo cinco minutos.",{q_apple:2,camila_help:1,camila_hint:1},'Camila',"Gracias. Y entre nosotros: yo también juego… pero nadie me pregunta. Toma las manzanas para Amanda."],
+    ["No tengo tiempo.",{}]],'q_apple=1'],
+   ['Camila',"¿Un huevo duro? Memo sigue sin comérselos.",null,'q_apple!=1']],0],
+  ['Papu',8,11,[
+   ['Papu',"¡Ayudante del entrenador reportándose! ¿Qué toca? ¿Cargar balones? ¿Hacer reír a Sibaja?",[
+    ["Cuida los balones. Y compórtate.",{met_papu2:1,'+t_all':1}],
+    ["Hazlos reír. Que se relajen.",{met_papu2:1,papu_morale:1}]],'papu_join&!met_papu2'],
+   ['Papu',"Yo solo vine a ver. Mucho esfuerzo para mi gusto.",null,'!papu_join'],
+   ['Papu',"Cuenta conmigo para lo que sea.",null,'papu_join&met_papu2']],0],
+  ['Karime',-12,7,[
+   ['Karime',"Mi libreta dice: cualquier ejercicio intenso tiene riesgo. Sprints para Memo, voleas repetidas para Sibaja, lanzarse a las pelotas para Brayan.",[["Gracias, Karime. Lo tendré en cuenta.",{met_karime2:1}]],'!met_karime2'],
+   ['Karime',"Si necesitas un reemplazo, tengo una lista de nombres.",null,'met_karime2']],0]
+ ]),
+ DL('s2c2d1',[
+  [B,"Bien, equipo. Último ejercicio de la mañana. Tienen que elegir: ¿qué prefieren practicar hoy?"],
+  ['Corrales',"Yo recomiendo equilibrio de todo un poco, pero mi cuaderno dice que sprints completos mejoran la resistencia."],
+  [B,"Decido yo.",[
+   ["Sprints de cancha completa, todos juntos.",{drill:'sprint'}],
+   ["Voleas y remates, con Sibaja a la cabeza.",{drill:'volea'}],
+   ["Defensa lateral: lanzarse a las pelotas difíciles.",{drill:'defensa'}]]]]),
+ f=>{const who=(f.drill==='sprint')?(f.memo_doctor?'Sibaja':'Memo'):(f.drill==='volea'?'Sibaja':'Brayan');
+   const lines=S2_INJ[who](f);lines.push(['Narrador',"Se necesita un reemplazo. Y se necesita ya.",[["Entendido.",{injured:who}]]]);
+   return DL('s2c2inj',lines);},
+ f=>DL('s2c2d3',[
+  [B,"Necesito a alguien que ocupe su lugar. No puedo jugar con cinco."],
+  ['Karime',"Tengo cuatro nombres en la libreta."],
+  ['Karime',"Papu: caos con piernas. Camila: dice que sabe jugar. Nacho: el mejor jugador disponible. Y yo: la mente de la libreta.",[
+   ["Papu: lo necesitamos alegre.",{repl:'papu','+t_all':1},'Papu',"¡¿YO?! ¡No se arrepentirá, entrenador! …Bueno, quizá un poco."],
+   ["Camila: quiero verla jugar.",{repl:'camila','+t_all':f.camila_hint?1:0},'Camila',"…Entonces voy a dejar que me vea."],
+   ["Nacho: es el mejor que tenemos.",{repl:'nacho','+t_brayan':-1},'Nacho',"Mira quién necesita ayuda. No te voy a hacer rogar… pero me lo debes."],
+   ["Karime: nadie conoce mejor el equipo.",{repl:'karime','+t_corrales':1},'Karime',"Nunca he jugado en serio. Pero conozco cada jugada."]]],
+  ['Brayan',"Espero que sepa lo que hace, entrenador.",null,'injured!=Brayan'],
+  ['Brayan',"Voy a gritar desde la banca. Que conste.",null,'injured=Brayan']]),
+ CINE('s2c2b',[S([-12,3,12],[-6,2.6,6],[0,1.4,0],5,"Tres días después, un autobús verde se estacionó junto a la cancha."),
+  S([-3,2.6,6],[0,2.2,2],[-6,1.4,-2],5,"De él bajó Feith, descalza, con flores en el pelo."),
+  S([6,3,-2],[3,2.6,-4],[-4,1.4,-6],5,"Brianna y Catalina la seguían con paso tranquilo. Demasiado tranquilo."),
+  S([14,3,-12],[12,2.8,-10],[18,2,-16],5,"En las gradas, alguien con gafas oscuras volvía a anotar.")],
+  [[B,0,10],['Feith',-6,-2],['Brianna',-2,-6],['Catalina',-9,-6],['Jax',16,-14]]),
+ DL('s2c2d4',[
+  ['Feith',"Paz y amor, entrenador. Hoy no hay rivales, solo compañeros que todavía no se han abrazado."],
+  [B,"Qué bonito. ¿Y la parte de ganar?"],
+  ['Feith',"Se gana cuando todos crecen. Pero también se gana en el marcador. Y ahí, mi bola sabe enredar.",[
+   ["Te deseo un buen partido, Feith.",{feith_rel:'respect'},'Feith',"Eso se siente. Gracias."],
+   ["No me va a atrapar tu bola hippie.",{feith_rel:'rival'},'Feith',"Todos dicen lo mismo. Las lianas son pacientes."],
+   ["Ya sé cómo funcionan tus lianas.",{feith_rel:'intel'},'Feith',"Entonces será un partido más interesante."]]]]),
+ f=>{const rp=f.repl||'papu',intel=f.intel_feith||0,N={papu:'Papu',camila:'Camila',nacho:'Nacho',karime:'Karime'}[rp];
+  const second=f.injured==='Brayan'?'Corrales':'Brayan';
+  return MT2('s2c2m',"Primer partido oficial: Bosque Verde","Derrota a Bosque Verde: Feith, Brianna y Catalina",'Feith',0.92,Math.max(0.7,0.92-intel*0.07),rp==='nacho'?0.55:0.65,1.05,3,2,false,6,{rivals:['Brianna','Catalina'],allies:[N,second],allyLives:rp==='papu'?1:2});},
+ f=>{const lost=f.lost_s2c2m||0;return DL('s2c2d5',[
+  [B,"Lo logramos."],
+  ['Feith',"Qué partido más bonito. Si algún día se cansan de ganar, tienen casa entre las lianas."],
+  ['Brayan',"No fue limpio. Perdimos gente en la cancha, entrenador.",null,lost>0?null:'nunca'],
+  ['Brayan',"Limpio. Sin perder a nadie. Así se juega.",null,lost>0?'nunca':null],
+  ['Karime',"Siguiente rival: Academia Estambul. Su capitana, Nikita, viaja en alfombra voladora. No me pregunten.",null],
+  [B,"Una cosa a la vez. Hoy celebramos.",[["¡Por el equipo!",{'+t_all':lost>0?0:1}]]]]);},
+ {type:'credits',id:'s2c2cr',title:'BRIAN',subtitle:'TEMPORADA 2 · EL EQUIPO',cast:S2CAST,
+  extra:'<div class="cr-role" style="margin-top:2rem">Capítulo 2 completado</div><div class="cr-name text-[#eab308]">CAPÍTULO 3 PRÓXIMAMENTE</div>'}
+]});
+
+// ---------- CAPÍTULO FINAL (oculto: se activa al escribir los capítulos 3-5) ----------
+const s2FinalCast=f=>{const inj=f.injured,rp=s2Repl(f);const base=[[B,0,2],['Brayan',-3,-1],['Memo',3,-1],['Sibaja',-6,-3],['Corrales',6,-3],['Sebastián',-2,-5],['Amanda',2,-5]];
+  return base.filter(c=>c[0]!==inj).concat(rp?[[rp,0,-7]]:[]);};
+const s2FinalAllies=f=>{const rp=s2Repl(f);const cand=S2_KEYS.map(k=>({n:S2_NAMES[k],t:f['t_'+k]||0})).filter(c=>c.n!==f.injured);
+  if(rp)cand.push({n:rp,t:2});cand.sort((a,b)=>b.t-a.t);return cand.slice(0,2).map(c=>c.n);};
+STORY_CHAPTERS_S2.push({id:'final',hidden:true,title:"Capítulo Final: La Gran Final",subtitle:"To me, my pibes",estimatedMinutes:15,steps:[
+ f=>DL('s2fd1',[
+  ['Narrador',"El vestuario olía a cinta, a nervios y a esperanza. Afuera, el patio entero cantaba."],
+  ['Memo',f.injured==='Memo'?"Estoy en la banca con mis muletas, muchacho. Pero estoy.":"Muchacho. Hoy no vengo a darte clases. Vengo a verte."],
+  ['Brayan',"Capitán presente. Listo cuando usted diga."],
+  ['Amanda',"Trueno está en el establo. Sabe que hoy es el día."],
+  ['Sebastián',"Cámara cargada. Esto lo vamos a recordar."],
+  [B,"Antes de salir… quiero decirles algo.",[
+   ["«Gánenlo por ustedes, no por la copa.»",{final_speech:'heart','+t_all':1}],
+   ["«Sigamos el cuaderno de Corrales. Cada jugada.»",{final_speech:'tactic'}],
+   ["«Hoy los patios no se rinden. Hoy se juega con fuego.»",{final_speech:'fire'}]]]]),
+ f=>Object.assign(CINE('s2f_a',[S([0,2.2,14],[0,2.4,8],[0,1.6,2],5,"Antes de la última partida, la cancha quedó en silencio."),
+   S([0,2,6],[0,2.6,4],[0,1.7,2],5,"Brian miró a su alrededor. Seis historias lo habían traído hasta aquí.")],[[B,0,2]]),{sfx:'playSecretKick'}),
+ f=>CINE('s2f_b',[S([0,6,16],[0,4,10],[0,1.5,0],4,"Brian: «¡TO ME, MY PIBES!»"),
+   S([12,3,-12],[6,2.6,-6],[0,1.5,0],5,"Desde todos los rincones del patio, corrieron.")],
+   s2FinalCast(f).map(c=>c[0]===B?c:[c[0],c[1]*2.6,c[2]*2.6])),
+ f=>Object.assign(CINE('s2f_c',[S([0,2.6,10],[0,2.8,6],[0,1.6,0],4,"Seis jugadores. Un entrenador. Un solo equipo."),
+   S([-8,3,6],[8,3.2,6],[0,1.6,0],5,"Brian: «Por ellos. Por nosotros. ¡Vamos!»")],s2FinalCast(f)),{sfx:'playSecretFanfare'}),
+ f=>{const sp=f.final_speech||'heart';
+  return Object.assign(MT2('s2fm',"La Gran Final: Academia Latveria","Derrota a Doctor Doom, Dylan y Mauro",'Doctor Doom',1.0,sp==='tactic'?0.82:0.9,sp==='fire'?0.7:0.78,1.12,3,3,true,6,
+   {rivals:['Dylan','Mauro'],allies:s2FinalAllies(f),allyLives:sp==='heart'?3:2}),{lossOk:true});},
+ f=>{const e=s2Ending(f),E=S2_ENDINGS[e.id];
+  return CINE('s2fe',[S([0,6,18],[0,4,8],[0,1.5,0],5,E.l[0]),S([-10,3,8],[10,3,8],[0,1.5,0],6,E.l[1]),S([0,2.4,12],[0,3.2,6],[0,1.8,0],6,E.l[2]),
+   S([0,22,30],[0,12,16],[0,1,0],5,"FINAL: "+E.t)],e.won?s2FinalCast(f):s2FinalCast(f).concat([['Doctor Doom',0,-12]]));},
+ f=>{const e=s2Ending(f),E=S2_ENDINGS[e.id];
+  return {type:'credits',id:'s2fcr',title:'BRIAN',subtitle:'TEMPORADA 2 · EL EQUIPO',cast:S2CAST,
+   extra:'<div class="cr-role" style="margin-top:2rem">Tu final</div><div class="cr-name text-[#eab308]">'+E.t+'</div><div class="cr-sub">Confianza del equipo: '+e.trust+' · Rendimiento: '+e.perf+'/10</div>'
+    +'<div class="cr-role" style="margin-top:2.5rem">Epílogo</div>'+s2Epilogue(f).map(l=>'<div class="cr-sub" style="margin-top:.6rem">'+l+'</div>').join('')};}
+]});
+const S2_FINAL_INDEX=()=>STORY_CHAPTERS_S2.findIndex(c=>c.id==='final');
+
 const SAVE_KEY_PREFIX = 'cuadros3d_story_slot_';
 
 class StoryEngine {
@@ -7901,6 +8263,8 @@ class StoryEngine {
     // hooks: { onCutsceneStart, onDialogueStart, onMatchStart, onPauseChange, onStoryComplete, onMatchFailed }
     this.hooks = hooks || {};
     this.state = 'IDLE'; // IDLE | CUTSCENE | DIALOGUE | MATCH | PAUSED | COMPLETED
+    this.season = 1;
+    this._sc = {};
     this.prevState = 'IDLE';
     this.chapterIndex = 0;
     this.stepIndex = 0;
@@ -7908,16 +8272,30 @@ class StoryEngine {
     this.playTimeSeconds = 0;
   }
 
+  getChapters() {
+    return (this.season === 2 && typeof STORY_CHAPTERS_S2 !== 'undefined') ? STORY_CHAPTERS_S2 : STORY_CHAPTERS;
+  }
+
   getCurrentChapter() {
-    return STORY_CHAPTERS[this.chapterIndex] || null;
+    return this.getChapters()[this.chapterIndex] || null;
   }
 
   getCurrentStep() {
     const ch = this.getCurrentChapter();
-    return ch ? ch.steps[this.stepIndex] || null : null;
+    if (!ch) return null;
+    let st = ch.steps[this.stepIndex];
+    if (!st) return null;
+    if (typeof st === 'function') {
+      const key = this.season + ':' + this.chapterIndex + ':' + this.stepIndex;
+      if (!this._sc[key]) this._sc[key] = st(this.flags) || { type: 'skip' };
+      st = this._sc[key];
+    }
+    return st;
   }
 
-  startNewCampaign() {
+  startNewCampaign(season = 1) {
+    this.season = season;
+    this._sc = {};
     this.chapterIndex = 0;
     this.stepIndex = 0;
     this.flags = {};
@@ -7932,6 +8310,7 @@ class StoryEngine {
       this.state = 'COMPLETED';
       this.hooks.onStoryComplete?.({
         flags: { ...this.flags },
+        season: this.season,
         playTimeSeconds: Math.floor(this.playTimeSeconds)
       });
       return;
@@ -7944,6 +8323,13 @@ class StoryEngine {
       this.stepIndex = 0;
       this.autoSave();
       this.executeStep();
+      return;
+    }
+
+    if (step.type === 'skip') { this.advanceStep(); return; }
+    if (step.type === 'credits') {
+      this.state = 'CUTSCENE';
+      this.hooks.onCreditsStep?.(step, chapter, this.flags, () => this.finishCreditsStep());
       return;
     }
 
@@ -7967,11 +8353,38 @@ class StoryEngine {
       this.hooks.onMatchStart?.(step, chapter, this.flags, (didWin) => {
         if (didWin) {
           this.advanceStep();
+        } else if (step.lossOk) {
+          this.flags['lost_match_' + step.id] = 1;
+          this.advanceStep();
         } else {
           this.hooks.onMatchFailed?.(step, chapter);
         }
       });
     }
+  }
+
+  finishCreditsStep() {
+    const next = this.getChapters()[this.chapterIndex + 1];
+    if (window.progHook) window.progHook('chapter');
+    this.state = 'IDLE';
+    if (next && !next.hidden) {
+      this.chapterIndex++;
+      this.stepIndex = 0;
+      this.autoSave();
+    } else {
+      try { localStorage.removeItem(SAVE_KEY_PREFIX + '0'); } catch (e) {}
+    }
+  }
+
+  startAt(season, chapterIndex, flags) {
+    this.season = season;
+    this._sc = {};
+    this.chapterIndex = chapterIndex;
+    this.stepIndex = 0;
+    this.flags = { ...(flags || {}) };
+    this.playTimeSeconds = 0;
+    this.autoSave();
+    this.executeStep();
   }
 
   advanceStep() {
@@ -8015,7 +8428,8 @@ class StoryEngine {
     const chapter = this.getCurrentChapter();
     const step = this.getCurrentStep();
     const saveObject = {
-      version: 1,
+      version: 2,
+      season: this.season,
       chapterIndex: this.chapterIndex,
       stepIndex: this.stepIndex,
       chapterTitle: chapter ? chapter.title : 'Historia Completada',
@@ -8037,6 +8451,8 @@ class StoryEngine {
     if (!raw) return false;
     try {
       const data = JSON.parse(raw);
+      this.season = data.season || 1;
+      this._sc = {};
       this.chapterIndex = data.chapterIndex ?? 0;
       this.stepIndex = data.stepIndex ?? 0;
       this.flags = data.flags || {};
@@ -8356,15 +8772,41 @@ class StoryUI {
     const textEl = document.getElementById('dlg-text');
     const choicesEl = document.getElementById('dlg-choices');
     const collectedFlags = {};
+    const base = { ...(flags || {}) };
+    const evalCond = (c) => {
+      if (!c) return true;
+      if (typeof c === 'function') return !!c(base);
+      return String(c).split('&').every(part => {
+        const m = part.trim().match(/^(!?)([A-Za-z0-9_]+)\s*(>=|<=|!=|=|>|<)?\s*(.*)$/);
+        if (!m) return true;
+        const neg = m[1], key = m[2], op = m[3], val = m[4], cur = base[key];
+        if (!op) return neg ? !cur : !!cur;
+        if (op === '=') return String(cur) === String(val);
+        if (op === '!=') return String(cur) !== String(val);
+        if (op === '>=') return Number(cur || 0) >= Number(val);
+        if (op === '<=') return Number(cur || 0) <= Number(val);
+        if (op === '>') return Number(cur || 0) > Number(val);
+        return Number(cur || 0) < Number(val);
+      });
+    };
+    const applyFlags = (obj) => {
+      Object.keys(obj || {}).forEach(k => {
+        if (k[0] === '+') {
+          const key = k.slice(1);
+          const cur = (collectedFlags[key] !== undefined ? collectedFlags[key] : base[key]) || 0;
+          collectedFlags[key] = Number(cur) + Number(obj[k]);
+        } else collectedFlags[k] = obj[k];
+      });
+    };
 
     const renderNode = (nodeId) => {
-      if (nodeId === 'end' || !step.nodes[nodeId]) {
+      let node = step.nodes[nodeId];
+      while (node && node.cond && !evalCond(node.cond)) { nodeId = node.skip || 'end'; node = step.nodes[nodeId]; }
+      if (nodeId === 'end' || !node) {
         box.classList.add('story-hidden');
         onDone(collectedFlags);
         return;
       }
-
-      const node = step.nodes[nodeId];
       speakerEl.textContent = node.speaker;
       textEl.textContent = node.text;
       choicesEl.innerHTML = '';
@@ -8375,9 +8817,8 @@ class StoryUI {
           btn.className = 'dlg-choice-btn';
           btn.textContent = `${idx + 1}. ${choice.label}`;
           btn.onclick = () => {
-            if (choice.flag) {
-              collectedFlags[choice.flag.key] = choice.flag.value;
-            }
+            if (choice.flag) collectedFlags[choice.flag.key] = choice.flag.value;
+            if (choice.flags) applyFlags(choice.flags);
             renderNode(choice.next);
           };
           choicesEl.appendChild(btn);
@@ -8403,6 +8844,7 @@ class StoryUI {
       function findStoryCastConfig(nameHint) {
         const upper = (nameHint || '').toUpperCase();
         const exact = CUSTOM_CLASSMATES.find(c => c.name.toUpperCase() === upper); if (exact) return exact;
+        const celeb = CELEB_EASTER_EGGS.find(c => c.name.toUpperCase() === upper); if (celeb) return celeb;
         if (upper.includes('PIZARRO')) return CUSTOM_CLASSMATES.find(c => c.name === 'Pizarro');
         if (upper.includes('NACHO')) return CUSTOM_CLASSMATES.find(c => c.name === 'Nacho');
         if (upper.includes('MEMO')) return CUSTOM_CLASSMATES.find(c => c.name === 'Memo');
@@ -8430,6 +8872,9 @@ class StoryUI {
         game.story.opponentReactionMult = opp.reaction || 1.0;
         game.story.opponentAggression = opp.aggression || 0.75;
         game.story.ballSpeedMultiplier = rules.ballSpeedMultiplier || 1.0;
+        players.forEach(p => { p.isStoryAlly = false; });
+        game.story.allyMode = (rules.allies || []).length > 0;
+        game.story.alliesLost = [];
 
         game.gameMode = (rules.superpowers || rules.mode === 'superpowers') ? 'superpowers' : 'classic';
         game.maxLives = Math.max(1, rules.playerLives || 3);
@@ -8481,13 +8926,16 @@ class StoryUI {
         rivalSlot.mesh.visible = true;
         updatePlayerNameSprite(rivalSlot);
 
-        const pool = CUSTOM_CLASSMATES.filter(c => !['Brayan', 'Nacho', 'Pizarro', 'Memo', opp.name].includes(c.name)).sort(() => Math.random() - 0.5);
+        const crew = [...(rules.rivals || []).map(n => ({ n, ally: false })), ...(rules.allies || []).map(n => ({ n, ally: true }))];
+        const pool = CUSTOM_CLASSMATES.filter(c => !['Brayan', 'Nacho', 'Pizarro', 'Memo', opp.name, ...crew.map(c2 => c2.n)].includes(c.name)).sort(() => Math.random() - 0.5);
         for (let i = 2; i < players.length; i++) {
           const pl = players[i];
           pl.queuePos = -1; pl.c1Count = 0; pl.eliminations = 0; pl.killStreak = 0; pl.saves = 0;
           if (i < size) {
-            pl.id = `story-bot-${i}`; applyBotAppearanceToSlot(pl, pool[i % pool.length]);
-            pl.square = i + 1; pl.lives = rules.aiLives || 2; pl.outOfMatch = false; pl.mesh.visible = true;
+            const cr = crew[i - 2], crCfg = cr ? findStoryCastConfig(cr.n) : null;
+            pl.id = `story-bot-${i}`; applyBotAppearanceToSlot(pl, crCfg || pool[i % pool.length]);
+            pl.isStoryAlly = !!(cr && cr.ally);
+            pl.square = i + 1; pl.lives = pl.isStoryAlly ? (rules.allyLives || 2) : (rules.aiLives || 2); pl.outOfMatch = false; pl.mesh.visible = true;
             updatePlayerNameSprite(pl);
           } else { pl.square = 0; pl.lives = 0; pl.outOfMatch = true; pl.mesh.visible = false; }
         }
@@ -8510,6 +8958,8 @@ class StoryUI {
       function exitStoryModeToMainMenu() {
         endExplore(); clearCast(); syncAvatarAppearance(); updatePlayerNameSprite(players[0]);
         game.story.active = false;
+        game.story.allyMode = false;
+        players.forEach(p => { p.isStoryAlly = false; });
         game.story.onMatchResult = null;
         activeStoryCutscene = null;
         refreshBotsRoster();
@@ -8519,7 +8969,7 @@ class StoryUI {
       // ---- EXPLORACIÓN LIBRE, NPCs Y ESCENARIOS DE CINEMÁTICA ----
       let EX = null; let CAST = [];
       function spawnNpc(name, x, z) {
-        const cfg = CUSTOM_CLASSMATES.find(c => c.name === name) || { name, shirt:'#0284c7', pants:'#18181b', skin:'#d99b66', hairStyle:'short', bodyType:'standard', heightType:'medium', faceStyle:'happy', isCeleb:false, secretSkill:null };
+        const cfg = findStoryCastConfig(name) || { name, shirt:'#0284c7', pants:'#18181b', skin:'#d99b66', hairStyle:'short', bodyType:'standard', heightType:'medium', faceStyle:'happy', isCeleb:false, secretSkill:null };
         const m = createCharacterModel(cfg, true, name, false, false); const ud = m.userData;
         if (ud.applyBodyShape) { ud.applyBodyShape(cfg.bodyType || 'standard', cfg.heightType || 'medium'); ud.applyHeadStyle(cfg.hairStyle || 'short', cfg.shirt); }
         if (ud.sprite) { ud.sprite.position.y = cfg.heightType === 'tall' ? 2.46 : (cfg.heightType === 'short' ? 2.12 : 2.28); if (ud.sprite.material.map) ud.sprite.material.map.dispose(); ud.sprite.material.map = makeNameSprite(name, false, false, false); ud.sprite.material.needsUpdate = true; ud.sprite.material.depthTest = false; ud.sprite.renderOrder = 999; }
@@ -8527,7 +8977,9 @@ class StoryUI {
       }
       function setBrianSkin() {
         const b = CUSTOM_CLASSMATES.find(c => c.name === 'Brayan');
-        applyBotAppearanceToSlot(players[0], { ...b, name: 'BRIAN', secretSkill: null });
+        let s2 = false; try { s2 = storyEngine.season === 2; } catch (e) {}
+        const coach = s2 ? { shirt: '#eab308', pants: '#1e293b', skin: '#f5c29b', bodyType: 'athletic', faceStyle: 'confident' } : {};
+        applyBotAppearanceToSlot(players[0], { ...b, ...coach, name: 'BRIAN', secretSkill: null });
       }
       function hideOthers() { for (let i = 1; i < players.length; i++) players[i].mesh.visible = false; }
       function clearCast() { CAST.forEach(m => scene.remove(m)); CAST = []; }
@@ -8580,7 +9032,11 @@ class StoryUI {
       }
       function exUI(html) { let h = document.getElementById('ex-hud'); if (!h) { h = document.createElement('div'); h.id = 'ex-hud'; h.style.cssText = 'position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:40;background:#f5f2eb;border:3px solid #18181b;box-shadow:4px 4px 0 #18181b;padding:6px 14px;font:700 13px Inter,sans-serif;text-align:center;max-width:92vw'; document.body.appendChild(h); } h.innerHTML = html; }
       function exPrompt(txt) { let p = document.getElementById('ex-prompt'); if (!p) { p = document.createElement('button'); p.id = 'ex-prompt'; p.style.cssText = 'position:fixed;bottom:18%;left:50%;transform:translateX(-50%);z-index:40;background:#eab308;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;padding:8px 18px;font:800 15px Inter,sans-serif;cursor:pointer'; p.onclick = interactExplore; document.body.appendChild(p); } p.classList.toggle('ex-touch', isTouchUIVisible()); p.style.display = txt ? 'block' : 'none'; if (txt) p.textContent = txt; }
-      function refreshExHud() { exUI('🎯 ' + mobTxt(EX.step.objective) + '<br><span style="font-weight:600">' + EX.step.npcs.map(n => (EX.talked[n.name] ? '✔ ' : (n.req ? '● ' : '○ ')) + n.name).join(' · ') + '</span>'); }
+      function refreshExHud() {
+        const fl = { ...storyEngine.flags, ...EX.flags };
+        const team = storyEngine.season === 2 ? '<br><span style="font-weight:600;font-size:11px;opacity:.9">Confianza: ' + [['brayan', 'Brayan'], ['memo', 'Memo'], ['sibaja', 'Sibaja'], ['corrales', 'Corrales'], ['sebastian', 'Sebastián'], ['amanda', 'Amanda']].map(k => k[1] + ' ♥' + Math.max(0, fl['t_' + k[0]] || 0)).join(' · ') + '</span>' : '';
+        exUI('🎯 ' + mobTxt(EX.step.objective) + '<br><span style="font-weight:600">' + EX.step.npcs.map(n => (EX.talked[n.name] ? '✔ ' : (n.req ? '● ' : '○ ')) + n.name).join(' · ') + '</span>' + team);
+      }
       function startExplore(step, chapter, flags, done) {
         endExplore(); clearCast(); setBrianSkin(); sfx.init();
         players.forEach((p, i) => { if (i) { p.outOfMatch = true; p.mesh.visible = false; } });
@@ -8599,7 +9055,7 @@ class StoryUI {
         if (!EX || storyEngine.state !== 'EXPLORE') return; const n = nearestNpc(); if (!n) return;
         exPrompt(null); storyEngine.state = 'DIALOGUE';
         n.mesh.rotation.y = Math.atan2(EX.x - n.mesh.position.x, EX.z - n.mesh.position.z);
-        storyUI.openDialogue(n.dlg, EX.chapter, storyEngine.flags, (f) => {
+        storyUI.openDialogue(n.dlg, EX.chapter, { ...storyEngine.flags, ...EX.flags }, (f) => {
           if (!EX) return; Object.assign(EX.flags, f || {}); EX.talked[n.name] = 1;
           storyEngine.state = 'EXPLORE'; storyUI.hideAllOverlays(); storyUI.setChapterBadge(EX.chapter, 'Explora'); refreshExHud();
           if (EX.step.npcs.every(p => !p.req || EX.talked[p.name]) && !EX.finishing) {
@@ -8627,6 +9083,7 @@ class StoryUI {
         onExploreStart: (step, chapter, flags, done) => startExplore(step, chapter, flags, done),
         onCutsceneStart: (step, chapter, done) => {
           endExplore(); setCast(step.cast); step._shot = -1;
+          if (step.sfx && sfx[step.sfx]) sfx[step.sfx]();
           activeStoryCutscene = step;
           storyCutsceneElapsed = 0;
           setScreenState('STORY');
@@ -8668,6 +9125,14 @@ class StoryUI {
             }
           }, 1300);
         },
+        onCreditsStep: (step, chapter, flags, finish) => {
+          storyUI.hideAllOverlays();
+          const hudBar = document.getElementById('story-hud-bar');
+          if (hudBar) hudBar.classList.add('story-hidden');
+          endExplore(); clearCast(); sfx.playSecretFanfare();
+          const mins = Math.max(1, Math.round(storyEngine.playTimeSeconds / 60));
+          showCredits(mins, () => { finish(); exitStoryModeToMainMenu(); }, step);
+        },
         onStoryComplete: ({ playTimeSeconds }) => {
           storyUI.hideAllOverlays();
           const hudBar = document.getElementById('story-hud-bar');
@@ -8675,8 +9140,12 @@ class StoryUI {
           const mins = Math.max(1, Math.round(playTimeSeconds / 60));
           endExplore(); clearCast(); sfx.playSecretFanfare();
           try { localStorage.removeItem(SAVE_KEY_PREFIX + '0'); } catch (e) {}
-          if (window.progHook) window.progHook('storyDone');
-          showCredits(mins, () => exitStoryModeToMainMenu());
+          if (storyEngine.season === 2) {
+            showCredits(mins, () => exitStoryModeToMainMenu(), { title: 'BRIAN', subtitle: 'TEMPORADA 2 · EL EQUIPO', extra: '<div class="cr-role" style="margin-top:2rem">Capítulo 1 completado</div><div class="cr-name text-[#eab308]">CONTINUARÁ…</div>' });
+          } else {
+            if (window.progHook) window.progHook('storyDone');
+            showCredits(mins, () => exitStoryModeToMainMenu());
+          }
         }
       });
 
@@ -8705,18 +9174,19 @@ class StoryUI {
         const manual = slots.filter(s => s.slot > 0 && s.data);
         const o = document.createElement('div'); o.id = 'story-start-modal';
         o.className = 'fixed inset-0 z-[70] flex items-center justify-center p-3 bg-zinc-950/75 backdrop-blur-sm overflow-y-auto';
-        let confirmNew = false, view = 'main';
+        let confirmNew = false, view = 'main', season = 1;
         const mins = d => Math.max(1, Math.round((d.playTimeSeconds || 0) / 60));
         const B = (act, label, sub, cls, dis) => `<button data-act="${act}" ${dis ? 'disabled' : ''} class="arcade-btn ${cls} w-full text-left px-4 py-3 mb-3 cursor-pointer"><div class="font-display text-2xl leading-none">${label}</div><div class="font-mono-tech text-[10px] mt-1 opacity-80">${sub}</div></button>`;
+        const seasonPicker = () => '<div class="grid grid-cols-2 gap-2 mb-3">' + [[1, 'TEMPORADA 1', 'El Retador'], [2, 'TEMPORADA 2', 'El Equipo']].map(t => `<button data-act="season${t[0]}" class="arcade-btn ${season === t[0] ? 'bg-[#eab308]' : 'bg-white'} text-[#18181b] px-3 py-2 text-left cursor-pointer"><div class="font-display text-lg leading-none">${t[1]}</div><div class="font-mono-tech text-[10px] mt-0.5">${t[2]}</div></button>`).join('') + '</div>' + (season === 2 ? '<div class="mb-3 chalk-card-sm p-2"><div class="font-mono-tech text-[10px] font-bold text-zinc-600 mb-1">🎬 PROBAR EL FINAL (PRUEBA)</div><div class="flex gap-1.5"><button data-act="fin_unido" class="flex-1 border-2 border-[#18181b] bg-white px-2 py-1 font-sport font-extrabold text-xs cursor-pointer">EQUIPO UNIDO</button><button data-act="fin_distante" class="flex-1 border-2 border-[#18181b] bg-white px-2 py-1 font-sport font-extrabold text-xs cursor-pointer">DISTANTE</button><button data-act="fin_roto" class="flex-1 border-2 border-[#18181b] bg-white px-2 py-1 font-sport font-extrabold text-xs cursor-pointer">ROTO</button></div></div>' : '');
         const render = () => {
           let body;
           if (view === 'slots') {
             body = (manual.length ? manual.map(s => B('slot' + s.slot, s.name.toUpperCase(), `${s.data.chapterTitle} · ${mins(s.data)} min · ${s.data.savedAt}`, 'bg-white hover:bg-zinc-100 text-[#18181b]')).join('') : '<div class="font-mono-tech text-xs text-zinc-600 mb-3">No hay partidas guardadas manualmente. Guarda desde el menú de pausa.</div>') + B('back', '← VOLVER', 'Regresar al menú de historia', 'bg-[#18181b] text-[#f5f2eb]');
           } else {
-            const pct = auto ? Math.min(100, Math.round(auto.chapterIndex / STORY_CHAPTERS.length * 100)) : 0;
+            const pct = auto ? Math.min(100, Math.round(auto.chapterIndex / (auto.season === 2 ? STORY_CHAPTERS_S2 : STORY_CHAPTERS).length * 100)) : 0;
             body = (auto ? `<div class="chalk-card-sm p-3 mb-4"><div class="font-mono-tech text-[10px] font-bold text-[#ea580c] uppercase">Progreso guardado</div><div class="font-sport font-extrabold text-xl uppercase leading-tight">${auto.chapterTitle}</div><div class="h-2.5 bg-zinc-300 border-2 border-[#18181b] mt-2"><div class="h-full bg-[#16a34a]" style="width:${pct}%"></div></div><div class="font-mono-tech text-[10px] text-zinc-600 mt-1">${pct}% completado · ${mins(auto)} min jugados · ${auto.savedAt}</div></div>` : '<div class="font-mono-tech text-xs text-zinc-600 mb-4">Aún no tienes progreso. ¡Empieza la historia de Brian!</div>')
               + B('continue', '▶ CONTINUAR', auto ? 'Retoma desde tu último punto' : 'Sin partida guardada', 'bg-[#eab308] hover:bg-yellow-400 text-[#18181b]', !auto)
-              + B('new', confirmNew ? '⚠ TOCA DE NUEVO PARA BORRAR' : '✦ NUEVA HISTORIA', confirmNew ? 'Se perderá tu autoguardado' : 'Empieza desde el Capítulo 1', confirmNew ? 'bg-[#dc2626] text-white' : 'bg-[#16a34a] hover:bg-green-500 text-white')
+              + seasonPicker() + B('new', confirmNew ? '⚠ TOCA DE NUEVO PARA BORRAR' : ('✦ NUEVA HISTORIA · T' + season), confirmNew ? 'Se perderá tu autoguardado' : 'Empieza desde el Capítulo 1', confirmNew ? 'bg-[#dc2626] text-white' : 'bg-[#16a34a] hover:bg-green-500 text-white')
               + B('slots', '📂 CARGAR PARTIDA', manual.length + ' ranuras guardadas', 'bg-white hover:bg-zinc-100 text-[#18181b]', !manual.length)
               + B('close', '← VOLVER AL MENÚ', 'Cancelar', 'bg-[#18181b] text-[#f5f2eb]');
           }
@@ -8728,7 +9198,9 @@ class StoryUI {
           else if (a === 'back') { view = 'main'; render(); }
           else if (a === 'slots') { view = 'slots'; render(); }
           else if (a === 'continue') { o.remove(); if (!storyEngine.loadSlot(0)) storyEngine.startNewCampaign(); }
-          else if (a === 'new') { if (auto && !confirmNew) { confirmNew = true; render(); } else { o.remove(); storyEngine.startNewCampaign(); } }
+          else if (a === 'season1' || a === 'season2') { season = a === 'season2' ? 2 : 1; confirmNew = false; render(); }
+          else if (a.startsWith('fin_')) { o.remove(); storyEngine.startAt(2, S2_FINAL_INDEX(), S2_PRESETS[a.slice(4)]); }
+          else if (a === 'new') { if (auto && !confirmNew) { confirmNew = true; render(); } else { o.remove(); storyEngine.startNewCampaign(season); } }
           else if (a.startsWith('slot')) { o.remove(); storyEngine.loadSlot(parseInt(a.slice(4), 10)); }
         });
         render(); document.body.appendChild(o);
@@ -8746,16 +9218,16 @@ class StoryUI {
       }
       window.addEventListener('resize', applyUiScale); window.addEventListener('orientationchange', () => setTimeout(applyUiScale, 250)); applyUiScale();
 
-      function showCredits(minsPlayed, onDone) {
+      function showCredits(minsPlayed, onDone, opts) {
         const el = document.createElement('div'); el.id = 'credits-screen';
         el.className = 'fixed inset-0 z-[80] bg-[#09090b] overflow-hidden text-center';
         const R = (role, name, sub) => `<div class="cr-role">${role}</div><div class="cr-name">${name || 'DANIEL SIBAJA'}</div>${sub ? `<div class="cr-sub">${sub}</div>` : ''}`;
         el.innerHTML = `<div id="credits-roll" class="absolute left-0 right-0 px-4 pb-40">
-          <div class="font-display text-6xl text-[#eab308] mt-10 leading-none">BRIAN</div><div class="font-mono-tech text-xs tracking-[.4em] text-zinc-400 mt-2">LA HISTORIA DEL RETADOR DEL PATIO</div>
+          <div class="font-display text-6xl text-[#eab308] mt-10 leading-none">${(opts && opts.title) || 'BRIAN'}</div><div class="font-mono-tech text-xs tracking-[.4em] text-zinc-400 mt-2">${(opts && opts.subtitle) || 'LA HISTORIA DEL RETADOR DEL PATIO'}</div>${(opts && opts.extra) || ''}
           <div class="cr-sub mt-6">Una película de</div><div class="cr-name text-[#dc2626]">KRATOS MESSI INDUSTRIES</div>
           ${R('Dirección')}${R('Escritura y guion')}${R('Música original 8 bits')}${R('Producción ejecutiva')}${R('Diseño de niveles y del patio')}${R('Programación')}${R('Dirección de cámara')}${R('Efectos de sonido')}${R('Diseño de personajes')}${R('Control de calidad', '', 'Bugs encontrados en vivo, mientras jugaba')}${R('Entrenador personal de Brian')}${R('Catering y café')}${R('Doble de acción en los cuadros')}${R('Consultor de Four Square')}${R('Agradecimientos especiales')}
           <div class="cr-role" style="margin-top:3.5rem">Reparto</div>
-          <div class="cr-name">BRIAN <span class="cr-sub">· tú</span></div><div class="cr-name">MEMO <span class="cr-sub">· el mentor</span></div><div class="cr-name">NACHO <span class="cr-sub">· el rival</span></div><div class="cr-name">PIZARRO <span class="cr-sub">· jefe de los campeones mundiales</span></div>
+          ${(opts && opts.cast) ? opts.cast : `<div class="cr-name">BRIAN <span class="cr-sub">· tú</span></div><div class="cr-name">MEMO <span class="cr-sub">· el mentor</span></div><div class="cr-name">NACHO <span class="cr-sub">· el rival</span></div><div class="cr-name">PIZARRO <span class="cr-sub">· jefe de los campeones mundiales</span></div>`}
           <div class="cr-sub mt-2">Y todo el patio del cole</div>
           <div class="cr-role" style="margin-top:3.5rem">Tiempo de tu historia</div><div class="cr-name">${minsPlayed} MIN</div>
           <div class="cr-name text-[#eab308]" style="margin-top:4rem;font-size:3rem">GRACIAS POR JUGAR</div>
