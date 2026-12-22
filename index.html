@@ -122,9 +122,10 @@
       #prog-pill .chalk-card-sm { font-size: 0.72rem; padding: 0.15rem 0.5rem; max-width: 88vw; overflow: hidden; text-overflow: ellipsis; }
     }
     #prog-pill { top: 0.35rem; }
-    #ex-prompt.ex-touch { left: auto !important; right: calc(20px + env(safe-area-inset-right, 0px)) !important; bottom: calc(40px + env(safe-area-inset-bottom, 0px)) !important; transform: none !important; padding: 16px 18px !important; font-size: 14px !important; border-radius: 999px !important; max-width: 46vw; text-align: center; touch-action: manipulation; }
+    #ex-prompt.ex-touch { left: auto !important; right: calc(20px + env(safe-area-inset-right, 0px)) !important; bottom: calc(40px + env(safe-area-inset-bottom, 0px)) !important; transform: none !important; padding: 11px 15px !important; font-size: 12.5px !important; border-radius: 999px !important; max-width: 40vw; text-align: center; touch-action: manipulation; }
     @media (max-width: 768px), (max-height: 520px) {
-      #ex-hud { top: calc(2.4rem + env(safe-area-inset-top, 0px)) !important; font-size: 11px !important; padding: 4px 9px !important; max-width: 64vw !important; line-height: 1.25 !important; border-width: 2px !important; box-shadow: 3px 3px 0 #18181b !important; }
+      #ex-hud.ex-open { max-width: 82vw !important; }
+      #ex-hud { top: calc(2.4rem + env(safe-area-inset-top, 0px)) !important; font-size: 11px !important; padding: 4px 9px !important; max-width: min(15rem, 46vw) !important; cursor: pointer; line-height: 1.25 !important; border-width: 2px !important; box-shadow: 3px 3px 0 #18181b !important; }
     }
     /* Figuritas de personajes */
     .chfig { position: relative; font-size: var(--fs, 9px); width: 4em; height: 6em; margin: 0 auto; }
@@ -323,8 +324,8 @@
   </div>
 
   <!-- Overlay de Campeón en Modo Vidas -->
-  <div id="champion-overlay" class="hidden fixed inset-0 z-35 bg-zinc-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="chalk-card max-w-md w-full p-6 text-center">
+  <div id="champion-overlay" class="hidden fixed inset-0 z-35 bg-zinc-950/75 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 overflow-y-auto">
+    <div class="chalk-card max-w-lg w-full p-4 sm:p-6 text-center my-auto">
       <div class="inline-block bg-[#eab308] text-[#18181b] border-2 border-[#18181b] font-mono-tech text-xs font-bold px-3 py-0.5 uppercase">
         ÚLTIMO EN PIE
       </div>
@@ -572,6 +573,16 @@
             <div class="font-mono-tech text-[9px] text-sky-100 mt-0.5">Resumen y ranking</div>
           </button>
         </div>
+        <div class="mt-2.5 grid grid-cols-2 gap-2.5">
+          <button id="menu-btn-missions" type="button" class="arcade-btn bg-[#16a34a] hover:bg-green-500 text-white py-2 px-2 text-left cursor-pointer">
+            <div class="font-display text-base sm:text-lg leading-none">MISIONES</div>
+            <div class="font-mono-tech text-[9px] text-green-100 mt-0.5">Hoy <strong id="menu-mis-count">0/3</strong> · diarias y semanales</div>
+          </button>
+          <button id="menu-btn-style" type="button" class="arcade-btn bg-[#ea580c] hover:bg-orange-500 text-white py-2 px-2 text-left cursor-pointer">
+            <div class="font-display text-base sm:text-lg leading-none">ESTILO</div>
+            <div class="font-mono-tech text-[9px] text-orange-100 mt-0.5">Pelota, estela, escenario</div>
+          </button>
+        </div>
         <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
           <button id="menu-btn-options" type="button" class="sm:col-span-8 arcade-btn bg-[#18181b] hover:bg-zinc-800 text-[#f5f2eb] font-sport uppercase font-bold text-lg py-2 px-4 flex items-center justify-between cursor-pointer">
             <span>OPCIONES</span>
@@ -729,6 +740,11 @@
             <button id="opt-music-mode-btn" type="button" class="bg-[#1d4ed8] hover:bg-blue-700 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">
               MÚSICA: ON
             </button>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
+            <div><div class="text-sm font-bold text-[#18181b]">Guía interactiva</div><div class="font-mono-tech text-[10px] text-zinc-500">Consejos en tu próxima partida</div></div>
+            <button id="opt-coach-btn" type="button" class="bg-[#0ea5e9] hover:bg-sky-500 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">REPETIR</button>
           </div>
 
           <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
@@ -1604,6 +1620,9 @@
         musicTrack: 0,
         perf: 'auto',
         touchLayout: { global: 1, items: {} },
+        style: {},
+        lang: 'es',
+        coachDone: false,
         thirdPerson: false,
         tutorialSeen: false,
         livesConfig: 0, // 0 = Infinitas (Rotación Clásica), 1, 3, 5
@@ -3619,6 +3638,7 @@
         const cb = game.replay.onComplete;
         game.replay.onComplete = null;
         game.replay.frames = [];
+        game.replay.focusBall = false;
         setScreenState('PLAYING');
         syncPlayersPositions(true);
         if (cb) cb();
@@ -3652,14 +3672,19 @@
 
         // Cámara televisiva orbital enfocada en la acción sobre el Cuadro #1
         const orbitAngle = -0.35 + game.replay.timer * 0.35;
-        const camX = SQUARES[1].cx + Math.sin(orbitAngle) * 8.5;
-        const camZ = SQUARES[1].cz + Math.cos(orbitAngle) * 8.5;
-        camera.position.set(camX, 4.4, camZ);
-        camera.lookAt(
-          (f.ball.x * 0.65 + SQUARES[1].cx * 0.35),
-          Math.max(0.8, f.ball.y * 0.85),
-          (f.ball.z * 0.65 + SQUARES[1].cz * 0.35)
-        );
+        if (game.replay.focusBall) {
+          camera.position.set(f.ball.x + Math.sin(orbitAngle) * 9, 4.6, f.ball.z + Math.cos(orbitAngle) * 9);
+          camera.lookAt(f.ball.x, Math.max(0.8, f.ball.y * 0.9), f.ball.z);
+        } else {
+          const camX = SQUARES[1].cx + Math.sin(orbitAngle) * 8.5;
+          const camZ = SQUARES[1].cz + Math.cos(orbitAngle) * 8.5;
+          camera.position.set(camX, 4.4, camZ);
+          camera.lookAt(
+            (f.ball.x * 0.65 + SQUARES[1].cx * 0.35),
+            Math.max(0.8, f.ball.y * 0.85),
+            (f.ball.z * 0.65 + SQUARES[1].cz * 0.35)
+          );
+        }
 
         if (idx >= frames.length - 1 || game.replay.timer >= 4.4) {
           finishSquare1Replay();
@@ -3736,11 +3761,11 @@
         game.powers.windVec.x = 0;
         game.powers.windVec.z = 0;
         if (restoreVisuals) {
-          scene.background.setHex(0x4ea8de);
-          scene.fog.color.setHex(0x7cc4ed);
-          scene.fog.density = 0.005;
-          hemiLight.intensity = 0.9;
-          sunLight.intensity = 1.15;
+          scene.background.setHex(THEME.sky);
+          scene.fog.color.setHex(THEME.fog);
+          scene.fog.density = THEME.fogD;
+          hemiLight.intensity = THEME.hemi;
+          sunLight.intensity = THEME.sun;
           if (!game.powers.activeEffectName) {
             ballMesh.scale.setScalar(game.powers.ballScale || 1.0);
           }
@@ -4499,6 +4524,13 @@
           });
         }
 
+        try {
+          const _kp = killerId ? players.find(p => p.id === killerId) : null;
+          if (_kp && _kp.id !== loser.id && game.screenState === 'PLAYING') {
+            captureHighlight(`${_kp.isHuman ? 'TÚ' : _kp.name} → ${loser.isHuman ? 'TÚ' : loser.name}`, 2 + (game.ball.isSmash ? 2 : 0) + (_kp.isHuman ? 1 : 0) + ((_kp.killStreak || 0) >= 3 ? 2 : 0) + (matchChampion ? 5 : 0));
+          }
+        } catch (e) {}
+
         if (shieldJustUnlockedBy && game.screenState === 'PLAYING') {
           sfx.playShieldDeflect();
           showEventToast(
@@ -4555,6 +4587,7 @@
             document.getElementById('champion-name-text').textContent = matchChampion.name;
             document.getElementById('champion-stats-text').textContent =
               `Veces en #1: ${matchChampion.c1Count} · Eliminaciones: ${matchChampion.eliminations}`;
+            if (window.showMatchSummary) window.showMatchSummary(matchChampion);
             document.getElementById('champion-overlay').classList.remove('hidden');
             try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
             return;
@@ -6060,6 +6093,7 @@
         if (isRescue && savedPlayer) {
           hitter.saves += 1;
           if (window.progHook) window.progHook('save', { byHuman: !!hitter.isHuman, saved: savedPlayer.name, savedHuman: !!savedPlayer.isHuman });
+          try { captureHighlight(`Rescate: ${hitter.isHuman ? 'TÚ' : hitter.name} salva a ${savedPlayer.isHuman ? 'TÚ' : savedPlayer.name}`, 4 + (hitter.isHuman ? 2 : 0)); } catch (e) {}
           sfx.playSaveChime();
           sfx.playCrowdCheer();
           if (hitter.isHuman) sfx.playApplause(1.3);
@@ -7905,7 +7939,7 @@ const STORY_CHAPTERS=[
 // Opción: [etiqueta, {flags}, quien2?, respuesta?]   (clave "+x" suma al valor guardado)
 // Condición: "flag", "!flag", "flag=valor", "flag>=3", unidas con "&" (se evalúan al abrir el diálogo)
 // ===================================================================
-const DL=(id,L)=>{const n={};L.forEach((l,i)=>{const k=i?'n'+i:'start',nx=i+1<L.length?'n'+(i+1):'end';
+const DL=(id,L0)=>{const L=[];L0.forEach(l=>{const p=L[L.length-1];if(p&&!p[2]&&p[0]===l[0]&&(p[3]||null)===(l[3]||null)&&p[1].length+l[1].length<230){p[1]+=' '+l[1];if(l[2])p[2]=l[2];}else L.push(l.slice());});const n={};L.forEach((l,i)=>{const k=i?'n'+i:'start',nx=i+1<L.length?'n'+(i+1):'end';
   const b={speaker:l[0],text:l[1],cond:l[3]||null,skip:nx};
   if(l[2]){n[k]={...b,choices:l[2].map((c,j)=>({label:c[0],flags:c[1]||{},next:c[3]?k+'c'+j:nx}))};
     l[2].forEach((c,j)=>{if(c[3])n[k+'c'+j]={speaker:c[2],text:c[3],next:nx};});}
@@ -7920,14 +7954,19 @@ const STORY_CHAPTERS_S2=[
   S([8,3,-2],[4,2.6,2],[0,1.5,6],5,"Esa mañana, un cartel nuevo en la pared: COPA INTERESCOLAR MÁXIMA. Seis colegios. Un solo campeón."),
   S([0,3,-6],[0,2.6,-2],[0,1.5,8],5,"Y por la puerta del patio, sin prisa, entró una vieja conocida: Pizarro.")],[[B,0,10],['Pizarro',0,-8]]),
  DL('s2c1d1',[
-  ['Pizarro',"Brian. El patio te sienta bien. Tienes cara de quien duerme poco."],
-  [B,"Pizarro… ¿qué haces aquí? ¿Quieres la revancha?"],
-  ['Pizarro',"Algo peor: una responsabilidad. Este año hay Copa Interescolar. Seis colegios, un campeón máximo, y cada colegio presenta un equipo oficial de seis jugadores."],
-  ['Pizarro',"Tu colegio ya tiene equipo. Lo que no tiene es alguien que lo dirija."],
-  [B,"¿Y quién…?"],
-  ['Pizarro',"Memo te recomendó. Dijo que ya te enseñó todo lo que sabía, y que lo que falta lo vas a descubrir enseñando."],
-  [B,"Yo no soy entrenador. Yo apenas aprendí a no rendirme."],
-  ['Pizarro',"Esa es exactamente la clase que necesita un equipo que lleva años perdiendo. ¿Qué dices?",[
+  ['Pizarro',"Brian. El patio te sienta bien. Tienes cara de quien duerme poco.",[
+    ["Pizarro… ¿vienes por la revancha?",{},'Pizarro',"Algo peor: una responsabilidad."],
+    ["Qué sorpresa verte por aquí.",{},'Pizarro',"Las sorpresas son mi especialidad. Y la de hoy no es pequeña."],
+    ["¿Qué quieres, Pizarro?",{'+t_all':0},'Pizarro',"Directo, como siempre. Me gusta."]]],
+  ['Pizarro',"Este año hay Copa Interescolar: seis colegios, un campeón máximo, y cada colegio presenta un equipo oficial de seis jugadores."],
+  ['Pizarro',"Tu colegio ya tiene equipo. Lo que no tiene es alguien que lo dirija.",[
+    ["¿Y qué tiene que ver conmigo?",{},'Pizarro',"Todo. Memo te recomendó."],
+    ["¿Seis colegios? Suena enorme.",{},'Pizarro',"Lo es. Por eso necesitan a alguien como tú. Memo te recomendó."]]],
+  ['Pizarro',"Dijo que ya te enseñó todo lo que sabía, y que lo que falta lo vas a descubrir enseñando."],
+  ['Pizarro',"Esa es exactamente la clase que necesita un equipo que lleva años perdiendo.",[
+    ["Yo no soy entrenador. Apenas aprendí a no rendirme.",{},'Pizarro',"Por eso."],
+    ["No sé si estoy listo para esa responsabilidad.",{style_doubt:1},'Pizarro',"Nadie lo está. Los buenos entrenadores aprenden en el camino."]]],
+  ['Pizarro',"¿Qué dices?",[
     ["Acepto. Pero el equipo se decide entre todos.",{style:'team','+t_all':1},'Pizarro',"Buena respuesta. Los equipos que se eligen juntos pierden menos veces… y duelen más cuando pierden."],
     ["Acepto. Yo decido quién juega.",{style:'captain'},'Pizarro',"Cuidado, muchacho. Mandar es fácil. Que te sigan, no."],
     ["Necesito pensarlo.",{style:'doubt'},'Pizarro',"Piensa rápido. El sorteo es en una semana y los otros colegios ya entrenan."]]],
@@ -8208,7 +8247,7 @@ STORY_CHAPTERS_S2.push({id:2,title:"Capítulo 2: Seis personalidades",subtitle:"
    ["Ya sé cómo funcionan tus lianas.",{feith_rel:'intel'},'Feith',"Entonces será un partido más interesante."]]]]),
  f=>{const rp=f.repl||'papu',intel=f.intel_feith||0,N={papu:'Papu',camila:'Camila',nacho:'Nacho',karime:'Karime'}[rp];
   const second=f.injured==='Brayan'?'Corrales':'Brayan';
-  return MT2('s2c2m',"Primer partido oficial: Bosque Verde","Derrota a Bosque Verde: Feith, Brianna y Catalina",'Feith',0.92,Math.max(0.7,0.92-intel*0.07),rp==='nacho'?0.55:0.65,1.05,3,2,false,6,{rivals:['Brianna','Catalina'],allies:[N,second],allyLives:rp==='papu'?1:2});},
+  return MT2('s2c2m',"Primer partido oficial: Bosque Verde","Derrota a Bosque Verde: Feith, Brianna y Catalina",'Feith',0.92,Math.max(0.7,0.92-intel*0.07),rp==='nacho'?0.55:0.65,1.05,3,2,false,6,{rivals:['Brianna','Catalina'],allies:[N,second],allyLives:rp==='papu'?1:2,theme:'bosque'});},
  f=>{const lost=f.lost_s2c2m||0;return DL('s2c2d5',[
   [B,"Lo logramos."],
   ['Feith',"Qué partido más bonito. Si algún día se cansan de ganar, tienen casa entre las lianas."],
@@ -8245,7 +8284,7 @@ STORY_CHAPTERS_S2.push({id:'final',hidden:true,title:"Capítulo Final: La Gran F
    S([-8,3,6],[8,3.2,6],[0,1.6,0],5,"Brian: «Por ellos. Por nosotros. ¡Vamos!»")],s2FinalCast(f)),{sfx:'playSecretFanfare'}),
  f=>{const sp=f.final_speech||'heart';
   return Object.assign(MT2('s2fm',"La Gran Final: Academia Latveria","Derrota a Doctor Doom, Dylan y Mauro",'Doctor Doom',1.0,sp==='tactic'?0.82:0.9,sp==='fire'?0.7:0.78,1.12,3,3,true,6,
-   {rivals:['Dylan','Mauro'],allies:s2FinalAllies(f),allyLives:sp==='heart'?3:2}),{lossOk:true});},
+   {rivals:['Dylan','Mauro'],allies:s2FinalAllies(f),allyLives:sp==='heart'?3:2,theme:'noche'}),{lossOk:true});},
  f=>{const e=s2Ending(f),E=S2_ENDINGS[e.id];
   return CINE('s2fe',[S([0,6,18],[0,4,8],[0,1.5,0],5,E.l[0]),S([-10,3,8],[10,3,8],[0,1.5,0],6,E.l[1]),S([0,2.4,12],[0,3.2,6],[0,1.8,0],6,E.l[2]),
    S([0,22,30],[0,12,16],[0,1,0],5,"FINAL: "+E.t)],e.won?s2FinalCast(f):s2FinalCast(f).concat([['Doctor Doom',0,-12]]));},
@@ -8544,7 +8583,14 @@ class StoryUI {
         box-shadow: 0 18px 40px rgba(0,0,0,0.55); backdrop-filter: blur(8px);
       }
       #dlg-speaker { font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #fbbf24; margin-bottom: 8px; }
-      #dlg-text { font-size: 17px; line-height: 1.5; margin: 0 0 16px; color: #f1f5f9; }
+      #dlg-text { font-size: 17px; line-height: 1.5; margin: 0 0 16px; color: #f1f5f9; min-height: 3em; }
+      #dlg-hist { margin-bottom: 10px; border-bottom: 1px solid rgba(148,163,184,.25); padding-bottom: 6px; }
+      #dlg-hist:empty { display: none; }
+      .dlg-h { font-size: 12.5px; line-height: 1.3; color: #94a3b8; margin-bottom: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .dlg-h b { color: #fbbf24; }
+      .dlg-h.me b { color: #7dd3fc; }
+      .dlg-next { text-align: right; color: #fbbf24; font-size: 13px; font-weight: 800; animation: dlgBlink 1s infinite; cursor: pointer; }
+      @keyframes dlgBlink { 50% { opacity: 0.35; } }
       #dlg-choices { display: flex; flex-direction: column; gap: 9px; }
       .dlg-choice-btn {
         text-align: left; background: rgba(30, 41, 59, 0.9); color: #fff;
@@ -8586,7 +8632,9 @@ class StoryUI {
         #cine-skip-btn { right: 8px; padding: 4px 9px; font-size: 11px; }
         #story-dialogue { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: min(94vw, 760px); max-height: 64dvh; padding: 10px 12px; border-radius: 12px; }
         #dlg-speaker { font-size: 12px; margin-bottom: 4px; letter-spacing: 0.6px; }
-        #dlg-text { font-size: 14px; line-height: 1.35; margin: 0 0 8px; }
+        #dlg-text { font-size: 14px; line-height: 1.35; margin: 0 0 8px; min-height: 2.6em; }
+        .dlg-h { font-size: 11px; }
+        .dlg-next { font-size: 12px; }
         #dlg-choices { gap: 6px; }
         .dlg-choice-btn { padding: 8px 11px; font-size: 13px; border-radius: 8px; min-height: 38px; }
         .story-modal-card { padding: 12px 14px; gap: 7px; width: min(420px, 92vw); }
@@ -8771,6 +8819,8 @@ class StoryUI {
     const speakerEl = document.getElementById('dlg-speaker');
     const textEl = document.getElementById('dlg-text');
     const choicesEl = document.getElementById('dlg-choices');
+    if (this._dlgKey) { document.removeEventListener('keydown', this._dlgKey); this._dlgKey = null; }
+    if (this._dlgTimer) { clearInterval(this._dlgTimer); this._dlgTimer = null; }
     const collectedFlags = {};
     const base = { ...(flags || {}) };
     const evalCond = (c) => {
@@ -8799,37 +8849,78 @@ class StoryUI {
       });
     };
 
+    const esc = (t) => String(t == null ? '' : t).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+    let histEl = box.querySelector('#dlg-hist');
+    if (!histEl) { histEl = document.createElement('div'); histEl.id = 'dlg-hist'; box.insertBefore(histEl, box.firstChild); }
+    histEl.innerHTML = '';
+    const histLog = [];
+    const renderHist = () => {
+      histEl.innerHTML = histLog.slice(-2).map(h => '<div class="dlg-h' + (h.me ? ' me' : '') + '"><b>' + esc(h.s) + ':</b> ' + esc(h.t) + '</div>').join('');
+    };
+    let typingTimer = null, skipTyping = null, advance = null;
+    const onKey = (e) => {
+      if (box.classList.contains('story-hidden')) return;
+      if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); box.click(); }
+      else if (/^Digit[1-4]$/.test(e.code)) { const b = choicesEl.querySelectorAll('.dlg-choice-btn')[Number(e.code.slice(5)) - 1]; if (b) b.click(); }
+    };
+    document.addEventListener('keydown', onKey);
+    this._dlgKey = onKey;
+    box.onclick = (e) => {
+      if (box.classList.contains('story-hidden')) return;
+      if (e.target.closest('.dlg-choice-btn')) return;
+      if (skipTyping && skipTyping()) return;
+      if (advance) { const a = advance; advance = null; a(); }
+    };
+    const finish = () => {
+      clearInterval(typingTimer); typingTimer = null; skipTyping = null; advance = null;
+      document.removeEventListener('keydown', onKey); this._dlgKey = null; this._dlgTimer = null; box.onclick = null;
+      box.classList.add('story-hidden');
+      onDone(collectedFlags);
+    };
+
     const renderNode = (nodeId) => {
       let node = step.nodes[nodeId];
       while (node && node.cond && !evalCond(node.cond)) { nodeId = node.skip || 'end'; node = step.nodes[nodeId]; }
-      if (nodeId === 'end' || !node) {
-        box.classList.add('story-hidden');
-        onDone(collectedFlags);
-        return;
-      }
+      if (nodeId === 'end' || !node) { finish(); return; }
+      renderHist();
       speakerEl.textContent = node.speaker;
-      textEl.textContent = node.text;
+      textEl.textContent = '';
       choicesEl.innerHTML = '';
-
-      if (node.choices && node.choices.length > 0) {
-        node.choices.forEach((choice, idx) => {
-          const btn = document.createElement('button');
-          btn.className = 'dlg-choice-btn';
-          btn.textContent = `${idx + 1}. ${choice.label}`;
-          btn.onclick = () => {
-            if (choice.flag) collectedFlags[choice.flag.key] = choice.flag.value;
-            if (choice.flags) applyFlags(choice.flags);
-            renderNode(choice.next);
-          };
-          choicesEl.appendChild(btn);
-        });
-      } else {
-        const contBtn = document.createElement('button');
-        contBtn.className = 'dlg-choice-btn';
-        contBtn.textContent = '1. Continuar ▸';
-        contBtn.onclick = () => renderNode(node.next || 'end');
-        choicesEl.appendChild(contBtn);
-      }
+      advance = null;
+      const full = String(node.text);
+      const afterType = () => {
+        skipTyping = null;
+        if (node.choices && node.choices.length > 0) {
+          node.choices.forEach((choice, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'dlg-choice-btn';
+            btn.textContent = `${idx + 1}. ${choice.label}`;
+            btn.onclick = () => {
+              histLog.push({ s: node.speaker, t: node.text });
+              histLog.push({ s: 'Tú', t: choice.label.replace(/[«»]/g, ''), me: true });
+              if (choice.flag) collectedFlags[choice.flag.key] = choice.flag.value;
+              if (choice.flags) applyFlags(choice.flags);
+              renderNode(choice.next);
+            };
+            choicesEl.appendChild(btn);
+          });
+        } else {
+          choicesEl.innerHTML = '<div class="dlg-next">Toca para continuar ▸</div>';
+          advance = () => { histLog.push({ s: node.speaker, t: node.text }); renderNode(node.next || 'end'); };
+        }
+      };
+      let i = 0;
+      skipTyping = () => {
+        if (!typingTimer) return false;
+        clearInterval(typingTimer); typingTimer = null;
+        textEl.textContent = full; afterType();
+        return true;
+      };
+      typingTimer = this._dlgTimer = setInterval(() => {
+        i += 2;
+        if (i >= full.length) { clearInterval(typingTimer); typingTimer = null; textEl.textContent = full; afterType(); }
+        else textEl.textContent = full.slice(0, i);
+      }, 22);
     };
 
     box.classList.remove('story-hidden');
@@ -8872,6 +8963,7 @@ class StoryUI {
         game.story.opponentReactionMult = opp.reaction || 1.0;
         game.story.opponentAggression = opp.aggression || 0.75;
         game.story.ballSpeedMultiplier = rules.ballSpeedMultiplier || 1.0;
+        applyTheme(rules.theme || 'patio');
         players.forEach(p => { p.isStoryAlly = false; });
         game.story.allyMode = (rules.allies || []).length > 0;
         game.story.alliesLost = [];
@@ -8958,6 +9050,7 @@ class StoryUI {
       function exitStoryModeToMainMenu() {
         endExplore(); clearCast(); syncAvatarAppearance(); updatePlayerNameSprite(players[0]);
         game.story.active = false;
+        applyTheme(userTheme());
         game.story.allyMode = false;
         players.forEach(p => { p.isStoryAlly = false; });
         game.story.onMatchResult = null;
@@ -9030,15 +9123,23 @@ class StoryUI {
         document.body.appendChild(z);
         return z;
       }
-      function exUI(html) { let h = document.getElementById('ex-hud'); if (!h) { h = document.createElement('div'); h.id = 'ex-hud'; h.style.cssText = 'position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:40;background:#f5f2eb;border:3px solid #18181b;box-shadow:4px 4px 0 #18181b;padding:6px 14px;font:700 13px Inter,sans-serif;text-align:center;max-width:92vw'; document.body.appendChild(h); } h.innerHTML = html; }
+      function exUI(html) { let h = document.getElementById('ex-hud'); if (!h) { h = document.createElement('div'); h.id = 'ex-hud'; h.addEventListener('click', () => { if (EX) { EX.hudOpen = !EX.hudOpen; refreshExHud(); } }); h.style.cssText = 'position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:40;background:#f5f2eb;border:3px solid #18181b;box-shadow:4px 4px 0 #18181b;padding:6px 14px;font:700 13px Inter,sans-serif;text-align:center;max-width:92vw'; document.body.appendChild(h); } h.innerHTML = html; }
       function exPrompt(txt) { let p = document.getElementById('ex-prompt'); if (!p) { p = document.createElement('button'); p.id = 'ex-prompt'; p.style.cssText = 'position:fixed;bottom:18%;left:50%;transform:translateX(-50%);z-index:40;background:#eab308;border:3px solid #18181b;box-shadow:3px 3px 0 #18181b;padding:8px 18px;font:800 15px Inter,sans-serif;cursor:pointer'; p.onclick = interactExplore; document.body.appendChild(p); } p.classList.toggle('ex-touch', isTouchUIVisible()); p.style.display = txt ? 'block' : 'none'; if (txt) p.textContent = txt; }
       function refreshExHud() {
         const fl = { ...storyEngine.flags, ...EX.flags };
+        const compact = isTouchUIVisible() || window.innerWidth < 900;
+        const req = EX.step.npcs.filter(n => n.req), pend = req.filter(n => !EX.talked[n.name]).map(n => n.name);
+        const done = req.length - pend.length;
         const team = storyEngine.season === 2 ? '<br><span style="font-weight:600;font-size:11px;opacity:.9">Confianza: ' + [['brayan', 'Brayan'], ['memo', 'Memo'], ['sibaja', 'Sibaja'], ['corrales', 'Corrales'], ['sebastian', 'Sebastián'], ['amanda', 'Amanda']].map(k => k[1] + ' ♥' + Math.max(0, fl['t_' + k[0]] || 0)).join(' · ') + '</span>' : '';
-        exUI('🎯 ' + mobTxt(EX.step.objective) + '<br><span style="font-weight:600">' + EX.step.npcs.map(n => (EX.talked[n.name] ? '✔ ' : (n.req ? '● ' : '○ ')) + n.name).join(' · ') + '</span>' + team);
+        const full = '🎯 ' + mobTxt(EX.step.objective) + '<br><span style="font-weight:600">' + EX.step.npcs.map(n => (EX.talked[n.name] ? '✔ ' : (n.req ? '● ' : '○ ')) + n.name).join(' · ') + '</span>' + team;
+        if (!compact) { exUI(full); return; }
+        const shortObj = String(EX.step.objective).split(/[:.]/)[0];
+        if (EX.hudOpen) exUI(full + '<br><span style="font-weight:600;font-size:10px;opacity:.6">Toca para cerrar ▴</span>');
+        else exUI('🎯 ' + shortObj + ' <span style="opacity:.75">(' + done + '/' + req.length + ')</span>' + (pend.length && pend.length <= 2 ? '<br><span style="font-weight:600;font-size:11px">Falta: ' + pend.join(', ') + '</span>' : '') + '<br><span style="font-weight:600;font-size:10px;opacity:.6">Toca para ver más ▾</span>');
+        const hudEl = document.getElementById('ex-hud'); if (hudEl) hudEl.classList.toggle('ex-open', !!EX.hudOpen);
       }
       function startExplore(step, chapter, flags, done) {
-        endExplore(); clearCast(); setBrianSkin(); sfx.init();
+        endExplore(); clearCast(); setBrianSkin(); sfx.init(); applyTheme('patio');
         players.forEach((p, i) => { if (i) { p.outOfMatch = true; p.mesh.visible = false; } });
         const me = players[0]; me.outOfMatch = false; me.mesh.visible = true;
         EX = { step, chapter, done, x: 0, z: 14, face: Math.PI, npcs: [], talked: {}, flags: {}, finishing: false };
@@ -9493,7 +9594,7 @@ class StoryUI {
       function progRefreshMenu() {
         const li = progLevelInfo(prog.xp), g = id => document.getElementById(id);
         if (g('menu-level-badge')) g('menu-level-badge').textContent = 'NIVEL ' + li.level;
-        if (g('menu-rank-text')) g('menu-rank-text').textContent = progRank(li.level);
+        if (g('menu-rank-text')) g('menu-rank-text').textContent = (window.progTitleText && window.progTitleText()) || progRank(li.level);
         if (g('menu-xp-bar')) g('menu-xp-bar').style.width = (li.max ? 100 : Math.round(li.cur / li.need * 100)) + '%';
         if (g('menu-xp-text')) g('menu-xp-text').textContent = li.max ? 'Nivel máximo' : `${li.cur} / ${li.need} XP`;
         if (g('menu-ach-count')) g('menu-ach-count').textContent = `${Object.keys(prog.ach).length}/${PROG_ACH.length}`;
@@ -10022,6 +10123,407 @@ class StoryUI {
       if (touchEditBtn) touchEditBtn.addEventListener('click', openTouchEditor);
       applyTouchLayout();
 
+      // ======================================================================
+      // IDIOMA (base para el inglés: lo nuevo ya usa T('español','english'))
+      // ======================================================================
+      const LANG = userSettings.lang || 'es';
+      const T = (es, en) => (LANG === 'en' && en !== undefined) ? en : es;
+
+      // ======================================================================
+      // ESCENARIOS
+      // ======================================================================
+      const THEMES = {
+        patio:    { n: ['Patio del cole', 'School yard'], lv: 0, sky: 0x4ea8de, fog: 0x7cc4ed, fogD: 0.005, hemi: 0.9, hemiSky: 0xe0f2fe, hemiGround: 0x3f6212, sun: 1.15, sunCol: 0xfffbeb, grass: 0xffffff, court: 0xffffff, fx: null },
+        atardecer:{ n: ['Atardecer', 'Sunset'], lv: 4, sky: 0xf59e5b, fog: 0xfbbf84, fogD: 0.006, hemi: 0.85, hemiSky: 0xffedd5, hemiGround: 0x7c2d12, sun: 1.0, sunCol: 0xffb36b, grass: 0xffd9a8, court: 0xffe2c4, fx: null },
+        noche:    { n: ['Noche de reflectores', 'Floodlit night'], lv: 8, sky: 0x0b1020, fog: 0x0b1020, fogD: 0.011, hemi: 0.6, hemiSky: 0x93a5d6, hemiGround: 0x1e293b, sun: 0.85, sunCol: 0xbfd4ff, grass: 0x6f86b8, court: 0x9fb2d8, fx: { type: 'fireflies', col: 0xfde047, n: 90 } },
+        nieve:    { n: ['Invierno', 'Winter'], lv: 12, sky: 0xcfe3f3, fog: 0xe6f0f8, fogD: 0.012, hemi: 0.95, hemiSky: 0xf1f5f9, hemiGround: 0xcbd5e1, sun: 1.0, sunCol: 0xf8fafc, grass: 0xf1f5f9, court: 0xe2e8f0, fx: { type: 'snow', col: 0xffffff, n: 260 } },
+        bosque:   { n: ['Bosque Verde', 'Green forest'], lv: 16, sky: 0x86d6a0, fog: 0xa9e6b9, fogD: 0.007, hemi: 0.9, hemiSky: 0xdcfce7, hemiGround: 0x14532d, sun: 1.05, sunCol: 0xfef9c3, grass: 0x9be08f, court: 0xe6f4e6, fx: { type: 'leaves', col: 0x4ade80, n: 120 } },
+        sakura:   { n: ['Dojo en flor', 'Blossom dojo'], lv: 20, sky: 0xfbcfe8, fog: 0xfce7f3, fogD: 0.006, hemi: 0.95, hemiSky: 0xfdf2f8, hemiGround: 0x831843, sun: 1.05, sunCol: 0xfff1f2, grass: 0xffd1e3, court: 0xffe4ec, fx: { type: 'petals', col: 0xf9a8d4, n: 160 } }
+      };
+      const THEME = { ...THEMES.patio, id: 'patio' };
+      let themeFx = null, themeFxKind = null;
+      function buildThemeFx(fx) {
+        if (themeFx) { scene.remove(themeFx); themeFx.geometry.dispose(); themeFx.material.dispose(); themeFx = null; }
+        themeFxKind = fx ? fx.type : null;
+        if (!fx) return;
+        const n = Math.round(fx.n * (PERF_MODE === 'saver' ? 0.4 : 1));
+        const pos = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 70; pos[i * 3 + 1] = Math.random() * 24; pos[i * 3 + 2] = (Math.random() - 0.5) * 70; }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        themeFx = new THREE.Points(geo, new THREE.PointsMaterial({ color: fx.col, size: fx.type === 'snow' ? 0.22 : 0.3, transparent: true, opacity: 0.9, depthWrite: false }));
+        themeFx.frustumCulled = false;
+        scene.add(themeFx);
+      }
+      function updateThemeFx(dt, t) {
+        if (!themeFx) return;
+        const a = themeFx.geometry.attributes.position, arr = a.array, k = themeFxKind;
+        for (let i = 0; i < arr.length; i += 3) {
+          if (k === 'fireflies') {
+            arr[i] += Math.sin(t * 0.8 + i) * dt * 0.8; arr[i + 1] += Math.cos(t * 0.6 + i * 1.3) * dt * 0.5; arr[i + 2] += Math.sin(t * 0.5 + i * 0.7) * dt * 0.8;
+            if (arr[i + 1] < 0.5) arr[i + 1] = 0.5; if (arr[i + 1] > 6) arr[i + 1] = 6;
+          } else {
+            arr[i + 1] -= (k === 'snow' ? 2.2 : (k === 'leaves' ? 1.6 : 1.2)) * dt;
+            arr[i] += Math.sin(t + i) * dt * (k === 'snow' ? 0.5 : 1.4); arr[i + 2] += Math.cos(t * 0.7 + i) * dt * 0.6;
+            if (arr[i + 1] < 0) { arr[i + 1] = 22 + Math.random() * 4; arr[i] = (Math.random() - 0.5) * 70; arr[i + 2] = (Math.random() - 0.5) * 70; }
+          }
+        }
+        a.needsUpdate = true;
+      }
+      function applyTheme(id) {
+        const t = THEMES[id] || THEMES.patio;
+        Object.assign(THEME, t, { id: THEMES[id] ? id : 'patio' });
+        scene.background.setHex(t.sky); scene.fog.color.setHex(t.fog); scene.fog.density = t.fogD;
+        hemiLight.color.setHex(t.hemiSky); hemiLight.groundColor.setHex(t.hemiGround); hemiLight.intensity = t.hemi;
+        sunLight.color.setHex(t.sunCol); sunLight.intensity = t.sun;
+        grassGround.material.color.setHex(t.grass); courtMesh.material.color.setHex(t.court);
+        buildThemeFx(t.fx);
+      }
+      function userTheme() {
+        const s = style();
+        if (s.theme === 'random') { const lvl = window.progLevel(); const ok = Object.keys(THEMES).filter(k => THEMES[k].lv <= lvl); return ok[Math.floor(Math.random() * ok.length)]; }
+        return s.theme;
+      }
+
+      // ======================================================================
+      // ESTILO: pelotas, estelas, celebraciones, títulos
+      // ======================================================================
+      const STYLE_OPTS = {
+        ball: [['classic', ['Clásica', 'Classic'], 0xf8fafc, 0], ['gold', ['Dorada', 'Golden'], 0xfbbf24, 5], ['neon', ['Neón', 'Neon'], 0x4ade80, 9], ['fire', ['Fuego', 'Fire'], 0xf97316, 13], ['galaxy', ['Galaxia', 'Galaxy'], 0xa78bfa, 17], ['ice', ['Hielo', 'Ice'], 0x7dd3fc, 21], ['shadow', ['Sombra', 'Shadow'], 0x52525b, 25]],
+        trail: [['none', ['Sin estela', 'No trail'], 0, 0], ['sun', ['Luz solar', 'Sunlight'], 0xfde047, 6], ['fire', ['Fuego', 'Fire'], 0xf97316, 12], ['rainbow', ['Arcoíris', 'Rainbow'], 0, 18], ['ghost', ['Fantasma', 'Ghost'], 0xc4b5fd, 24]],
+        celeb: [['none', ['Ninguna', 'None'], 0, 0], ['confetti', ['Confeti', 'Confetti'], 0, 7], ['dance', ['Baile', 'Dance'], 0, 14], ['fireworks', ['Fuegos artificiales', 'Fireworks'], 0, 23], ['crown', ['Corona de rey', 'King crown'], 0, 27]]
+      };
+      const TITLES = {
+        first_blood: ['El Primero', 'The First'], throne: ['Rey del Patio', 'King of the Yard'], same3: ['Compañero Fiel', 'Loyal Partner'], win1: ['Campeón', 'Champion'],
+        streak6: ['Imparable', 'Unstoppable'], skills13: ['Erudito de Poderes', 'Power Scholar'], win5: ['Pentacampeón', 'Five-time Champ'], storydone: ['Leyenda del Patio', 'Yard Legend'],
+        one_life: ['Una Vida, Una Gloria', 'One Life, One Glory'], win25: ['Inmortal', 'Immortal'], platinum: ['Platino', 'Platinum'], lvl30: ['Dios del Patio', 'God of the Yard']
+      };
+      STYLE_OPTS.ball.forEach(o => { if (o[3]) PROG_UNLOCKS.push({ lv: o[3], kind: 'ball', val: o[0], label: 'Pelota: ' + o[1][0] }); });
+      STYLE_OPTS.trail.forEach(o => { if (o[3]) PROG_UNLOCKS.push({ lv: o[3], kind: 'trail', val: o[0], label: 'Estela: ' + o[1][0] }); });
+      STYLE_OPTS.celeb.forEach(o => { if (o[3]) PROG_UNLOCKS.push({ lv: o[3], kind: 'celeb', val: o[0], label: 'Celebración: ' + o[1][0] }); });
+      Object.keys(THEMES).forEach(k => { if (THEMES[k].lv) PROG_UNLOCKS.push({ lv: THEMES[k].lv, kind: 'theme', val: k, label: 'Escenario: ' + THEMES[k].n[0] }); });
+      PROG_UNLOCKS.sort((a, b) => a.lv - b.lv);
+
+      function style() {
+        if (!userSettings.style) userSettings.style = {};
+        const s = userSettings.style;
+        s.ball = s.ball || 'classic'; s.trail = s.trail || 'none'; s.celeb = s.celeb || 'none'; s.theme = s.theme || 'patio'; s.title = s.title || '';
+        return s;
+      }
+      function lockOf(kind, id) { return window.progLockLevel(kind, id) || 0; }
+      function sanitizeStyle() {
+        const s = style(), L = window.progLevel();
+        ['ball', 'trail', 'celeb'].forEach(k => { if (lockOf(k, s[k]) > L) s[k] = STYLE_OPTS[k][0][0]; });
+        if (s.theme !== 'random' && lockOf('theme', s.theme) > L) s.theme = 'patio';
+        if (s.title && !prog.ach[s.title]) s.title = '';
+      }
+      function applyBallSkin() {
+        const o = STYLE_OPTS.ball.find(b => b[0] === style().ball) || STYLE_OPTS.ball[0];
+        ballMat.color.setHex(o[2]);
+      }
+      window.progTitleText = () => { const id = style().title; return (id && TITLES[id] && prog.ach[id]) ? T(TITLES[id][0], TITLES[id][1]) : null; };
+
+      // Estela de la pelota
+      const TRAIL_N = PERF_MODE === 'saver' ? 14 : 26;
+      const trailMeshes = [];
+      for (let i = 0; i < TRAIL_N; i++) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+        m.visible = false; m.userData.life = 0; scene.add(m); trailMeshes.push(m);
+      }
+      let trailIdx = 0, trailTick = 0;
+      function updateTrail(dt, t) {
+        const kind = style().trail;
+        if (kind !== 'none' && ballMesh.visible && game.screenState === 'PLAYING') {
+          trailTick += dt;
+          if (trailTick >= 0.025) {
+            trailTick = 0;
+            const m = trailMeshes[trailIdx++ % TRAIL_N];
+            m.position.copy(ballMesh.position); m.userData.life = 0.45; m.visible = true;
+            const o = STYLE_OPTS.trail.find(x => x[0] === kind);
+            if (kind === 'rainbow') m.material.color.setHSL((t * 0.8) % 1, 0.9, 0.6); else m.material.color.setHex(o ? o[2] : 0xffffff);
+          }
+        }
+        for (let i = 0; i < trailMeshes.length; i++) {
+          const m = trailMeshes[i];
+          if (m.userData.life > 0) {
+            m.userData.life -= dt;
+            const k = Math.max(0, m.userData.life / 0.45);
+            m.material.opacity = k * 0.7; m.scale.setScalar(0.4 + k * 0.9);
+            if (m.userData.life <= 0) m.visible = false;
+          }
+        }
+      }
+      function celebrate(kind) {
+        const me = players[0];
+        if (!me || kind === 'none') return;
+        if (kind === 'dance') { triggerPlayerEmote(me, 'dance', false); return; }
+        const cols = [0xf43f5e, 0xfacc15, 0x38bdf8, 0x4ade80, 0xa78bfa];
+        const n = kind === 'fireworks' ? 14 : 12, r = kind === 'fireworks' ? 2.2 : 1.4;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          spawnFlash(me.x + Math.cos(a) * r * (0.6 + Math.random() * 0.6), 1.6 + Math.random() * 1.8, me.z + Math.sin(a) * r * (0.6 + Math.random() * 0.6), cols[i % cols.length], 0.16, 0.9 + Math.random() * 0.4, 'ball');
+        }
+        if (kind === 'crown') spawnFlash(me.x, 2.5, me.z, 0xfacc15, 0.45, 1.6, 'ball');
+      }
+
+      function openStyle() {
+        const o = progOverlay('style-overlay');
+        const render = () => {
+          const st = style(), L = window.progLevel();
+          const chip = (kind, id, label, lockLv, cur) => {
+            const locked = lockLv > L;
+            return `<button type="button" data-k="${kind}" data-v="${id}" data-lock="${lockLv}" class="border-2 border-[#18181b] ${cur === id ? 'bg-[#eab308]' : 'bg-white'} ${locked ? 'opacity-50' : ''} px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">${locked ? '🔒 ' : ''}${label}${locked ? ' · ' + T('Nv.', 'Lv.') + lockLv : ''}</button>`;
+          };
+          const sec = (title, chips) => `<div class="mb-3"><div class="font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest mb-1">${title}</div><div class="flex flex-wrap gap-1.5">${chips}</div></div>`;
+          const ballO = STYLE_OPTS.ball.find(b => b[0] === st.ball) || STYLE_OPTS.ball[0];
+          const th = THEMES[st.theme] || THEMES.patio;
+          const hex = n => '#' + ('000000' + n.toString(16)).slice(-6);
+          const earned = Object.keys(TITLES).filter(id => prog.ach[id]);
+          o.innerHTML = `<div class="chalk-card max-w-2xl mx-auto p-3 sm:p-5">
+            <div class="flex items-center justify-between gap-2 border-b-2 border-[#18181b] pb-2 mb-2">
+              <div><div class="font-display text-3xl sm:text-4xl leading-none">${T('ESTILO', 'STYLE')}</div><div class="font-mono-tech text-[10px] text-zinc-600">${T('Se desbloquea subiendo de nivel y con logros', 'Unlocked by levelling up and achievements')}</div></div>
+              <button id="sty-close" type="button" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕ ${T('Cerrar', 'Close')}</button>
+            </div>
+            <div class="flex items-center gap-3 mb-3 border-2 border-[#18181b] bg-white p-2">
+              <div style="width:34px;height:34px;border-radius:50%;border:3px solid #18181b;background:${hex(ballO[2])}"></div>
+              <div style="width:54px;height:34px;border:3px solid #18181b;background:linear-gradient(${hex(th.sky)} 55%, ${hex(th.grass === 0xffffff ? 0x3f7d32 : th.grass)} 55%)"></div>
+              <div class="font-sport font-bold text-sm">${esc(ballO[1][LANG === 'en' ? 1 : 0])} · ${esc(st.theme === 'random' ? T('Escenario aleatorio', 'Random arena') : th.n[LANG === 'en' ? 1 : 0])}</div>
+            </div>
+            ${sec(T('PELOTA', 'BALL'), STYLE_OPTS.ball.map(b => chip('ball', b[0], T(b[1][0], b[1][1]), b[3], st.ball)).join(''))}
+            ${sec(T('ESTELA', 'TRAIL'), STYLE_OPTS.trail.map(b => chip('trail', b[0], T(b[1][0], b[1][1]), b[3], st.trail)).join(''))}
+            ${sec(T('CELEBRACIÓN AL ELIMINAR', 'ELIMINATION CELEBRATION'), STYLE_OPTS.celeb.map(b => chip('celeb', b[0], T(b[1][0], b[1][1]), b[3], st.celeb)).join(''))}
+            ${sec(T('ESCENARIO', 'ARENA'), chip('theme', 'random', T('Aleatorio', 'Random'), 0, st.theme) + Object.keys(THEMES).map(k => chip('theme', k, T(THEMES[k].n[0], THEMES[k].n[1]), THEMES[k].lv, st.theme)).join(''))}
+            ${sec(T('TÍTULO (se gana con logros)', 'TITLE (earned with achievements)'), chip('title', '', T('Ninguno', 'None'), 0, st.title) + Object.keys(TITLES).map(id => chip('title', id, T(TITLES[id][0], TITLES[id][1]), prog.ach[id] ? 0 : 999, st.title)).join(''))}
+          </div>`;
+        };
+        o.addEventListener('click', e => {
+          if (e.target.closest('#sty-close')) { o.remove(); return; }
+          const b = e.target.closest('[data-k]');
+          if (!b) return;
+          const kind = b.dataset.k, id = b.dataset.v, lock = Number(b.dataset.lock);
+          if (kind === 'title' && lock === 999) { progPill(T('🔒 Desbloquea el logro para usar este título', '🔒 Earn the achievement to use this title')); return; }
+          if (lock > window.progLevel()) { progPill(T('🔒 Se desbloquea en el nivel ', '🔒 Unlocks at level ') + lock); return; }
+          style()[kind] = id; saveSettings();
+          if (kind === 'ball') applyBallSkin();
+          if (kind === 'theme') applyTheme(id === 'random' ? userTheme() : id);
+          if (kind === 'title') progRefreshMenu();
+          render();
+        });
+        render();
+      }
+
+      // ======================================================================
+      // MISIONES DIARIAS Y SEMANALES
+      // ======================================================================
+      const MIS_TPL = [
+        { id: 'elims', m: 'elims', g: [4, 7, 10], xp: [35, 55, 75], es: 'Elimina a {n} rivales', en: 'Eliminate {n} opponents' },
+        { id: 'saves', m: 'saves', g: [2, 3, 5], xp: [40, 60, 85], es: 'Salva a {n} compañeros', en: 'Save {n} teammates' },
+        { id: 'hits', m: 'hits', g: [40, 80, 140], xp: [25, 45, 70], es: 'Devuelve la pelota {n} veces', en: 'Return the ball {n} times' },
+        { id: 'smash', m: 'smashes', g: [3, 6, 10], xp: [30, 50, 75], es: 'Haz {n} remates', en: 'Land {n} smashes' },
+        { id: 'c1', m: 'c1', g: [1, 2, 4], xp: [30, 50, 80], es: 'Llega {n} veces al Cuadro 1', en: 'Reach Square 1 {n} times' },
+        { id: 'match', m: 'matches', g: [1, 2, 3], xp: [30, 50, 70], es: 'Termina {n} partidas', en: 'Finish {n} matches' },
+        { id: 'win', m: 'wins', g: [1, 1, 2], xp: [60, 70, 110], es: 'Gana {n} partidas con vidas', en: 'Win {n} lives-mode matches' },
+        { id: 'skill', m: 'skillTotal', g: [2, 4, 6], xp: [30, 50, 70], es: 'Presencia {n} habilidades especiales', en: 'Witness {n} special abilities' },
+        { id: 'min', m: 'minutes', g: [8, 15, 25], xp: [25, 45, 70], es: 'Juega {n} minutos', en: 'Play {n} minutes' }
+      ];
+      const misVal = m => m === 'skillTotal' ? (prog.c.skillTotal || 0) : PROG_METRIC[m](prog);
+      function seedRand(str) {
+        let h = 1779033703 ^ str.length;
+        for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+        return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+      }
+      const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+      const weekKey = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+      function genMissions(key, kind) {
+        const r = seedRand(kind + key), pool = MIS_TPL.slice();
+        for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+        return pool.slice(0, 3).map((t, i) => {
+          const lv = kind === 'd' ? (i === 2 ? 1 : 0) : 2, mult = kind === 'd' ? 1 : 5;
+          return { k: t.id, goal: t.g[lv] * mult, xp: t.xp[lv] * (kind === 'd' ? 1 : 4), base: misVal(t.m), done: false };
+        });
+      }
+      function ensureMissions() {
+        if (!prog.mis) prog.mis = {};
+        const M = prog.mis;
+        if (M.dk !== dayKey()) { M.dk = dayKey(); M.daily = genMissions(M.dk, 'd'); M.bd = false; }
+        if (M.wk !== weekKey()) { M.wk = weekKey(); M.weekly = genMissions(M.wk, 'w'); M.bw = false; }
+        return M;
+      }
+      function missionsCheck() {
+        const M = ensureMissions();
+        let gained = false;
+        const run = (list, kind) => list.forEach(ms => {
+          if (ms.done) return;
+          const t = MIS_TPL.find(x => x.id === ms.k);
+          if (misVal(t.m) - ms.base >= ms.goal) {
+            ms.done = true; gained = true;
+            progPill('🎯 ' + T('Misión cumplida', 'Mission complete') + ': ' + T(t.es, t.en).replace('{n}', ms.goal) + ' (+' + ms.xp + ' XP)');
+            progAddXP(ms.xp);
+          }
+        });
+        run(M.daily, 'd'); run(M.weekly, 'w');
+        if (!M.bd && M.daily.every(x => x.done)) { M.bd = true; gained = true; progPill('🎁 ' + T('¡Misiones del día completas! +80 XP', 'Daily missions done! +80 XP')); progAddXP(80); }
+        if (!M.bw && M.weekly.every(x => x.done)) { M.bw = true; gained = true; progPill('🏆 ' + T('¡Misiones de la semana completas! +300 XP', 'Weekly missions done! +300 XP')); progAddXP(300); }
+        if (gained) { progSave(); progRefreshMissionsBadge(); progCheck(); }
+      }
+      function progRefreshMissionsBadge() {
+        const M = ensureMissions(), el = document.getElementById('menu-mis-count');
+        if (el) el.textContent = M.daily.filter(x => x.done).length + '/3';
+      }
+      function openMissions() {
+        const o = progOverlay('mis-overlay');
+        const M = ensureMissions();
+        const left = (target) => { const ms = target - Date.now(); const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000); return h >= 24 ? Math.floor(h / 24) + 'd ' + (h % 24) + 'h' : h + 'h ' + m + 'm'; };
+        const nextDay = new Date(); nextDay.setHours(24, 0, 0, 0);
+        const nextWeek = new Date(); nextWeek.setDate(nextWeek.getDate() + (7 - ((nextWeek.getDay() + 6) % 7))); nextWeek.setHours(0, 0, 0, 0);
+        const list = (arr, bonusDone, bonusTxt) => arr.map(ms => {
+          const t = MIS_TPL.find(x => x.id === ms.k), val = Math.max(0, Math.min(ms.goal, misVal(t.m) - ms.base)), p = Math.round(val / ms.goal * 100);
+          return `<div class="border-2 border-[#18181b] ${ms.done ? 'bg-[#dcfce7]' : 'bg-white'} px-2.5 py-1.5 mb-1.5">
+            <div class="flex items-center justify-between gap-2"><span class="font-sport font-bold text-sm">${ms.done ? '✅' : '🎯'} ${esc(T(t.es, t.en).replace('{n}', ms.goal))}</span><span class="font-mono-tech text-[10px] font-bold">+${ms.xp} XP</span></div>
+            <div class="flex items-center gap-2 mt-1"><div class="h-2 flex-1 bg-zinc-200 border border-[#18181b]"><div class="h-full bg-[#16a34a]" style="width:${p}%"></div></div><span class="font-mono-tech text-[10px] font-bold">${val}/${ms.goal}</span></div></div>`;
+        }).join('') + `<div class="font-mono-tech text-[10px] ${bonusDone ? 'text-green-700' : 'text-zinc-600'} mb-3">${bonusDone ? '✅ ' : '🎁 '}${bonusTxt}</div>`;
+        o.innerHTML = `<div class="chalk-card max-w-xl mx-auto p-3 sm:p-5">
+          <div class="flex items-center justify-between gap-2 border-b-2 border-[#18181b] pb-2 mb-3">
+            <div><div class="font-display text-3xl sm:text-4xl leading-none">${T('MISIONES', 'MISSIONS')}</div><div class="font-mono-tech text-[10px] text-zinc-600">${T('Se completan solas mientras juegas', 'They complete as you play')}</div></div>
+            <button id="mis-close" type="button" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕ ${T('Cerrar', 'Close')}</button>
+          </div>
+          <div class="flex items-center justify-between mb-1"><div class="font-display text-xl">${T('DEL DÍA', 'DAILY')}</div><div class="font-mono-tech text-[10px] text-zinc-500">${T('Se renueva en', 'Resets in')} ${left(nextDay.getTime())}</div></div>
+          ${list(M.daily, M.bd, T('Completa las 3 del día: +80 XP', 'Complete all 3 today: +80 XP'))}
+          <div class="flex items-center justify-between mb-1"><div class="font-display text-xl">${T('DE LA SEMANA', 'WEEKLY')}</div><div class="font-mono-tech text-[10px] text-zinc-500">${T('Se renueva en', 'Resets in')} ${left(nextWeek.getTime())}</div></div>
+          ${list(M.weekly, M.bw, T('Completa las 3 de la semana: +300 XP', 'Complete all 3 this week: +300 XP'))}
+        </div>`;
+        o.addEventListener('click', e => { if (e.target.closest('#mis-close')) o.remove(); });
+      }
+
+      // ======================================================================
+      // RESUMEN DE PARTIDA (MVP) Y MEJORES JUGADAS
+      // ======================================================================
+      const HL = [];
+      function captureHighlight(title, score) {
+        if (mp.active || game.replay.buffer.length < 40) return;
+        HL.push({ title, score, frames: game.replay.buffer.slice(-150) });
+        HL.sort((a, b) => b.score - a.score);
+        if (HL.length > 4) HL.length = 4;
+      }
+      function startHighlightReplay(hl, cb) {
+        game.replay.frames = hl.frames.slice(); game.replay.frameIdx = 0; game.replay.timer = 0; game.replay.focusBall = true;
+        game.replay.onComplete = cb; game.replay.loserName = ''; game.replay.killerName = '';
+        document.getElementById('replay-headline').textContent = hl.title.toUpperCase();
+        document.getElementById('replay-subline').textContent = T('Mejor jugada de la partida', 'Play of the match');
+        document.getElementById('btn-skip-replay').classList.remove('hidden');
+        setScreenState('REPLAY');
+        sfx.playEpicReplayTheme();
+      }
+      window.showMatchSummary = function (champ) {
+        const ov = document.getElementById('champion-overlay'), box = ov.querySelector('.chalk-card');
+        let el = document.getElementById('champion-summary');
+        if (!el) { el = document.createElement('div'); el.id = 'champion-summary'; box.insertBefore(el, box.querySelector('.mt-6')); }
+        const rows = players.filter(p => p.mesh && (p.isHuman || p.outOfMatch || p.square >= 1))
+          .map(p => ({ p, score: (p.eliminations || 0) * 3 + (p.saves || 0) * 2 + (p.c1Count || 0) + (p === champ ? 5 : 0) }))
+          .sort((a, b) => b.score - a.score).slice(0, 5);
+        const mvp = rows[0];
+        el.innerHTML = `<div class="mt-3 text-left">
+          ${mvp ? `<div class="text-center font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest">MVP</div><div class="text-center font-display text-2xl text-[#7c3aed] leading-none mb-2">👑 ${esc(mvp.p.isHuman ? T('TÚ', 'YOU') : mvp.p.name)}</div>` : ''}
+          <div class="border-2 border-[#18181b] bg-white">
+            <div class="grid grid-cols-12 gap-1 px-2 py-1 bg-[#18181b] text-[#fde047] font-mono-tech text-[9px] font-bold"><div class="col-span-5">${T('JUGADOR', 'PLAYER')}</div><div class="col-span-2 text-center">${T('BAJAS', 'KILLS')}</div><div class="col-span-3 text-center">${T('RESCATES', 'SAVES')}</div><div class="col-span-2 text-center">#1</div></div>
+            ${rows.map(r => `<div class="grid grid-cols-12 gap-1 px-2 py-1 border-t border-zinc-200 font-sport font-bold text-sm ${r.p === champ ? 'bg-[#fef9c3]' : ''}"><div class="col-span-5 truncate">${r.p === champ ? '🏆 ' : ''}${esc(r.p.isHuman ? T('Tú', 'You') : r.p.name)}</div><div class="col-span-2 text-center">${r.p.eliminations || 0}</div><div class="col-span-3 text-center">${r.p.saves || 0}</div><div class="col-span-2 text-center">${r.p.c1Count || 0}</div></div>`).join('')}
+          </div>
+          ${(!mp.active && HL.length) ? `<div class="mt-2 font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest">${T('MEJORES JUGADAS', 'BEST PLAYS')}</div>` + HL.slice(0, 3).map((h, i) => `<button type="button" data-hl="${i}" class="block w-full text-left mt-1 border-2 border-[#18181b] bg-[#f5f2eb] px-2 py-1 font-sport font-bold text-sm cursor-pointer">▶ ${esc(h.title)}</button>`).join('') : ''}
+        </div>`;
+        el.onclick = (e) => {
+          const b = e.target.closest('[data-hl]');
+          if (!b) return;
+          const hl = HL[Number(b.dataset.hl)];
+          if (!hl) return;
+          ov.classList.add('hidden');
+          startHighlightReplay(hl, () => ov.classList.remove('hidden'));
+        };
+      };
+
+      // ======================================================================
+      // GUÍA INTERACTIVA PARA JUGADORES NUEVOS
+      // ======================================================================
+      const COACH_STEPS = [
+        { es: t => t ? 'Muévete con el joystick hasta tu cuadro' : 'Muévete con WASD hasta tu cuadro', en: t => t ? 'Move with the joystick to your square' : 'Move with WASD to your square', test: c => c.moved },
+        { es: t => t ? 'Cuando la pelota llegue a tu cuadro, pulsa GOLPEAR' : 'Cuando la pelota llegue a tu cuadro, haz clic para golpear', en: t => t ? 'When the ball reaches your square, press HIT' : 'When the ball reaches your square, click to hit', test: c => prog.c.hits > c.hits0 },
+        { es: t => t ? 'Prueba saltar con el botón SALTAR' : 'Prueba saltar con la barra espaciadora', en: t => t ? 'Try the JUMP button' : 'Try jumping with Space', test: c => c.jumped },
+        { es: t => t ? 'Da efecto a la pelota con los botones de curva' : 'Da efecto a la pelota con Q y E', en: t => t ? 'Curve the ball with the curve buttons' : 'Curve the ball with Q and E', test: c => c.curved, auto: 10 },
+        { es: () => 'Si un compañero falla en el 2.º pique, ¡sálvalo golpeando antes de que bote otra vez!', en: () => 'If a teammate misses on the 2nd bounce, save them by hitting before it bounces again!', auto: 8 },
+        { es: () => 'Los personajes activan habilidades especiales de vez en cuando. ¡Mira sus banners!', en: () => 'Characters trigger special abilities now and then. Watch the banners!', auto: 7 },
+        { es: () => '¡Listo! Sube de nivel jugando para desbloquear estilos, música y escenarios.', en: () => 'Done! Level up to unlock styles, music and arenas.', auto: 6 }
+      ];
+      let COACH = null;
+      function coachEl() {
+        let el = document.getElementById('coach-hint');
+        if (!el) {
+          el = document.createElement('div'); el.id = 'coach-hint';
+          el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(5.2rem + env(safe-area-inset-top,0px));z-index:39;max-width:min(26rem,70vw);';
+          document.body.appendChild(el);
+          el.addEventListener('click', e => { if (e.target.closest('#coach-skip')) coachStop(true); });
+        }
+        return el;
+      }
+      function coachStop(done) {
+        const el = document.getElementById('coach-hint'); if (el) el.remove();
+        COACH = null;
+        if (done) { userSettings.coachDone = true; saveSettings(); }
+      }
+      function coachStart() {
+        if (userSettings.coachDone || (game.story && game.story.active) || mp.active) return;
+        const me = players[0];
+        COACH = { i: 0, t: 0, sx: me ? me.x : 0, sz: me ? me.z : 0, moved: false, jumped: false, curved: false, hits0: prog.c.hits, shown: -1 };
+      }
+      function coachTick(dt) {
+        if (!COACH) return;
+        if (game.screenState !== 'PLAYING') return;
+        const me = players[0], c = COACH, st = COACH_STEPS[c.i];
+        if (!st) { coachStop(true); return; }
+        c.t += dt;
+        if (me) {
+          if (Math.hypot(me.x - c.sx, me.z - c.sz) > 2.5) c.moved = true;
+          if (me.y > 0.3) c.jumped = true;
+        }
+        if (keysDown.KeyQ || keysDown.KeyE) c.curved = true;
+        if ((st.test && st.test(c) && c.t > 1.2) || (st.auto && c.t >= st.auto)) { c.i++; c.t = 0; if (c.i >= COACH_STEPS.length) { coachStop(true); return; } }
+        if (c.shown !== c.i) {
+          c.shown = c.i;
+          const s2 = COACH_STEPS[c.i], touch = isTouchUIVisible();
+          coachEl().innerHTML = `<div class="chalk-card-sm px-3 py-1.5 flex items-center gap-2"><div class="font-mono-tech text-[10px] font-bold text-zinc-500">${c.i + 1}/${COACH_STEPS.length}</div><div class="font-sport font-bold text-sm leading-tight text-[#18181b] flex-1">${esc(LANG === 'en' ? s2.en(touch) : s2.es(touch))}</div><button id="coach-skip" type="button" class="font-mono-tech text-[10px] font-bold border-2 border-[#18181b] bg-white px-1.5 cursor-pointer">${T('Omitir', 'Skip')} ✕</button></div>`;
+        }
+      }
+
+      // ======================================================================
+      // ENGANCHES DE ESTA TANDA
+      // ======================================================================
+      const progHookBase2 = window.progHook;
+      window.progHook = function (name, d) {
+        try {
+          if (name === 'matchStart') {
+            HL.length = 0;
+            const story = game.story && game.story.active;
+            if (!story) applyTheme(userTheme());
+            applyBallSkin();
+            coachStart();
+          }
+          if (name === 'menu') { coachStop(false); applyTheme(userTheme()); }
+          if (name === 'elim' && d && d.killerIsHuman) celebrate(style().celeb);
+        } catch (e) { console.warn(e); }
+        const r = progHookBase2(name, d);
+        try { missionsCheck(); } catch (e) {}
+        return r;
+      };
+      const progTickBase = window.progTick;
+      window.progTick = function (dt) {
+        progTickBase(dt);
+        const t = performance.now() / 1000;
+        updateThemeFx(dt, t); updateTrail(dt, t); coachTick(dt);
+      };
+
+      const coachBtn = document.getElementById('opt-coach-btn');
+      if (coachBtn) coachBtn.addEventListener('click', () => { userSettings.coachDone = false; saveSettings(); progPill(T('🎓 La guía aparecerá en tu próxima partida', '🎓 The guide will show in your next match')); });
+      document.getElementById('menu-btn-missions').addEventListener('click', openMissions);
+      document.getElementById('menu-btn-style').addEventListener('click', openStyle);
+      sanitizeStyle(); applyBallSkin(); applyTheme(userTheme()); progRefreshMissionsBadge(); missionsCheck();
       document.getElementById('menu-btn-characters').addEventListener('click', openCharacters);
       document.getElementById('menu-btn-achievements').addEventListener('click', openAchievements);
       progRefreshMenu();
