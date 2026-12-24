@@ -10,6 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Cuadros 3D" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <script src="config.js"></script>
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -9833,7 +9834,7 @@ class StoryUI {
       // ======================================================================
       // Para activar la tabla general: crea una base de datos "Realtime Database" en Firebase
       // y pega aquí su URL, por ejemplo: 'https://mi-juego-default-rtdb.firebaseio.com'
-      const GLOBAL_STATS_URL = '';
+      const GLOBAL_STATS_URL = String((window.GAME_CONFIG && window.GAME_CONFIG.statsUrl) || '').trim().replace(/\/+$/, '');
 
       const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
       const fmtTime = sec => { const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h > 0 ? `${h} h ${m % 60} min` : `${m} min`; };
@@ -9861,11 +9862,11 @@ class StoryUI {
         return fetch(`${GLOBAL_STATS_URL}/players/${prog.pid}.json`, { method: 'DELETE' }).catch(() => {});
       }
       function progFetchBoard() {
-        return fetch(`${GLOBAL_STATS_URL}/players.json`).then(r => r.json()).then(obj => Object.keys(obj || {}).map(k => ({ id: k, ...obj[k] })));
+        return fetch(`${GLOBAL_STATS_URL}/players.json`).then(r => { if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Permiso denegado: revisa las reglas de Firebase' : 'Error ' + r.status); return r.json(); }).then(obj => Object.keys(obj || {}).map(k => ({ id: k, ...obj[k] })));
       }
 
       function openStats() {
-        let tab = 'me', sortKey = 'xp', board = null, boardErr = false;
+        let tab = 'me', sortKey = 'xp', board = null, boardErr = false, boardMsg = '';
         const o = progOverlay('stats-overlay');
         const li0 = () => progLevelInfo(prog.xp);
         const card = (l, v) => `<div class="border-2 border-[#18181b] bg-white px-2.5 py-1.5"><div class="font-mono-tech text-[10px] text-zinc-500 uppercase">${l}</div><div class="font-display text-xl leading-tight">${v}</div></div>`;
@@ -9894,7 +9895,7 @@ class StoryUI {
             ? `<button id="st-leave" type="button" class="border-2 border-[#18181b] bg-white px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">Salir de la tabla</button>`
             : `<button id="st-join" type="button" class="border-2 border-[#18181b] bg-[#16a34a] text-white px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">Unirme a la tabla general</button>`;
           let rows = '';
-          if (board === null) rows = `<div class="font-mono-tech text-xs text-zinc-600 p-3">${boardErr ? 'No se pudo cargar la tabla. Revisa tu conexión.' : 'Cargando…'}</div>`;
+          if (board === null) rows = `<div class="font-mono-tech text-xs text-zinc-600 p-3">${boardErr ? 'No se pudo cargar la tabla. ' + esc(boardMsg || 'Revisa tu conexión.') : 'Cargando…'}</div>`;
           else if (!board.length) rows = `<div class="font-mono-tech text-xs text-zinc-600 p-3">Aún no hay jugadores. ¡Sé el primero en unirte!</div>`;
           else {
             const sorted = board.slice().sort((a, b) => (b[sortKey] || 0) - (a[sortKey] || 0) || (b.xp || 0) - (a.xp || 0)).slice(0, 50);
@@ -9908,13 +9909,13 @@ class StoryUI {
                 <span class="font-display text-lg">${val}</span></div>`;
             }).join('');
           }
-          return `<div class="flex items-center justify-between gap-2 mb-1.5">${join}<div class="font-mono-tech text-[10px] text-zinc-500">Se muestra tu nombre y tus stats</div></div>
+          return `<div class="flex items-center justify-between gap-2 mb-1.5">${join}<div class="font-mono-tech text-[10px] text-zinc-500">Se muestra tu nombre y tus stats</div></div>${boardMsg && !boardErr ? '<div class="font-mono-tech text-[10px] text-red-600 mb-1">' + esc(boardMsg) + '</div>' : ''}
             <div class="flex gap-1.5 overflow-x-auto pb-1.5 mb-1">${sorts.map(s => `<button type="button" data-sort="${s[0]}" class="shrink-0 border-2 border-[#18181b] ${s[0] === sortKey ? 'bg-[#eab308]' : 'bg-white'} px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">${s[1]}</button>`).join('')}</div>${rows}`;
         };
         const loadBoard = () => {
           if (!GLOBAL_STATS_URL) return;
           board = null; boardErr = false; render();
-          progPublish(true).then(() => progFetchBoard()).then(b => { board = b; render(); }).catch(() => { boardErr = true; render(); });
+          progPublish(true).then(ok => { if (prog.share && ok === false) boardMsg = 'No se pudo guardar tus stats (revisa las reglas de Firebase)'; return progFetchBoard(); }).then(b => { board = b; render(); }).catch(err => { boardErr = true; boardMsg = (err && err.message) || ''; render(); });
         };
         const render = () => {
           const li = li0(), pct = li.max ? 100 : Math.round(li.cur / li.need * 100);
