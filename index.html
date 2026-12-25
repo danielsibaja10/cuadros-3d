@@ -2628,6 +2628,287 @@
       }
 
       // ----------------------------------------------------------------------
+      // E2. DETALLES DEL PATIO REAL (LOTE 5): fachadas, plaza pintada, cerca, mesas, postes, torre
+      // ----------------------------------------------------------------------
+      (function buildYardDetails() {
+        const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+        const texOf = (c, aniso) => { const t = new THREE.CanvasTexture(c); t.anisotropy = aniso || 4; return t; };
+        let seed = 7;
+        const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+        function speckle(ctx, w, h, n, cols, sz) {
+          for (let i = 0; i < n; i++) {
+            ctx.fillStyle = cols[(rnd() * cols.length) | 0];
+            ctx.fillRect(rnd() * w, rnd() * h, sz, sz);
+          }
+        }
+
+        // ---------- Fachada de colegio (sur / oeste) ----------
+        function drawWindow(ctx, x, y, w, h, frame, louvers) {
+          ctx.fillStyle = frame; ctx.fillRect(x - 5, y - 5, w + 10, h + 10);
+          ctx.fillStyle = '#1e3a5f'; ctx.fillRect(x, y, w, h);
+          const g = ctx.createLinearGradient(x, y, x + w, y + h);
+          g.addColorStop(0, 'rgba(186,230,253,0.55)'); g.addColorStop(0.45, 'rgba(186,230,253,0.05)'); g.addColorStop(1, 'rgba(15,23,42,0.35)');
+          ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = frame; ctx.fillRect(x + w / 2 - 2, y, 4, h);
+          if (louvers) { ctx.fillStyle = 'rgba(241,245,249,0.85)'; for (let l = 3; l < h; l += 8) ctx.fillRect(x + 2, y + l, w - 4, 3); }
+        }
+        function drawDoor(ctx, x, y, w, h, col) {
+          ctx.fillStyle = '#e5e7eb'; ctx.fillRect(x - 6, y - 6, w + 12, h + 6);
+          ctx.fillStyle = col; ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x + w / 2 - 2, y, 4, h);
+          ctx.fillStyle = '#bae6fd'; ctx.fillRect(x + 8, y + 10, w / 2 - 14, h * 0.38); ctx.fillRect(x + w / 2 + 6, y + 10, w / 2 - 14, h * 0.38);
+          ctx.fillStyle = '#fde047'; ctx.fillRect(x + w / 2 - 9, y + h * 0.55, 5, 16); ctx.fillRect(x + w / 2 + 4, y + h * 0.55, 5, 16);
+        }
+        function buildSchoolFacade(kind) {
+          const W = 2048, H = 336;
+          const [c, ctx] = mk(W, H);
+          const wall = kind === 'west' ? '#f6e6c4' : '#f3efe4';
+          ctx.fillStyle = wall; ctx.fillRect(0, 0, W, H);
+          speckle(ctx, W, H, 2600, ['rgba(120,100,70,0.10)', 'rgba(255,255,255,0.12)', 'rgba(60,60,60,0.06)'], 3);
+          // manchas de humedad
+          for (let i = 0; i < 26; i++) { const x = rnd() * W; ctx.fillStyle = 'rgba(80,70,50,0.05)'; ctx.fillRect(x, 150 + rnd() * 140, 18 + rnd() * 40, 40 + rnd() * 90); }
+          const split = 170;                       // piso 1 / piso 2
+          // piso alto: ventanas con persianas
+          for (let x = 70; x < W - 80; x += 146) drawWindow(ctx, x, 38, 92, 78, '#f8fafc', ((x / 146) | 0) % 2 === 0);
+          ctx.fillStyle = '#2563eb'; ctx.fillRect(0, split - 6, W, 14);
+          ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(0, split + 8, W, 5);
+          // planta baja: murales, puertas, ventanas
+          const slot = 256;
+          const order = kind === 'west' ? [2, 'w', 0, 'd', 1, 'w', 2, 'd'] : [0, 'w', 1, 'd', 2, 'w', 0, 'd'];
+          order.forEach((it, i) => {
+            const x = i * slot + 18;
+            if (typeof it === 'number') {
+              const m = buildMuralTexture(it).image;
+              ctx.fillStyle = '#111827'; ctx.fillRect(x - 5, 188, slot - 26 + 10, 120 + 10);
+              ctx.drawImage(m, x, 193, slot - 26, 120);
+            } else if (it === 'd') {
+              drawDoor(ctx, x + 40, 200, 110, 108, i % 4 === 3 ? '#2563eb' : '#b45309');
+            } else {
+              for (let k = 0; k < 2; k++) {
+                const wx = x + 8 + k * 106;
+                ctx.fillStyle = '#e5e7eb'; ctx.fillRect(wx - 4, 205, 94, 82);
+                ctx.fillStyle = '#1e3a5f'; ctx.fillRect(wx, 209, 86, 74);
+                ctx.fillStyle = 'rgba(186,230,253,0.35)'; ctx.fillRect(wx, 209, 86, 28);
+                ctx.fillStyle = '#334155'; for (let b = 8; b < 86; b += 12) ctx.fillRect(wx + b, 209, 2, 74);
+              }
+            }
+          });
+          // zócalo pintado
+          ctx.fillStyle = '#9a3412'; ctx.fillRect(0, 312, W, 24);
+          ctx.fillStyle = '#fbbf24'; ctx.fillRect(0, 312, W, 4);
+          speckle(ctx, W, 24, 160, ['rgba(0,0,0,0.2)'], 2);
+          const t = texOf(c, 8); return t;
+        }
+
+        // ---------- Gimnasio (este): lámina corrugada ----------
+        function buildGymFacade() {
+          const W = 2048, H = 350;
+          const [c, ctx] = mk(W, H);
+          ctx.fillStyle = '#8fa3b8'; ctx.fillRect(0, 0, W, H);
+          for (let x = 0; x < W; x += 10) { ctx.fillStyle = (x / 10) % 2 ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.14)'; ctx.fillRect(x, 0, 5, H); }
+          ctx.fillStyle = '#b91c1c'; ctx.fillRect(0, 130, W, 46);
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 176, W, 10);
+          for (let x = 60; x < W - 100; x += 190) {                // ventanas altas
+            ctx.fillStyle = '#e2e8f0'; ctx.fillRect(x - 4, 36, 138, 62);
+            ctx.fillStyle = '#1e3a5f'; ctx.fillRect(x, 40, 130, 54);
+            ctx.fillStyle = 'rgba(186,230,253,0.35)'; ctx.fillRect(x, 40, 130, 20);
+          }
+          [330, 1130, 1700].forEach(dx => {                        // portones
+            ctx.fillStyle = '#1f2937'; ctx.fillRect(dx - 6, 194, 232, 150);
+            ctx.fillStyle = '#64748b'; ctx.fillRect(dx, 200, 220, 144);
+            for (let y = 206; y < 344; y += 14) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(dx, y, 220, 3); }
+          });
+          ctx.fillStyle = '#facc15'; ctx.font = 'bold 54px Arial'; ctx.textAlign = 'center'; ctx.fillText('GIMNASIO', 1024, 168);
+          speckle(ctx, W, H, 1800, ['rgba(120,60,20,0.10)', 'rgba(0,0,0,0.07)'], 3);
+          ctx.fillStyle = '#374151'; ctx.fillRect(0, H - 14, W, 14);
+          return texOf(c, 8);
+        }
+
+        // ---------- Plaza / piso de la fila ----------
+        function buildPlazaTexture() {
+          const W = 2048, H = 430;
+          const [c, ctx] = mk(W, H);
+          ctx.fillStyle = '#5f656c'; ctx.fillRect(0, 0, W, H);
+          speckle(ctx, W, H, 9000, ['rgba(255,255,255,0.10)', 'rgba(0,0,0,0.10)', 'rgba(70,60,50,0.08)'], 3);
+          // losas
+          ctx.strokeStyle = 'rgba(30,30,30,0.45)'; ctx.lineWidth = 3;
+          for (let x = 0; x <= W; x += 256) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+          for (let y = 0; y <= H; y += 215) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+          // grietas
+          ctx.strokeStyle = 'rgba(20,20,20,0.35)'; ctx.lineWidth = 2;
+          for (let i = 0; i < 9; i++) { let x = rnd() * W, y = rnd() * H; ctx.beginPath(); ctx.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 60; y += (rnd() - 0.3) * 40; ctx.lineTo(x, y); } ctx.stroke(); }
+          // arte de piso: franjas diagonales + manos
+          ctx.save();
+          ctx.beginPath(); ctx.rect(1010, 40, 520, 340); ctx.clip();
+          ctx.globalAlpha = 0.8; const cols = ['#d6407f', '#3aa6d8', '#e3b712', '#43b96e', '#e0661a'];
+          for (let i = -12; i < 40; i++) { ctx.fillStyle = cols[((i % 5) + 5) % 5]; ctx.beginPath(); ctx.moveTo(1010 + i * 34, 380); ctx.lineTo(1010 + i * 34 + 34, 380); ctx.lineTo(1010 + i * 34 + 34 + 260, 40); ctx.lineTo(1010 + i * 34 + 260, 40); ctx.fill(); }
+          ctx.restore(); ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          [[1100, 210, 0.2], [1260, 160, -0.3], [1400, 250, 0.1]].forEach(([hx, hy, r]) => {
+            ctx.save(); ctx.translate(hx, hy); ctx.rotate(r);
+            ctx.beginPath(); ctx.arc(0, 18, 36, 0, 7); ctx.fill();
+            for (let f = -2; f <= 2; f++) { ctx.beginPath(); ctx.ellipse(f * 17, -26 - (2 - Math.abs(f)) * 6, 8, 30, f * 0.12, 0, 7); ctx.fill(); }
+            ctx.restore();
+          });
+          // círculo blanco pintado
+          ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(430, 215, 92, 0, 7); ctx.stroke();
+          ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(430, 215, 62, 0, 7); ctx.stroke();
+          // rayuela
+          ctx.lineWidth = 6; ctx.strokeStyle = '#fef08a'; ctx.font = 'bold 40px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = '#fef08a';
+          for (let i = 0; i < 6; i++) { const x = 1650 + i * 56; ctx.strokeRect(x, 160, 52, 52); ctx.fillText(String(i + 1), x + 26, 200); }
+          // línea amarilla al pie de la fachada (sur)
+          ctx.fillStyle = '#eab308'; ctx.fillRect(0, 0, W, 16);
+          ctx.fillStyle = '#eab308'; ctx.fillRect(0, H - 16, W, 16);
+          return texOf(c, 8);
+        }
+
+        // 1) Piso de la fila (antes blanco): concreto con pintura
+        queueSidewalk.geometry.dispose();
+        queueSidewalk.geometry = new THREE.BoxGeometry(46, 0.1, 9.7);
+        queueSidewalk.position.set(0, -0.04, COURT_HALF_L + 4.85);
+        queueSidewalk.material = new THREE.MeshStandardMaterial({ map: buildPlazaTexture(), roughness: 0.9 });
+
+        // 2) Fachadas
+        function facade(tex, w, h, x, y, z, ry) {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+          m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m;
+        }
+        facade(buildSchoolFacade('south'), 56, 9.2, 0, 4.6, 22.97, Math.PI);
+        facade(buildSchoolFacade('west'), 56, 9.2, -23.47, 4.6, 4, Math.PI / 2);
+        facade(buildGymFacade(), 56, 9.8, 21.97, 4.9, 2, -Math.PI / 2);
+
+        // 3) Techo rojo y cornisa del ala sur (borde visible)
+        const cornice = new THREE.Mesh(new THREE.BoxGeometry(57, 0.5, 0.9), new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.7 }));
+        cornice.position.set(0, 9.25, 22.7); scene.add(cornice);
+
+        // 4) Postes de luz negros con farol
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.5 });
+        const lampGlow = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+        function lamp(x, z, h) {
+          const g = new THREE.Group();
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, h, 8), poleMat); p.position.y = h / 2; g.add(p);
+          const a = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.07, 0.07), poleMat); a.position.set(0.4, h, 0); g.add(a);
+          const hd = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.26), poleMat); hd.position.set(0.8, h - 0.05, 0); g.add(hd);
+          const gl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, 0.2), lampGlow); gl.position.set(0.8, h - 0.13, 0); g.add(gl);
+          g.position.set(x, 0, z); g.rotation.y = x > 0 ? Math.PI : 0; scene.add(g);
+        }
+        [[-14, 20.2, 5.2], [15, 20.2, 5.2], [-21, 8, 5.4], [-21, -10, 5.4], [18.5, -8, 5.4], [18.5, 9, 5.4], [-6, 18.8, 4.6]].forEach(l => lamp(l[0], l[1], l[2]));
+
+        // 5) Mástil con bandera de Costa Rica
+        (function flag() {
+          const [c, ctx] = mk(300, 180);
+          const bands = [['#1d4ed8', 0, 30], ['#f8fafc', 30, 30], ['#dc2626', 60, 60], ['#f8fafc', 120, 30], ['#1d4ed8', 150, 30]];
+          bands.forEach(b => { ctx.fillStyle = b[0]; ctx.fillRect(0, b[1], 300, b[2]); });
+          const fm = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.44, 8, 1), new THREE.MeshStandardMaterial({ map: texOf(c, 2), side: THREE.DoubleSide, roughness: 0.9 }));
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 8, 8), new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.5, roughness: 0.4 }));
+          pole.position.set(-18.5, 4, 19.6); fm.position.set(-17.2, 7.1, 19.6); scene.add(pole, fm);
+          window.__flag = fm;
+        })();
+
+        // 6) Cerca ciclónica oeste con postes azules + tubos azules altos
+        const wFence = new THREE.Mesh(new THREE.PlaneGeometry(32, 3.2, 40, 5), meshMat);
+        wFence.rotation.y = Math.PI / 2; wFence.position.set(-19.6, 1.8, 5); scene.add(wFence);
+        for (let z = -11; z <= 21; z += 4) {
+          const fp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.6, 8), fenceMat);
+          fp.position.set(-19.6, 1.8, z); scene.add(fp);
+        }
+        const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 32), fenceMat); topRail.position.set(-19.6, 3.5, 5); scene.add(topRail);
+
+        // 7) Talud con tierra roja y bordillo de concreto (oeste)
+        const dirtC = mk(256, 256)[0]; (function () {
+          const x = dirtC.getContext('2d'); x.fillStyle = '#a4452a'; x.fillRect(0, 0, 256, 256);
+          speckle(x, 256, 256, 2500, ['#8b3a22', '#b95b3a', '#c97a52', '#6f2d1a'], 3);
+        })();
+        const dirt = new THREE.Mesh(new THREE.CircleGeometry(3.6, 24), new THREE.MeshStandardMaterial({ map: texOf(dirtC, 2), roughness: 1 }));
+        dirt.rotation.x = -Math.PI / 2; dirt.scale.set(1.5, 1, 1); dirt.position.set(-17, 0.012, -4.5); scene.add(dirt);
+        const curbMat2 = new THREE.MeshStandardMaterial({ color: 0xb4b9bf, roughness: 0.9 });
+        [[-16.2, 12, 5.2, 0], [-17.5, 4, 5.4, 0]].forEach(() => {});
+        const westCurb = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.28, 30), curbMat2); westCurb.position.set(-16.4, 0.12, 4.5); scene.add(westCurb);
+        const westPath = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 30), curbMat2); westPath.position.set(-17.5, 0.02, 4.5); scene.add(westPath);
+
+        // 8) Mesas redondas extra con bancas curvas
+        function pTable(x, z, mosaic) {
+          const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.74, 12), concreteMat); ped.position.set(x, 0.37, z);
+          const top = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.11, 20), mosaic ? mosaicTableMat : concreteMat); top.position.set(x, 0.78, z);
+          scene.add(ped, top);
+          for (let b = 0; b < 3; b++) {
+            const a0 = (b / 3) * Math.PI * 2 + 0.4;
+            const arc = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.19, 5, 8, Math.PI * 0.52), mosaic && b === 1 ? mosaicTableMat : concreteMat);
+            arc.rotation.x = Math.PI / 2; arc.rotation.z = a0; arc.position.set(x, 0.42, z); scene.add(arc);
+          }
+        }
+        [[-20.5, 19, true], [-24, 15.5, false], [20, 18.6, false], [16.4, 15.6, true]].forEach(t => pTable(t[0], t[1], t[2]));
+
+        // 9) Jardineras y arbustos pegados a la fachada sur
+        const plMat = new THREE.MeshStandardMaterial({ color: 0xa8a29e, roughness: 0.9 });
+        const bushMat = new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 0.9 });
+        for (let x = -24; x <= 24; x += 6) {
+          if (Math.abs(x - 8) < 3) continue;
+          const bx = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 0.9), plMat); bx.position.set(x, 0.25, 22.35);
+          const bs = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7, 0), bushMat); bs.position.set(x, 0.85, 22.35); bs.scale.set(1.6, 0.9, 0.9);
+          scene.add(bx, bs);
+        }
+
+        // 10) Árboles variados: pinos y mango
+        function pine(x, z, s) {
+          const g = new THREE.Group();
+          const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * s, 0.3 * s, 2 * s, 7), new THREE.MeshStandardMaterial({ color: 0x4a2f1a })); tr.position.y = s; g.add(tr);
+          for (let i = 0; i < 4; i++) { const cn = new THREE.Mesh(new THREE.ConeGeometry((2.1 - i * 0.4) * s, 2.2 * s, 9), new THREE.MeshStandardMaterial({ color: 0x1f5c2b, roughness: 0.9 })); cn.position.y = (2.6 + i * 1.35) * s; g.add(cn); }
+          g.position.set(x, 0, z); scene.add(g);
+        }
+        [[-30, -2, 1.2], [-30, 12, 1.1], [31, -12, 1.3], [33, 22, 1.2], [-8, 38, 1.2], [14, 38, 1.1], [-34, -22, 1.4]].forEach(p => pine(p[0], p[1], p[2]));
+        // mango (copa ancha oscura)
+        (function mango(x, z) {
+          const g = new THREE.Group();
+          const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 3.6, 8), new THREE.MeshStandardMaterial({ color: 0x4a3322 })); tr.position.y = 1.8; g.add(tr);
+          const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(3.4, 1), new THREE.MeshStandardMaterial({ color: 0x1f5d28, roughness: 0.9 })); cr.position.y = 5.6; cr.scale.set(1.35, 0.9, 1.25); g.add(cr);
+          g.position.set(x, 0, z); scene.add(g);
+        })(-22, -4);
+        [[-21.5, 20.5], [-22.8, 21.3], [22.5, 21.2], [20.8, -19.5], [-18.5, -14.2]].forEach(b => addBananaPlant(b[0], b[1]));
+
+        // 11) Aro de básquet lateral (óxido, aro rojo) en el oeste
+        (function sideHoop() {
+          const g = new THREE.Group();
+          const pole = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.4, 0.22), new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.6 })); pole.position.set(0, 2.2, 0); g.add(pole);
+          const bb = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.2, 1.9), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 })); bb.position.set(0.75, 4.1, 0); g.add(bb);
+          const rm = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 6, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626 })); rm.rotation.x = Math.PI / 2; rm.position.set(1.15, 3.75, 0); g.add(rm);
+          const arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.12), new THREE.MeshStandardMaterial({ color: 0x3f3f46 })); arm2.position.set(0.4, 3.85, 0); g.add(arm2);
+          g.position.set(-22, 0, 15.6); g.rotation.y = 0; scene.add(g);
+        })();
+
+        // 12) Torre de radio roja y blanca al fondo + cables
+        (function tower() {
+          const g = new THREE.Group();
+          const sections = 8;
+          for (let i = 0; i < sections; i++) {
+            const h = 4.2, r0 = 1.7 - i * 0.17, r1 = r0 - 0.17;
+            const seg = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, 4, 1, true), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xf8fafc : 0xdc2626, wireframe: true }));
+            seg.position.y = h / 2 + i * h; seg.rotation.y = Math.PI / 4; g.add(seg);
+          }
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 6, 6), new THREE.MeshBasicMaterial({ color: 0xdc2626 })); mast.position.y = 36.5; g.add(mast);
+          g.position.set(62, 0, -58); scene.add(g);
+          const lineMat = new THREE.LineBasicMaterial({ color: 0x1f2937 });
+          const pts = [[-60, 14, -40], [-30, 14, -46], [0, 14, -52], [30, 14, -58], [60, 14, -64]];
+          pts.forEach(pp => { const ps = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 14, 6), poleMat); ps.position.set(pp[0], 7, pp[2]); scene.add(ps); });
+          for (let k = 0; k < 3; k++) {
+            const gm = new THREE.BufferGeometry(); const v = [];
+            for (let i = 0; i < pts.length - 1; i++) { for (let s = 0; s <= 8; s++) { const t = s / 8; v.push(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, 13.4 - k * 0.5 - Math.sin(t * Math.PI) * 1.1, pts[i][2] + (pts[i + 1][2] - pts[i][2]) * t + k * 0.12); } }
+            gm.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+            // dibujar como tramos continuos
+            scene.add(new THREE.Line(gm, lineMat));
+          }
+        })();
+
+        // 13) Tubos azules altos (estructura de juegos) frente al ala oeste
+        const bluePipe = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.4, roughness: 0.35 });
+        for (let i = 0; i < 4; i++) {
+          const tp = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 6, 10), bluePipe); tp.position.set(-21.4, 3, -11 + i * 3.2); scene.add(tp);
+        }
+        const tpTop = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 10), bluePipe); tpTop.position.set(-21.4, 5.95, -6.4); scene.add(tpTop);
+      })();
+
+      // ----------------------------------------------------------------------
       // F. UNA ÚNICA PELOTA FÍSICA REAL, SOMBRA Y ANILLO DE PUNTERÍA
       // ----------------------------------------------------------------------
       const BALL_RADIUS = 0.36;
@@ -4072,6 +4353,42 @@
         game.drawAnim.assignedOrder = order.slice(0, startCount);
       }
 
+      // Ciclo de caminata: velocidad real del modelo (sirve para humano, bots y remotos)
+      function walkUpdate(p, ud, instant) {
+        const now = performance.now();
+        const m = p.mesh.position;
+        if (ud.wT === undefined || instant) {
+          ud.wT = now; ud.wx = m.x; ud.wz = m.z; ud.wPh = ud.wPh || 0; ud.wAmt = 0; ud.wSp = 0; ud.wFw = 1; ud.wLean = 0; ud.wBob = 0; return;
+        }
+        const dt = (now - ud.wT) / 1000;
+        if (dt < 0.004) return;
+        ud.wT = now;
+        if (dt > 0.25) { ud.wx = m.x; ud.wz = m.z; return; }
+        const vx = (m.x - ud.wx) / dt, vz = (m.z - ud.wz) / dt;
+        ud.wx = m.x; ud.wz = m.z;
+        const sp = Math.min(Math.hypot(vx, vz), 9);
+        const ry = p.mesh.rotation.y;
+        const fw = vx * Math.sin(ry) + vz * Math.cos(ry);
+        const sd = vx * Math.cos(ry) - vz * Math.sin(ry);
+        const k = Math.min(1, dt * 10);
+        ud.wSp += (sp - ud.wSp) * k;
+        const fwShare = sp > 0.2 ? Math.abs(fw) / (Math.abs(fw) + Math.abs(sd) + 1e-4) : ud.wFw;
+        ud.wFw += (fwShare - ud.wFw) * k;
+        const tgt = ud.wSp > 0.35 ? 1 : 0;
+        ud.wAmt += (tgt - ud.wAmt) * Math.min(1, dt * 9);
+        ud.wPh += dt * (5 + ud.wSp * 1.7);
+        ud.wLean += ((Math.max(-1, Math.min(1, fw / 4))) * 0.09 - ud.wLean) * k;
+        const amp = ud.wAmt * Math.min(0.85, 0.32 + ud.wSp * 0.09);
+        const sn = Math.sin(ud.wPh);
+        ud.wLegL = sn * amp * (0.4 + 0.6 * ud.wFw);
+        ud.wLegR = -ud.wLegL;
+        ud.wLegZL = Math.max(0, sn) * amp * 0.55 * (1 - ud.wFw);
+        ud.wLegZR = -Math.max(0, -sn) * amp * 0.55 * (1 - ud.wFw);
+        ud.wArmL = -sn * amp * 0.55 * ud.wFw;
+        ud.wArmR = sn * amp * 0.55 * ud.wFw;
+        ud.wBob = Math.abs(sn) * 0.055 * ud.wAmt;
+      }
+
       function syncPlayersPositions(instant = false, timeSec = 0) {
         players.forEach(p => {
           if (p.outOfMatch) {
@@ -4114,6 +4431,7 @@
 
           const ud = p.mesh.userData;
           if (ud) {
+            walkUpdate(p, ud, instant);
             const isCrying = (game.lastEliminatedId === p.id && p.square === 0);
             if (ud.tearsGroup) {
               ud.tearsGroup.visible = isCrying;
@@ -4136,14 +4454,15 @@
               if (ud.swingTimer > 0) {
                 ud.armR.rotation.x = -Math.sin(ud.swingTimer * Math.PI) * 1.45;
               } else {
-                ud.armR.rotation.x = 0;
+                ud.armR.rotation.x = ud.wArmR || 0;
               }
-              ud.armL.rotation.x = 0;
+              ud.armL.rotation.x = ud.wArmL || 0;
             }
 
             // Animación de patada / chilena / volea / piscina
             if (game.powers.valerioPoolPlayerId === p.id && game.powers.valerioPoolSq === p.square && p.square >= 1) {
               p.mesh.position.y = 0.34;
+              ud.bodyRoot.position.y = 0;
               ud.bodyRoot.rotation.x = Math.PI * 0.44;
               ud.armL.rotation.x = -2.4 + Math.sin(timeSec * 9.5) * 0.7;
               ud.armR.rotation.x = -2.4 - Math.sin(timeSec * 9.5) * 0.7;
@@ -4152,13 +4471,15 @@
             } else if (ud.kickTimer > 0) {
               const kProg = Math.sin(ud.kickTimer * Math.PI);
               ud.legRGroup.rotation.x = -kProg * 2.05;
+              ud.legRGroup.rotation.z = 0; ud.bodyRoot.position.y = 0;
               ud.bodyRoot.rotation.x = -kProg * 0.72;
               ud.bodyRoot.rotation.z = Math.sin(ud.kickTimer * Math.PI * 2) * 0.32;
             } else {
-              if (ud.legLGroup) ud.legLGroup.rotation.x = 0;
-              if (ud.legRGroup) ud.legRGroup.rotation.x = 0;
-              ud.bodyRoot.rotation.x = 0;
+              if (ud.legLGroup) { ud.legLGroup.rotation.x = ud.wLegL || 0; ud.legLGroup.rotation.z = ud.wLegZL || 0; }
+              if (ud.legRGroup) { ud.legRGroup.rotation.x = ud.wLegR || 0; ud.legRGroup.rotation.z = ud.wLegZR || 0; }
+              ud.bodyRoot.rotation.x = ud.wLean || 0;
               ud.bodyRoot.rotation.z = 0;
+              ud.bodyRoot.position.y = ud.wBob || 0;
             }
           }
 
@@ -4581,6 +4902,7 @@
             if (humanLostStory || humanWonStory) {
               const cb = game.story.onMatchResult;
               try { if (game.story.step) storyEngine.flags['lost_' + game.story.step.id] = (game.story.alliesLost || []).length; storyEngine.flags['lives_' + game.story.step.id] = Math.max(0, players[0].lives || 0); } catch (e) {}
+              if (window.storyMatchEnd) window.storyMatchEnd(game.story.step);
               game.story.active = false;
               game.story.onMatchResult = null;
               try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
@@ -6222,7 +6544,7 @@
             targetZ = Math.max(sq.cz - HALF_SQ + 0.65, Math.min(sq.cz + HALF_SQ - 0.65, intercept.z - (dirToCenterZ / dLen) * 0.72));
           }
 
-          const moveSpeed = 4.35 * (game.story.active ? (game.story.opponentSpeedMult || 1.0) : 1.0) * (window.variantBotMult ? window.variantBotMult() : 1);
+          const moveSpeed = 4.35 * (window.storyBotFactor ? window.storyBotFactor(bot) : 1) * (game.story.active ? (game.story.opponentSpeedMult || 1.0) : 1.0) * (window.variantBotMult ? window.variantBotMult() : 1);
           const dx = targetX - bot.x;
           const dz = targetZ - bot.z;
           const distToTarget = Math.hypot(dx, dz);
@@ -6255,7 +6577,7 @@
 
             bot.aiTimer -= dt;
             if (bot.aiTimer <= 0) {
-              const reactDiv = game.story.active ? Math.max(0.6, game.story.opponentReactionMult || 1.0) : 1.0;
+              const reactDiv = game.story.active ? Math.max(0.6, game.story.opponentReactionMult || 1.0) * (window.storyBotFactor ? window.storyBotFactor(bot) : 1) : 1.0;
               bot.aiTimer = (0.22 + Math.random() * 0.2) / reactDiv;
               const wasRescue = canPlayerSaveTeammate(bot);
               const otherSquares = getAvailableTargetSquares(bot.square);
@@ -8025,7 +8347,7 @@ const STORY_CHAPTERS=[
 // Condición: "flag", "!flag", "flag=valor", "flag>=3", unidas con "&" (se evalúan al abrir el diálogo)
 // ===================================================================
 const DL=(id,L0)=>{const L=[];L0.forEach(l=>{const p=L[L.length-1];if(p&&!p[2]&&p[0]===l[0]&&(p[3]||null)===(l[3]||null)&&p[1].length+l[1].length<230){p[1]+=' '+l[1];if(l[2])p[2]=l[2];}else L.push(l.slice());});const n={};L.forEach((l,i)=>{const k=i?'n'+i:'start',nx=i+1<L.length?'n'+(i+1):'end';
-  const b={speaker:l[0],text:l[1],cond:l[3]||null,skip:nx};
+  const b={speaker:l[0],text:l[1],cond:l[3]||null,skip:nx,timer:l[4]||0,def:l[5]==null?0:l[5]};
   if(l[2]){n[k]={...b,choices:l[2].map((c,j)=>({label:c[0],flags:c[1]||{},next:c[3]?k+'c'+j:nx}))};
     l[2].forEach((c,j)=>{if(c[3])n[k+'c'+j]={speaker:c[2],text:c[3],next:nx};});}
   else n[k]={...b,next:nx};});return {type:'dialogue',id,nodes:n};};
@@ -8174,11 +8496,31 @@ const s2Perf=f=>{const ids=Object.keys(f).filter(k=>k.startsWith('lives_'));if(!
   ids.forEach(k=>{sum+=Math.min(3,f[k]||0);lost+=f['lost_'+k.slice(6)]||0;});
   return Math.max(0,Math.min(10,Math.round(sum/ids.length/3*7+3-lost)));};
 const s2Repl=f=>({papu:'Papu',camila:'Camila',nacho:'Nacho',karime:'Karime'}[f.repl]||null);
-const s2Ending=f=>{const trust=s2Trust(f),perf=s2Perf(f),won=!f.lost_match_s2fm;let id;
-  if(won)id=(f.team_broken||f.memo_pushed)?'precio':(trust>=10&&perf>=6?'juntos':(trust<5?'solos':'campeones'));
-  else id=(trust>=7&&!f.team_broken)?'honor':'roto';
+const S2K={Brayan:'brayan',Memo:'memo',Sibaja:'sibaja',Corrales:'corrales','Sebastián':'sebastian',Amanda:'amanda'};
+const s2Skill=f=>(f.orders_total||0)+(f.morale_calls||0)*2;
+const s2LostAll=f=>Object.keys(f).filter(k=>/^lost_s2/.test(k)).reduce((a,k)=>a+(f[k]||0),0);
+const s2Broken=f=>!!(f.team_broken||(f.crack&&!f.reconciled&&(f.froze||0)>=1)||f.push_inj||f.memo_pushed);
+const s2Ending=f=>{const trust=s2Trust(f),perf=s2Perf(f),won=!f.lost_match_s2fm,broken=s2Broken(f);let id;
+  if(won){
+    if(f.stolen)id=(trust>=16&&perf>=7)?'precio':'descalificados';
+    else if(broken)id='precio';
+    else if(trust>=24&&perf>=9&&f.honest&&(f.clues||0)>=2&&s2LostAll(f)===0&&(f.morale_calls||0)>=1)id='leyenda';
+    else if(f.jax_fate==='forgiven'&&trust>=12)id='redimidos';
+    else if(s2Skill(f)>=6&&trust<14)id='estratega';
+    else if(trust>=14&&perf>=6)id='juntos';
+    else if(trust<6)id='solos';
+    else id='campeones';
+  }else id=(trust>=9&&!broken)?'honor':'roto';
   return{id,trust,perf,won};};
+const S2_ALL_ENDINGS=['leyenda','juntos','redimidos','estratega','campeones','solos','precio','descalificados','honor','roto'];
+const s2Record=id=>{let a=[];try{a=JSON.parse(localStorage.getItem('cuadros3d_s2_endings')||'[]');}catch(e){}
+  if(!a.includes(id)){a.push(id);try{localStorage.setItem('cuadros3d_s2_endings',JSON.stringify(a));}catch(e){}}return a.length;};
+const S2_CH_END=(n,msg)=>({type:'credits',chapterEnd:true,id:'s2c'+n+'cr',title:'BRIAN',subtitle:'TEMPORADA 2 · EL EQUIPO',cast:'',msg:msg||''});
 const S2_ENDINGS={
+ leyenda:{t:'LA ERA DORADA',l:["La Copa Máxima brilló… y por primera vez nadie pensó en la Copa.","Cada jugador, cada decisión, cada orden dada a tiempo: todo encajó, como en el cuaderno que Corrales nunca terminó de escribir.","En las gradas, Memo se quitó el sombrero. «Eso, muchacho, ya no se llama entrenar. Se llama dejar legado.»"]},
+ redimidos:{t:'CAMPEONES Y REDIMIDOS',l:["Ganaron la final. Y en una esquina de las gradas, alguien con gafas oscuras aplaudía sin esconderse.","Jax había traicionado al patio, y el patio, contra todo pronóstico, le dio otra oportunidad.","«Un equipo no es el que nunca falla», dijo Brian. «Es el que vuelve por el que falló.»"]},
+ estratega:{t:'EL ESTRATEGA',l:["Ganaron la Copa con una sola mano en el silbato y la otra en las órdenes de la banca.","Cada pausa, cada muro, cada presión fue un tablero perfecto. El equipo jugó con cabeza… aunque quedó poco abrazo.","Brian miró el trofeo. Sabía cómo ganar. Ahora tocaba aprender a quedarse con los que ganaban con él."]},
+ descalificados:{t:'DESCALIFICADOS',l:["Ganaron la final. Cinco minutos después, Pizarro pidió silencio en el patio.","«Hemos revisado el cuaderno de jugadas. No es de este colegio.» La Copa fue retirada esa misma tarde.","Brian entendió que las victorias robadas pesan más que las derrotas limpias."]},
  juntos:{t:'CAMPEONES, JUNTOS',l:["La Copa Máxima brilló bajo el sol del patio… y casi nadie la miraba.","Seis jugadores se abrazaban en el centro de la cancha, y Brian, por primera vez, no se sintió el entrenador. Se sintió uno más.","«Esto no se llama ganar», dijo Memo. «Esto se llama tener a quién abrazar.»"]},
  campeones:{t:'CAMPEONES',l:["El pitido final sonó y el patio explotó. Habían ganado la Copa.","No todo fue perfecto: quedaron palabras sin decir y abrazos a medias.","Pero Brian sabía que el equipo tenía tiempo. Y que a un equipo, el tiempo también lo forma."]},
  solos:{t:'CAMPEONES, PERO SOLOS',l:["La Copa Máxima fue suya. Ganaron.","Pero al terminar, cada uno se fue por su lado, sin esperar a nadie.","Brian se quedó en la cancha vacía con el trofeo en las manos, preguntándose si entrenar era esto… o algo más."]},
@@ -8193,19 +8535,18 @@ const s2Epilogue=f=>{const w=!f.lost_match_s2fm,r=[];
  r.push((f.t_corrales||0)>=3?"Corrales dejó de esconderse detrás del cuaderno. Ahora lo lee en voz alta.":"Corrales anotó cada detalle de este año. Algún día lo va a publicar.");
  r.push((f.t_sebastian||0)>=3?"Sebastián convirtió el torneo en un documental. Nadie lo ve más a él que a su cámara… y a él ya no le importa.":"Sebastián guardó sus videos en una carpeta que se llama «Por si acaso».");
  r.push((f.t_brayan||0)>=3?"Brayan es el capitán que siempre quiso ser: de los que esperan al último.":"Brayan sigue demostrando que su hermano también tenía razón.");
+ if(f.push_inj)r.push((f.injured||'Alguien')+" volvió a jugar antes de tiempo. La recuperación fue larga, y a veces todavía duele recordar quién lo pidió.");
+ const jf=f.jax_fate;if(jf==='expelled')r.push("Jax nunca volvió al patio. Dicen que ahora entrena a un equipo infantil en otro pueblo.");else if(jf==='forgiven')r.push("Jax se unió al cuerpo técnico. Sigue usando gafas oscuras, pero ahora mira de frente.");else if(jf==='double')r.push("Jax sigue siendo agente doble. Nadie sabe de qué lado está… ni él.");else if(jf==='ignored')r.push("Jax desapareció después de la Copa, y con él, varias libretas.");
+ if(f.nikita_rel==='respect')r.push("Nikita le regaló a Brian una pluma de su alfombra, «por si algún día quiere aprender a volar».");else if(f.nikita_rel==='rival')r.push("Nikita aún pide revancha cada lunes.");
+ if(f.dojo==='bow')r.push("Marco Daishi le escribió a Brian una carta con caligrafía impecable: «Hasta el próximo saludo».");
+ if(f.sebastian_doc)r.push("El mensaje que Sebastián grabó esa noche abre su documental.");
  const rp=s2Repl(f);if(rp)r.push(rp+" entró al equipo para quedarse.");
  return r;};
 
 const S2CAST='<div class="cr-name">BRIAN <span class="cr-sub">· el entrenador</span></div><div class="cr-name">BRAYAN <span class="cr-sub">· el capitán</span></div><div class="cr-name">MEMO <span class="cr-sub">· la experiencia</span></div><div class="cr-name">SIBAJA <span class="cr-sub">· la volea</span></div><div class="cr-name">CORRALES <span class="cr-sub">· el cuaderno</span></div><div class="cr-name">SEBASTIÁN <span class="cr-sub">· la cámara</span></div><div class="cr-name">AMANDA <span class="cr-sub">· y Trueno</span></div><div class="cr-name">PIZARRO <span class="cr-sub">· el comisionado</span></div>';
-const S2_PRESETS={
- unido:{t_all:2,t_brayan:3,t_memo:3,t_sibaja:3,t_corrales:3,t_sebastian:2,t_amanda:3,lives_s2c2m:3,injured:'Memo',repl:'camila',stream_dad:1,amanda_farm:1,sibaja_story:1,memo_doctor:1,brayan_brother:1,corrales_open:1,drill:'sprint',inj_react:'carry'},
- distante:{t_all:0,t_brayan:0,t_memo:1,t_sibaja:-1,t_corrales:1,t_sebastian:0,t_amanda:1,lives_s2c2m:2,lost_s2c2m:1,injured:'Sibaja',repl:'nacho',drill:'volea',inj_react:'cold'},
- roto:{team_broken:1,memo_pushed:1,t_all:-1,t_brayan:-2,t_memo:0,t_sibaja:-2,t_corrales:0,t_sebastian:-1,t_amanda:0,lives_s2c2m:1,lost_s2c2m:2,injured:'Brayan',repl:'papu',drill:'defensa',inj_react:'cold'}
-};
 
 // ---------- CAPÍTULO 1: cierre con créditos y desbloqueo del capítulo 2 ----------
-STORY_CHAPTERS_S2[0].steps.push({type:'credits',id:'s2c1cr',title:'BRIAN',subtitle:'TEMPORADA 2 · EL EQUIPO',cast:S2CAST,
- extra:'<div class="cr-role" style="margin-top:2rem">Capítulo 1 completado</div><div class="cr-name text-[#eab308]">CAPÍTULO 2 DESBLOQUEADO</div><div class="cr-sub">Toca «Continuar» en el Modo Historia</div>'});
+STORY_CHAPTERS_S2[0].steps.push(S2_CH_END(1));
 
 // ---------- CAPÍTULO 2 ----------
 const S2_INJ={
@@ -8340,8 +8681,7 @@ STORY_CHAPTERS_S2.push({id:2,title:"Capítulo 2: Seis personalidades",subtitle:"
   ['Brayan',"Limpio. Sin perder a nadie. Así se juega.",null,lost>0?'nunca':null],
   ['Karime',"Siguiente rival: Academia Estambul. Su capitana, Nikita, viaja en alfombra voladora. No me pregunten.",null],
   [B,"Una cosa a la vez. Hoy celebramos.",[["¡Por el equipo!",{'+t_all':lost>0?0:1}]]]]);},
- {type:'credits',id:'s2c2cr',title:'BRIAN',subtitle:'TEMPORADA 2 · EL EQUIPO',cast:S2CAST,
-  extra:'<div class="cr-role" style="margin-top:2rem">Capítulo 2 completado</div><div class="cr-name text-[#eab308]">CAPÍTULO 3 PRÓXIMAMENTE</div>'}
+ S2_CH_END(2)
 ]});
 
 // ---------- CAPÍTULO FINAL (oculto: se activa al escribir los capítulos 3-5) ----------
@@ -8349,7 +8689,7 @@ const s2FinalCast=f=>{const inj=f.injured,rp=s2Repl(f);const base=[[B,0,2],['Bra
   return base.filter(c=>c[0]!==inj).concat(rp?[[rp,0,-7]]:[]);};
 const s2FinalAllies=f=>{const rp=s2Repl(f);const cand=S2_KEYS.map(k=>({n:S2_NAMES[k],t:f['t_'+k]||0})).filter(c=>c.n!==f.injured);
   if(rp)cand.push({n:rp,t:2});cand.sort((a,b)=>b.t-a.t);return cand.slice(0,2).map(c=>c.n);};
-STORY_CHAPTERS_S2.push({id:'final',hidden:true,title:"Capítulo Final: La Gran Final",subtitle:"To me, my pibes",estimatedMinutes:15,steps:[
+STORY_CHAPTERS_S2.push({id:'final',title:"Capítulo Final: La Gran Final",subtitle:"To me, my pibes",estimatedMinutes:15,steps:[
  f=>DL('s2fd1',[
   ['Narrador',"El vestuario olía a cinta, a nervios y a esperanza. Afuera, el patio entero cantaba."],
   ['Memo',f.injured==='Memo'?"Estoy en la banca con mis muletas, muchacho. Pero estoy.":"Muchacho. Hoy no vengo a darte clases. Vengo a verte."],
@@ -8367,18 +8707,247 @@ STORY_CHAPTERS_S2.push({id:'final',hidden:true,title:"Capítulo Final: La Gran F
    s2FinalCast(f).map(c=>c[0]===B?c:[c[0],c[1]*2.6,c[2]*2.6])),
  f=>Object.assign(CINE('s2f_c',[S([0,2.6,10],[0,2.8,6],[0,1.6,0],4,"Seis jugadores. Un entrenador. Un solo equipo."),
    S([-8,3,6],[8,3.2,6],[0,1.6,0],5,"Brian: «Por ellos. Por nosotros. ¡Vamos!»")],s2FinalCast(f)),{sfx:'playSecretFanfare'}),
- f=>{const sp=f.final_speech||'heart';
-  return Object.assign(MT2('s2fm',"La Gran Final: Academia Latveria","Derrota a Doctor Doom, Dylan y Mauro",'Doctor Doom',1.0,sp==='tactic'?0.82:0.9,sp==='fire'?0.7:0.78,1.12,3,3,true,6,
-   {rivals:['Dylan','Mauro'],allies:s2FinalAllies(f),allyLives:sp==='heart'?3:2,theme:'noche'}),{lossOk:true});},
+ f=>DL('s2fd2',[
+  ['Doctor Doom',"Brian. Bienvenido a Latveria. Aquí hasta el viento obedece."],
+  ['Doctor Doom',"Y gracias por el cuaderno de jugadas, entrenador. Lo imprimí yo mismo… con tinta falsa.",null,'stolen'],
+  ['Pizarro',"Esa acusación es muy grave, Doom. Se investigará después de la final.",null,'stolen'],
+  ['Doctor Doom',"Mi espía favorito ya no me informa. Qué curioso. Algo en este patio contagia.",null,'jax_fate=forgiven'],
+  ['Doctor Doom',"Brian: hoy se juega con las reglas del mejor. Las mías.",null],
+  [B,"Hoy se juega con las del patio.",[["Con las de todos.",{}]]]]),
+ f=>{const sp=f.final_speech||'heart',iD=f.intel_doom||0;
+  return Object.assign(MT2('s2fm',"La Gran Final: Academia Latveria","Derrota a Doctor Doom, Dylan y Mauro (órdenes y moral)",'Doctor Doom',1.06,Math.max(0.8,(sp==='tactic'?0.9:1.0)-iD*0.04),sp==='fire'?0.74:0.84,1.15,3,3,true,6,
+   {rivals:['Dylan','Mauro'],allies:s2FinalAllies(f),allyLives:sp==='heart'?3:2,theme:'noche',orders:{pausa:2,presion:2,muro:2},morale:true,hazards:f.jax_fate==='ignored'?['trick']:[]}),{lossOk:true});},
  f=>{const e=s2Ending(f),E=S2_ENDINGS[e.id];
   return CINE('s2fe',[S([0,6,18],[0,4,8],[0,1.5,0],5,E.l[0]),S([-10,3,8],[10,3,8],[0,1.5,0],6,E.l[1]),S([0,2.4,12],[0,3.2,6],[0,1.8,0],6,E.l[2]),
    S([0,22,30],[0,12,16],[0,1,0],5,"FINAL: "+E.t)],e.won?s2FinalCast(f):s2FinalCast(f).concat([['Doctor Doom',0,-12]]));},
- f=>{const e=s2Ending(f),E=S2_ENDINGS[e.id];
+ f=>{const e=s2Ending(f),E=S2_ENDINGS[e.id],n=s2Record(e.id);
   return {type:'credits',id:'s2fcr',title:'BRIAN',subtitle:'TEMPORADA 2 · EL EQUIPO',cast:S2CAST,
-   extra:'<div class="cr-role" style="margin-top:2rem">Tu final</div><div class="cr-name text-[#eab308]">'+E.t+'</div><div class="cr-sub">Confianza del equipo: '+e.trust+' · Rendimiento: '+e.perf+'/10</div>'
+   extra:'<div class="cr-role" style="margin-top:2rem">Tu final</div><div class="cr-name text-[#eab308]">'+E.t+'</div><div class="cr-sub">Confianza del equipo: '+e.trust+' · Rendimiento: '+e.perf+'/10</div><div class="cr-sub">Finales descubiertos: '+n+'/'+S2_ALL_ENDINGS.length+'</div>'
     +'<div class="cr-role" style="margin-top:2.5rem">Epílogo</div>'+s2Epilogue(f).map(l=>'<div class="cr-sub" style="margin-top:.6rem">'+l+'</div>').join('')};}
 ]});
-const S2_FINAL_INDEX=()=>STORY_CHAPTERS_S2.findIndex(c=>c.id==='final');
+
+// ===================================================================
+// TEMPORADA 2 · CAPÍTULOS 3, 4 Y 5 (mecánicas nuevas)
+//  · Órdenes de banca (Z/X/C) · Moral del equipo (V) · Riesgos: apagón y pelota trucada
+//  · Decisiones con tiempo · Investigación · Dilemas morales · Semifinal con repechaje
+// ===================================================================
+const s2Pair=f=>(f.injured!=='Brayan'&&f.injured!=='Sibaja')?['Brayan','Sibaja']:['Sebastián','Corrales'];
+const s2Active=f=>S2_KEYS.map(k=>S2_NAMES[k]).filter(n=>n!==f.injured);
+const s2ExpPos=[[-10,-2],[10,-2],[-6,-8],[6,-8],[-12,5],[12,5],[0,-11]];
+
+// ---------- CAPÍTULO 3 ----------
+const S2_CH3={id:3,title:"Capítulo 3: La alfombra y la libreta",subtitle:"Dirigir también es jugar",estimatedMinutes:20,steps:[
+ CINE('s2c3a',[S([0,18,26],[0,9,16],[0,1,0],5,"Lunes. Pizarro cuelga el rol de la segunda ronda: Academia Estambul."),
+  S([12,6,10],[6,4,4],[0,2,-4],5,"Una sombra cruzó el patio, volando a dos palmos del suelo. Era una alfombra."),
+  S([-3,2.6,8],[0,2.4,3],[0,1.5,-6],5,"Nikita bajó sin tocar el piso. «Entrenador. Perdone la entrada: la puerta me quedó pequeña.»"),
+  S([0,3,-6],[0,2.6,-2],[0,1.5,8],5,"Brian entendió algo: este año los partidos también se ganan desde la banca.")],
+  [[B,0,10],['Nikita',0,-6],['Celeste',-5,-8],['Priscila',5,-8]]),
+ f=>EXP2('s2c3x',"Prepara el partido: habla con Corrales y con Sebastián. Opcional: Amanda y Nikita.",[
+  ['Corrales',-10,-2,[
+   ['Corrales',"Entrenador, escribí un plan de cuatro páginas contra Estambul. Resumen: su capitana no juega con las piernas, juega con el aire.",null,'!met_c3a'],
+   ['Corrales',"¿Quiere la página tres? Es la que no le va a gustar.",[
+    ["Léemela completa.",{'+intel_estambul':1,'+t_corrales':1,met_c3a:1},'Corrales',"«Cuando la alfombra se inclina, la pelota baja.» Tendrá sentido en la cancha."],
+    ["Solo el resumen. No tengo tiempo.",{met_c3a:1},'Corrales',"Resumen: cuide el aire. Fin."]],'!met_c3a'],
+   ['Corrales',"Ya sabe todo lo que tengo. Falta ver si el aire me da la razón.",null,'met_c3a']]],
+  ['Sebastián',10,-2,[
+   ['Sebastián',"Grabé su calentamiento. Nikita no pisa la cancha: la roza.",null,'!met_c3b'],
+   ['Sebastián',"Si ve el video conmigo, quizá encontramos su patrón.",[
+    ["Siéntate, lo vemos juntos.",{'+intel_estambul':1,'+t_sebastian':1,met_c3b:1},'Sebastián',"Mira: siempre sube el brazo antes de cruzar la pelota. ¡Es una pista!"],
+    ["Confío en ti. Dime lo importante.",{'+intel_estambul':1,met_c3b:1},'Sebastián',"Brazo arriba, pelota cruzada. Lo anoté."],
+    ["Después. Ahora estoy ocupado.",{met_c3b:1},'Sebastián',"Entiendo. La cámara también espera."]],'!met_c3b'],
+   ['Sebastián',"El video queda en la nube. Por si acaso.",null,'met_c3b']]],
+  ['Amanda',-12,5,[
+   ['Amanda',"Trueno no quiere acercarse a la alfombra. Dice que huele a viaje.",null,'!met_c3c'],
+   ['Amanda',"¿Le pido que la huela de cerca? Los caballos notan cosas.",[
+    ["Inténtalo. Cualquier pista sirve.",{'+intel_estambul':1,'+t_amanda':1,met_c3c:1},'Amanda',"Trueno dice: motor de hélice, no magia. Interesante."],
+    ["Deja a Trueno tranquilo.",{'+t_amanda':1,met_c3c:1},'Amanda',"Gracias. Él lo agradece más que yo."]],'!met_c3c'],
+   ['Amanda',"Trueno sigue desconfiando. Yo también.",null,'met_c3c']],0],
+  ['Nikita',0,-11,[
+   ['Nikita',"Mi alfombra y yo venimos a divertirnos. Ustedes, a ser derrotados con elegancia.",null,'!met_c3d'],
+   ['Nikita',"Antes del partido, entrenador: ¿ganar o jugar bien?",[
+    ["Las dos cosas. Y que gane el mejor.",{nikita_rel:'respect','+t_all':1,met_c3d:1},'Nikita',"Respuesta de adulto. Me cae mal… porque me cae bien."],
+    ["Ganar. Siempre ganar.",{nikita_rel:'rival',met_c3d:1},'Nikita',"Entonces el piso se pone caliente."]],'!met_c3d'],
+   ['Nikita',"Nos vemos en la cancha, entrenador.",null,'met_c3d']],0]
+ ]),
+ DL('s2c3d1',[
+  ['Corrales',"Entrenador, la liga permite «indicaciones desde la banca». Descubrí tres botones que usted puede apretar durante el partido."],
+  ['Corrales',"Pausa (Z): le devuelve una vida a quien más la necesite. Presión (X): sus compañeros aprietan y los rivales dudan. Muro (C): la pelota viaja más lenta."],
+  ['Corrales',"En el celular son los botones de arriba. Cada orden tiene pocas cargas y espera entre usos. Úselas con cabeza.",null],
+  ['Memo',"Muchacho: el entrenador que grita todo el partido no manda. El que sabe cuándo callar, sí.",null,'injured!=Memo'],
+  ['Memo',"Desde mi silla de ruedas… digo, mi banca, le digo lo mismo: calla y mira. Luego, manda.",null,'injured=Memo']]),
+ DL('s2c3d2',[
+  ['Nikita',"Entrenador Brian. Seis meses entrenando y todavía no sabe cuál es su estrategia. ¿Cuál es el plan? ¡Responda rápido!",[
+   ["Ganar limpio. Que gane el mejor equipo.",{nikita_rel2:'calm','+t_all':1},'Nikita',"Sereno. Eso asusta más que un grito."],
+   ["Nuestro plan es ganar todas las pelotas.",{nikita_rel2:'bold'},'Nikita',"Valiente. Valiente y predecible."],
+   ["Eh… estamos viendo… cosas…",{'+t_all':-1},'Nikita',"Eso pensé."]],null,8,2],
+  ['Narrador',"A veces, el entrenador no decide a tiempo, y la decisión la toma el silencio.",null,'froze>=1']]),
+ DL('s2c3d3',[
+  [B,"Equipo, el plan para Estambul. Decido yo.",[
+   ["Atacar su cuadro uno desde el primer punto.",{plan3:'attack','+t_brayan':1}],
+   ["Defensa sólida: que se desesperen ellos.",{plan3:'defend','+t_corrales':1}],
+   ["Que decidan los datos de la libreta.",{plan3:'data','+t_sebastian':1}]]]]),
+ f=>{const pl=f.plan3||'data',intel=f.intel_estambul||0,rp=s2Repl(f);
+  return MT2('s2c3m',"Segunda ronda: Academia Estambul","Derrota a Nikita, Celeste y Priscila (usa las órdenes de banca)",'Nikita',0.94+(pl==='attack'?0.04:0),Math.max(0.72,0.98-intel*0.07-(pl==='data'?0.05:0)),0.7,1.08,3,2,false,6,
+   {rivals:['Celeste','Priscila'],allies:s2FinalAllies(f),allyLives:(rp==='papu'?1:2)+(pl==='defend'?1:0),theme:'atardecer',orders:{pausa:1,presion:1,muro:1}});},
+ f=>{const lost=f.lost_s2c3m||0,ord=f.ord_s2c3m||0;return DL('s2c3d4',[
+  ['Nikita',"Perdimos, y fue lindo perder. ¿Sabe por qué? Usted miró a su equipo, no al marcador.",null,'nikita_rel!=rival'],
+  ['Nikita',"Esta vez gana usted. La alfombra no olvida.",null,'nikita_rel=rival'],
+  ['Brayan',"Entrenador, hubo un momento en que usted apretó un botón y todo cambió. ¿Siempre sabe cuándo hacerlo?",null,ord>0?null:'nunca'],
+  ['Brayan',"No usó ni una orden. Ganamos igual, pero la banca está para algo, ¿no?",null,ord>0?'nunca':null],
+  ['Memo',"Perdimos gente en la cancha. La próxima vez, cuídelos antes de que caigan.",null,lost>0?null:'nunca'],
+  ['Narrador',"Al salir del patio, Brian vio una figura con gafas oscuras guardando una libreta ajena. Jax. Otra vez.",null],
+  [B,"Una cosa a la vez.",[["Mañana averiguo qué hace ese tipo.",{'+t_all':lost>0?0:1,jax_seen:1}]]]]);},
+ S2_CH_END(3,"Ganaste la segunda ronda.")
+]};
+
+// ---------- CAPÍTULO 4 ----------
+const S2_CH4={id:4,title:"Capítulo 4: La sombra en las gradas",subtitle:"Alguien juega sucio",estimatedMinutes:22,steps:[
+ CINE('s2c4a',[S([0,16,22],[0,8,14],[0,1,0],5,"Noche antes de la tercera ronda. El cuarto de materiales, con la puerta abierta."),
+  S([-3,2.4,6],[0,2.2,2],[0,1.4,-4],5,"Faltaban tres páginas de la libreta de Corrales. Y la cinta del entrenador estaba cortada."),
+  S([6,3,-2],[3,2.6,-4],[0,1.6,-6],5,"Alguien nos está mirando. Alguien nos está sabiendo.")],[[B,0,8],['Corrales',-5,0],['Sebastián',5,0]]),
+ f=>EXP2('s2c4x',"Investiga: habla con Corrales, Sebastián y Amanda. Reúne pistas.",[
+  ['Corrales',-10,-2,[
+   ['Corrales',"Faltan las páginas siete, ocho y nueve. Son las que explican nuestras jugadas.",null,'!met_c4a'],
+   ['Corrales',"Si me deja, reconstruyo qué página era la más valiosa. Eso nos dice qué buscaban.",[
+    ["Hazlo. Es nuestra pista.",{'+clues':1,'+t_corrales':1,met_c4a:1},'Corrales',"Buscaban nuestras señales de defensa. Alguien que sabe jugar."],
+    ["No pierdas tiempo; vamos a ganar igual.",{met_c4a:1},'Corrales',"Como diga. Aunque alguien las tiene."]],'!met_c4a'],
+   ['Corrales',"Las pistas apuntan a alguien que conoce el patio.",null,'met_c4a']]],
+  ['Sebastián',10,-2,[
+   ['Sebastián',"Mi cámara del estacionamiento grabó una sombra con gafas oscuras.",null,'!met_c4b'],
+   ['Sebastián',"No se le ve la cara, pero tiene un andar muy particular. ¿Lo revisamos cuadro por cuadro?",[
+    ["Vamos con calma, cuadro por cuadro.",{'+clues':1,'+t_sebastian':1,met_c4b:1},'Sebastián',"Mira ese andar: cadera suelta, hombros altos. Ya vi a alguien caminar así en las gradas."],
+    ["Después lo veo. Ahora, el equipo.",{met_c4b:1},'Sebastián',"Ok. El video no se va a ningún lado."]],'!met_c4b'],
+   ['Sebastián',"El video sigue ahí. Mi cámara no olvida.",null,'met_c4b']]],
+  ['Amanda',0,-11,[
+   ['Amanda',"Trueno encontró algo bajo la banca. Mire: una gorra negra con iniciales: «J. X.»",null,'!met_c4c'],
+   ['Amanda',"No sé si usted quiere meterse en esto. Pero Trueno ya decidió.",[
+    ["Dámela. Esto cierra el caso.",{'+clues':1,'+t_amanda':1,met_c4c:1},'Amanda',"Trueno aprueba. Y tira de la gorra como si fuera suya."],
+    ["Déjala donde está. No quiero acusar a nadie.",{met_c4c:1},'Amanda',"Como diga. Pero no es un buen secreto."]],'!met_c4c'],
+   ['Amanda',"Trueno sigue oliendo a «J. X.» en el viento.",null,'met_c4c']]],
+  (f.injured==='Brayan'?['Memo',-12,5,[
+   ['Memo',"Muchacho, en mis tiempos, cuando algo se perdía, siempre había alguien cerca que sonreía demasiado.",null,'!met_c4d'],
+   ['Memo',"Y no olvide: acusar sin pruebas es regalarle la cancha al acusado.",null,'met_c4d']],0]
+  :['Brayan',-12,5,[
+   ['Brayan',"Entrenador, yo vi a Jax rondando por el camerino hace dos noches. No dije nada porque no estaba seguro.",[
+    ["Gracias por decírmelo. Eso suma.",{'+clues':1,'+t_brayan':1,met_c4d:1},'Brayan',"Quería ser útil. Para algo soy capitán."],
+    ["Debiste avisarme antes.",{'+t_brayan':-1,met_c4d:1},'Brayan',"Tiene razón. Perdón."]],'!met_c4d'],
+   ['Brayan',"Capitán atento. Siempre.",null,'met_c4d']],0])
+ ]),
+ CINE('s2c4b',[S([8,3,12],[4,2.6,6],[0,1.5,-2],5,"En las gradas, alguien se quitó las gafas oscuras con un gesto de actor."),
+  S([-2,2.4,4],[0,2.2,0],[8,1.6,-6],5,"Era Jax. Y no parecía sorprendido de que Brian lo hubiera encontrado.")],[[B,0,6],['Jax',8,-6]]),
+ f=>{const cl=f.clues||0;return DL('s2c4d1',cl>=2?[
+  [B,"Jax. Sé que fuiste tú. La gorra, el video, las páginas."],
+  ['Jax',"Años en el patio y todavía me pillan con una gorra. Qué humillante."],
+  ['Jax',"Doctor Doom me paga por mirar. No por romper nada… hasta que pidió que rompiera."],
+  [B,"Dime una razón para no reportarte.",[
+   ["Te reporto con Pizarro. Estás fuera de la Copa.",{jax_fate:'expelled','+t_corrales':1,'+t_sebastian':1},'Jax',"Justo. Me lo merezco."],
+   ["Te perdono si nos ayudas contra Latveria.",{jax_fate:'forgiven','+t_all':1,'+intel_doom':2},'Jax',"…Nadie me había ofrecido eso. Cuenta conmigo."],
+   ["Sigue espiando. Pero para mí.",{jax_fate:'double','+intel_doom':1},'Jax',"Doble agente. Me gusta cómo suena. Y cómo pesa."]]],
+  ['Jax',"Tengo el cuaderno de jugadas de Latveria. Fotocopiado. ¿Lo quieres?",[
+   ["Quémalo. Ganaremos limpios.",{honest:1,'+t_all':1},'Jax',"Ya veo por qué te siguen."],
+   ["Dámelo. Todo vale.",{stolen:1,'+intel_doom':2,'+t_all':-1},'Jax',"Es tuyo. Que no te alcance la conciencia."]],'jax_fate=forgiven'],
+  ['Jax',"Tengo el cuaderno de jugadas de Latveria. Cuesta un favor. ¿Lo quieres?",[
+   ["No. Nada de trampas.",{honest:1},'Jax',"Como quieras. Pero me debes una."],
+   ["Dámelo.",{stolen:1,'+intel_doom':2,'+t_all':-1},'Jax',"Aquí tienes. Y cuidado: Doom lee a la gente."]],'jax_fate=double']
+ ]:[
+  [B,"¡Jax! ¡Fuiste tú quien robó las páginas!"],
+  ['Jax',"¿Yo? ¿Con qué pruebas, entrenador? Mire cuántas cosas dice sin mirar."],
+  ['Sebastián',"Entrenador… no tenemos nada concreto.",null,'clues<2'],
+  [B,"Me dejaste sin argumentos.",[
+   ["Lo dejo pasar. Cuidemos al equipo.",{jax_fate:'ignored'},'Jax',"Sabia decisión. Y qué lástima."],
+   ["Lo acuso frente a todos de todos modos.",{jax_fate:'ignored','+t_all':-1,'+t_sebastian':-1},'Jax',"Qué espectáculo. La próxima vez traiga pruebas."]]]]);},
+ DL('s2c4d2',[
+  ['Marco Daishi',"Entrenador Brian. Mi dojo practica el respeto antes de la pelota. ¿Acepta nuestro saludo?",[
+   ["Con gusto. Haz el saludo conmigo.",{dojo:'bow','+t_all':1},'Marco Daishi',"Entonces seremos dignos rivales."],
+   ["Preferiría saltarme el protocolo.",{dojo:'skip'},'Marco Daishi',"Su elección. La cancha dirá lo demás."],
+   ["…",{},'Marco Daishi',"El silencio también es respuesta."]],null,6,2]]),
+ f=>{const jf=f.jax_fate,intel=f.intel_doom||0;const hz=['blackout'];if(jf==='ignored')hz.push('trick');
+  return MT2('s2c4m',"Tercera ronda: Dojo de las Flores","Derrota a Marco Daishi, Toledo y Verónica (apagones"+(hz.length>1?" y pelota trucada":"")+")",'Marco Daishi',1.0,0.98,0.75,1.1,3,2,false,6,
+   {rivals:['Toledo','Verónica'],allies:s2FinalAllies(f),allyLives:2,theme:'noche',orders:{pausa:1,presion:2,muro:2},hazards:hz});},
+ f=>{const jf=f.jax_fate,lost=f.lost_s2c4m||0;return DL('s2c4d3',[
+  ['Marco Daishi',"El que cuida a su equipo en la oscuridad merece la luz. Gracias por el partido.",null,'dojo=bow'],
+  ['Marco Daishi',"Un buen partido, aunque sin protocolo. Algún día lo aprenderá.",null,'dojo!=bow'],
+  ['Jax',"Gané algo con esto: ya no me escondo. Gracias, entrenador.",null,'jax_fate=forgiven'],
+  ['Jax',"Desde hoy, Doom cree que sigo de su lado. Las cosas que escuche las sabrá usted primero.",null,'jax_fate=double'],
+  ['Narrador',"Jax fue expulsado de la Copa. Nunca volvió a pisar el patio.",null,'jax_fate=expelled'],
+  ['Narrador',"Jax se mezcló entre la multitud, con una sonrisa que no prometía nada bueno.",null,'jax_fate=ignored'],
+  ['Pizarro',"Semifinal pasado mañana. Y recuerden: las trampas de Latveria no empiezan en el patio.",null],
+  [B,"Entendido.",[["Vamos por la semifinal.",{'+t_all':lost>0?0:1}]]]]);},
+ S2_CH_END(4,"Ya estás en semifinales.")
+]};
+
+// ---------- CAPÍTULO 5 ----------
+const S2_CH5={id:5,title:"Capítulo 5: Semifinal en la nieve",subtitle:"La noche antes",estimatedMinutes:24,steps:[
+ CINE('s2c5a',[S([0,18,26],[0,9,16],[0,1,0],5,"Amanece blanco: una ola de frío cubrió el patio con una capa fina de escarcha."),
+  S([-6,2.8,8],[-3,2.4,4],[0,1.4,-2],5,"Pizarro anunció a los dos finalistas posibles: el Colegio Ártico… y el equipo de Brian."),
+  S([6,3,-2],[3,2.6,-4],[0,1.6,-6],5,"En el vestuario, algo se rompió con un portazo.")],[[B,0,8],['Pizarro',0,-8],['Angel',-8,-6]]),
+ f=>{const [a,b]=s2Pair(f);return DL('s2c5d1',[
+  ['Narrador',"Un portazo. "+a+" y "+b+" discuten a gritos delante de todo el equipo."],
+  [a,"¡Tú nunca pasas la bola!"],
+  [b,"¡Porque no la mereces!"],
+  [B,"Tengo que reaccionar ya.",[
+   ["¡Basta! Los dos callan y me escuchan.",{authority:1},a,"…Está bien, entrenador."],
+   ["Uno por uno. ¿Qué está pasando?",{['+t_'+S2K[a]]:1,['+t_'+S2K[b]]:1},b,"Gracias por escuchar."],
+   ["Arréglenlo ustedes. Yo no me meto.",{crack:1,'+t_all':-1},a,"Qué cómodo, entrenador."]],null,8,2],
+  ['Narrador',"El silencio del entrenador dejó una grieta que no se cierra sola.",null,'crack>=1']]);},
+ f=>{const [a,b]=s2Pair(f),inj=f.injured;
+  const KEY=S2K;
+  const npc=(n,x,z,lines,req)=>[n,x,z,lines,req];
+  const list=[];
+  list.push(['Sebastián',10,-2,[
+   ['Sebastián',"Entrenador, ¿puedo grabarle un mensaje para después? Si ganamos, o si no.",[
+    ["Dilo tú: «Aquí hay un equipo.»",{sebastian_doc:1,'+t_sebastian':2},'Sebastián',"Eso es oro puro. Gracias."],
+    ["Mejor no grabes nada hoy.",{'+t_sebastian':-1},'Sebastián',"Entendido. Guardo la cámara."]],'!met_c5s'],
+   ['Sebastián',"La cámara siempre listo.",null,'met_c5s']]]);
+  list.push(['Amanda',-12,5,[
+   ['Amanda',"Hoy llegó la carta de la beca. Si un visor ve que ganamos, la finca se salva.",[
+    ["Juega tranquila. El visor verá lo que ve el patio.",{amanda_farm:1,'+t_amanda':2,met_c5a:1},'Amanda',"Eso me ayuda más que mil consejos."],
+    ["Hoy necesito tu mejor versión. No pienses en la finca.",{'+t_amanda':-1,met_c5a:1},'Amanda',"…Lo intentaré."]],'!met_c5a'],
+   ['Amanda',"Trueno ya sabe que hoy es importante.",null,'met_c5a']]]);
+  list.push(['Corrales',-10,-2,[
+   ['Corrales',"¿Puedo leerle una página del cuaderno? La que nunca le enseño a nadie.",[
+    ["Léela en voz alta. Aquí todos escuchamos.",{corrales_open:1,'+t_corrales':2,met_c5c:1},'Corrales',"«Hoy no gané nada y gané todo.» …Qué raro suena en voz alta."],
+    ["Guárdala. Que sea un secreto tuyo.",{'+t_corrales':1,met_c5c:1},'Corrales',"Gracias por no obligarme."]],'!met_c5c'],
+   ['Corrales',"Ya la guardé. Pero la recuerdo.",null,'met_c5c']],0]);
+  if(!inj||inj!=='Brayan')list.push(['Brayan',-6,-8,[
+   ['Brayan',"Mi hermano me llamó. Dijo que me vio en la tele del pueblo. Lloró.",[
+    ["Escríbele tú: «Capitán, aquí estoy.»",{brayan_brother:1,'+t_brayan':2,met_c5b:1},'Brayan',"Lo hago ahora mismo."],
+    ["Eso es genial. Ahora, concéntrate.",{'+t_brayan':1,met_c5b:1},'Brayan',"Sí, entrenador."]],'!met_c5b'],
+   ['Brayan',"Capitán presente.",null,'met_c5b']]]);
+  if(inj!=='Sibaja')list.push(['Sibaja',6,-8,[
+   ['Sibaja',"Mi papá dice que hoy hay señal en la torre. Quiero ir a llamarlo antes del partido.",[
+    ["Te acompaño. Vamos juntos.",{stream_dad:1,'+t_sibaja':2,met_c5d:1},'Sibaja',"…Gracias. Nadie nunca me acompañó."],
+    ["Ve tú. Pero vuelve para el calentamiento.",{stream_dad:1,'+t_sibaja':1,met_c5d:1},'Sibaja',"Vuelvo. Lo juro."],
+    ["No hay tiempo. Concéntrate en jugar.",{'+t_sibaja':-2,met_c5d:1},'Sibaja',"Claro. Siempre es «no hay tiempo»."]],'!met_c5d'],
+   ['Sibaja',"Hoy voy a romper la red. Con permiso de mi papá.",null,'met_c5d']]]);
+  if(inj)list.push([inj,12,5,[
+   [inj,"Entrenador, quiero jugar. Aunque sea un rato.",[
+    ["No arriesgues. Te quiero entero.",{'+t_all':1,['+t_'+KEY[inj]]:2,met_c5e:1},inj,"Eso significa más que cualquier minuto en la cancha."],
+    ["Te necesito. Aguanta un rato.",{push_inj:1,['+t_'+KEY[inj]]:-2,'+t_all':-1,met_c5e:1},inj,"…Lo haré. Pero no me lo pida dos veces."]],'!met_c5e'],
+   [inj,"Aquí estaré, en la banca.",null,'met_c5e']]]);
+  if(f.crack&&!f.reconciled){const npc=list.find(n=>n[0]===a);if(npc)npc[3].unshift([a,"No he podido hablar con "+b+". Esto me pesa.",[
+    ["Habla con él. Yo los junto.",{reconciled:1,'+t_all':1},a,"…Voy ahora."],
+    ["Es asunto de ustedes.",{},a,"Entiendo."]],'crack>=1&!reconciled&!met_rec']);}
+  return EXP2('s2c5x',"La noche antes de la semifinal: habla con todo el equipo. Cada charla cambia el final.",list);},
+ f=>{const rp=s2Repl(f);return Object.assign(MT2('s2c5m',"Semifinal: Colegio Ártico","Derrota a Angel, Ernesto y Verónica (moral y órdenes). Si pierdes, aún hay repechaje",'Angel',1.02,1.0,0.76,1.12,3,3,false,6,
+   {rivals:['Ernesto','Verónica'],allies:s2FinalAllies(f),allyLives:rp==='papu'?1:2,theme:'nieve',orders:{pausa:2,presion:2,muro:2},morale:true}),{lossOk:true});},
+ f=>f.lost_match_s2c5m?DL('s2c5r0',[
+  ['Pizarro',"Perdieron. Pero el reglamento tiene un repechaje: un partido contra el equipo que eliminaron en la primera ronda."],
+  ['Feith',"Hola, entrenador. Paz y amor… y mucho cansancio. Vamos a jugar con el alma."],
+  [B,"Equipo: no hay segunda vez. Todo en esta.",[["¡Todo en esta!",{repechaje:1}]]]]):{type:'skip'},
+ f=>f.lost_match_s2c5m?MT2('s2c5r',"Repechaje: Bosque Verde","Gana el repechaje: Feith, Brianna y Catalina",'Feith',1.0,0.98,0.72,1.1,3,2,false,6,
+   {rivals:['Brianna','Catalina'],allies:s2FinalAllies(f),allyLives:1,theme:'bosque',orders:{pausa:2,presion:2,muro:2},morale:true}):{type:'skip'},
+ f=>DL('s2c5d2',[
+  ['Angel',"Ganó el mejor equipo. O el más terco. Todavía no decido.",null,f.lost_match_s2c5m?'nunca':null],
+  ['Pizarro',"Pasaron por un pelo. Esa fue una semifinal de las que se cuentan.",null,f.lost_match_s2c5m?null:'nunca'],
+  ['Pizarro',"La final es contra la Academia Latveria. Su capitán, Doctor Doom, no ha perdido en cuatro años.",null],
+  ['Memo',"Lo que va a pasar mañana no se entrena: se vive. Y usted ya lo está viviendo, muchacho.",null,'injured!=Memo'],
+  ['Memo',"Estaré en la banca. Hoy el que sostiene el silbato soy yo, pero solo con la mirada.",null,'injured=Memo'],
+  [B,"Entonces mañana.",[["Mañana, equipo.",{'+t_all':f.crack&&!f.reconciled?-1:1}]]]]),
+ S2_CH_END(5,"Estás en la gran final.")
+]};
+
+STORY_CHAPTERS_S2.splice(2,0,S2_CH3,S2_CH4,S2_CH5);
 
 const SAVE_KEY_PREFIX = 'cuadros3d_story_slot_';
 
@@ -8682,6 +9251,7 @@ class StoryUI {
         border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 10px;
         padding: 11px 14px; font-size: 15px; cursor: pointer; transition: transform 0.1s, background 0.15s;
       }
+      .dlg-timer{height:6px;background:#334155;border-radius:3px;overflow:hidden;margin-top:4px}.dlg-timer i{display:block;height:100%;width:100%;background:#fbbf24;animation-name:dlgT;animation-timing-function:linear;animation-fill-mode:forwards}@keyframes dlgT{to{width:0}}
       .dlg-choice-btn:hover { background: rgba(51, 65, 85, 0.98); border-color: #fbbf24; transform: translateX(3px); }
 
       /* Modal Pausa / Guardar / Cargar */
@@ -8942,7 +9512,7 @@ class StoryUI {
     const renderHist = () => {
       histEl.innerHTML = histLog.slice(-2).map(h => '<div class="dlg-h' + (h.me ? ' me' : '') + '"><b>' + esc(h.s) + ':</b> ' + esc(h.t) + '</div>').join('');
     };
-    let typingTimer = null, skipTyping = null, advance = null;
+    let typingTimer = null, skipTyping = null, advance = null, choiceTmo = null;
     const onKey = (e) => {
       if (box.classList.contains('story-hidden')) return;
       if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); box.click(); }
@@ -8957,7 +9527,7 @@ class StoryUI {
       if (advance) { const a = advance; advance = null; a(); }
     };
     const finish = () => {
-      clearInterval(typingTimer); typingTimer = null; skipTyping = null; advance = null;
+      clearInterval(typingTimer); typingTimer = null; skipTyping = null; advance = null; if (choiceTmo) { clearTimeout(choiceTmo); choiceTmo = null; }
       document.removeEventListener('keydown', onKey); this._dlgKey = null; this._dlgTimer = null; box.onclick = null;
       box.classList.add('story-hidden');
       onDone(collectedFlags);
@@ -8968,6 +9538,7 @@ class StoryUI {
       while (node && node.cond && !evalCond(node.cond)) { nodeId = node.skip || 'end'; node = step.nodes[nodeId]; }
       if (nodeId === 'end' || !node) { finish(); return; }
       renderHist();
+      if (choiceTmo) { clearTimeout(choiceTmo); choiceTmo = null; }
       speakerEl.textContent = node.speaker;
       textEl.textContent = '';
       choicesEl.innerHTML = '';
@@ -8981,6 +9552,7 @@ class StoryUI {
             btn.className = 'dlg-choice-btn';
             btn.textContent = `${idx + 1}. ${choice.label}`;
             btn.onclick = () => {
+              if (choiceTmo) { clearTimeout(choiceTmo); choiceTmo = null; }
               histLog.push({ s: node.speaker, t: node.text });
               histLog.push({ s: 'Tú', t: choice.label.replace(/[«»]/g, ''), me: true });
               if (choice.flag) collectedFlags[choice.flag.key] = choice.flag.value;
@@ -8989,6 +9561,18 @@ class StoryUI {
             };
             choicesEl.appendChild(btn);
           });
+          if (node.timer) {
+            const bar = document.createElement('div'); bar.className = 'dlg-timer';
+            bar.innerHTML = '<i style="animation-duration:' + node.timer + 's"></i>';
+            choicesEl.appendChild(bar);
+            choiceTmo = setTimeout(() => {
+              choiceTmo = null;
+              const cur = (collectedFlags.froze !== undefined ? collectedFlags.froze : (base.froze || 0));
+              collectedFlags.froze = Number(cur) + 1;
+              const bs = choicesEl.querySelectorAll('.dlg-choice-btn'), d = bs[Math.min(bs.length - 1, node.def || 0)];
+              if (d) d.click();
+            }, node.timer * 1000);
+          }
         } else {
           choicesEl.innerHTML = '<div class="dlg-next">Toca para continuar ▸</div>';
           advance = () => { histLog.push({ s: node.speaker, t: node.text }); renderNode(node.next || 'end'); };
@@ -9027,6 +9611,134 @@ class StoryUI {
         return null;
       }
 
+      // ======================================================================
+      // MECÁNICAS DE LA TEMPORADA 2: órdenes de banca, moral del equipo y riesgos de cancha
+      // ======================================================================
+      const SM = { on: false };
+      (function () { const st = document.createElement('style'); st.textContent = `
+        #story-tactics{position:fixed;top:calc(50px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:905;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;font-family:system-ui,sans-serif;max-width:96vw}
+        #story-tactics .st-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+        #story-tactics button{pointer-events:auto;cursor:pointer;background:rgba(15,23,42,.92);color:#f8fafc;border:2px solid #fbbf24;border-radius:10px;padding:5px 10px;font:700 12px system-ui;display:flex;gap:6px;align-items:center;min-height:34px}
+        #story-tactics button b{background:#fbbf24;color:#111;border-radius:4px;padding:0 5px;font-size:11px}
+        #story-tactics button small{font-weight:600;opacity:.85}
+        #story-tactics button.off{opacity:.45;border-color:#64748b;filter:grayscale(.6)}
+        #story-tactics .st-mor{display:flex;gap:8px;align-items:center;background:rgba(15,23,42,.85);border:2px solid #475569;border-radius:10px;padding:4px 8px;color:#fde68a;font:800 11px system-ui}
+        #story-tactics .st-bar{width:150px;height:9px;background:#334155;border-radius:5px;overflow:hidden}
+        #story-tactics .st-bar u{display:block;height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#ef4444);transition:width .2s}
+        #story-tactics .st-mor button.rdy{background:#dc2626;border-color:#fde047;animation:stPulse .7s infinite alternate}
+        @keyframes stPulse{to{transform:scale(1.07)}}
+        @media (max-width:640px){#story-tactics button{padding:4px 7px;font-size:11px;min-height:30px}#story-tactics .st-bar{width:100px}}`;
+        document.head.appendChild(st); })();
+
+      function smPill(t) { try { progPill(t); } catch (e) {} }
+      function storyTacticsEnd() {
+        if (SM.on) {
+          try { scene.fog.density = THEME.fogD; } catch (e) {}
+          if (game.story) { game.story.opponentSpeedMult = SM.baseSpd; game.story.opponentReactionMult = SM.baseRea; game.story.ballSpeedMultiplier = SM.baseBall; }
+        }
+        SM.on = false;
+        const el = document.getElementById('story-tactics'); if (el) el.remove();
+      }
+      function storyTacticsBegin(rules, step) {
+        storyTacticsEnd();
+        const o = rules.orders || null, hz = rules.hazards || [], mo = !!rules.morale;
+        if (!o && !hz.length && !mo) return;
+        Object.assign(SM, {
+          on: true, rules, step, t: 0, hz,
+          baseBall: game.story.ballSpeedMultiplier, baseSpd: game.story.opponentSpeedMult, baseRea: game.story.opponentReactionMult,
+          left: { pausa: (o && o.pausa) || 0, presion: (o && o.presion) || 0, muro: (o && o.muro) || 0 },
+          cd: { pausa: 0, presion: 0, muro: 0 }, press: 0, wall: 0, pibes: 0, black: 0, trick: 0,
+          nextBlack: 13 + Math.random() * 4, nextTrick: 22 + Math.random() * 5,
+          used: 0, calls: 0, morale: 0, moraleOn: mo, ui: 0
+        });
+        const root = document.createElement('div'); root.id = 'story-tactics';
+        root.innerHTML = (o ? '<div class="st-row"><button data-o="pausa"><b>Z</b>🕒 Pausa <small></small></button><button data-o="presion"><b>X</b>⚡ Presión <small></small></button><button data-o="muro"><b>C</b>🛡 Muro <small></small></button></div>' : '')
+          + (mo ? '<div class="st-mor"><span>MORAL</span><div class="st-bar"><u></u></div><button data-o="pibes" class="off"><b>V</b>📣 ¡TO ME, MY PIBES!</button></div>' : '');
+        root.addEventListener('click', (e) => { const b = e.target.closest('[data-o]'); if (b) smOrder(b.dataset.o); });
+        document.body.appendChild(root);
+        if (!SM.hintShown && (o || mo)) { SM.hintShown = true; }
+        smRefresh();
+      }
+      function smAllies() { return players.filter(p => p.isStoryAlly && !p.outOfMatch); }
+      function smOrder(k) {
+        if (!SM.on || !game.story.active || game.screenState !== 'PLAYING' || (typeof storyEngine !== 'undefined' && storyEngine.state === 'PAUSED')) return;
+        if (k === 'pibes') {
+          if (SM.morale < 100) { smPill('📣 Moral al ' + Math.floor(SM.morale) + '%'); return; }
+          SM.morale = 0; SM.calls++; SM.pibes = 9;
+          const cap = (SM.rules.allyLives || 2) + 1;
+          smAllies().forEach(a => { if (a.lives < cap) { a.lives++; updatePlayerNameSprite(a); } });
+          const me = players[0]; if (!me.outOfMatch && me.lives < (SM.rules.playerLives || 3)) me.lives++;
+          updateHUD(); try { sfx.playSecretFanfare(); } catch (e) {}
+          showEventToast('¡TO ME, MY PIBES!', 'El equipo se enciende', '+1 vida y 9 s de ventaja', '#b91c1c', '#fde047');
+          smRefresh(); return;
+        }
+        if (SM.left[k] <= 0) { smPill('Sin cargas de esa orden'); return; }
+        if (SM.cd[k] > 0) { smPill('Espera ' + Math.ceil(SM.cd[k]) + ' s'); return; }
+        if (k === 'pausa') {
+          const cap = (SM.rules.allyLives || 2) + 1, al = smAllies().filter(a => a.lives < cap).sort((a, b) => a.lives - b.lives);
+          const me = players[0];
+          let tg = al[0];
+          if (!tg && !me.outOfMatch && me.lives < (SM.rules.playerLives || 3)) tg = me;
+          if (!tg) { smPill('🕒 Nadie necesita pausa ahora'); return; }
+          tg.lives++; updatePlayerNameSprite(tg); updateHUD();
+          showEventToast('🕒 PAUSA ESTRATÉGICA', '+1 vida para ' + tg.name, 'El entrenador reorganiza al equipo', '#0f766e', '#99f6e4');
+          SM.cd.pausa = 10;
+        } else if (k === 'presion') { SM.press = 9; SM.cd.presion = 22; smPill('⚡ ¡Presión! Tus compañeros aprietan y los rivales dudan'); }
+        else if (k === 'muro') { SM.wall = 8; SM.cd.muro = 24; smPill('🛡 ¡Muro! La pelota viaja más lenta'); }
+        SM.left[k]--; SM.used++;
+        smRefresh();
+      }
+      function smRefresh() {
+        const el = document.getElementById('story-tactics'); if (!el || !SM.on) return;
+        el.querySelectorAll('[data-o]').forEach(b => {
+          const k = b.dataset.o;
+          if (k === 'pibes') { const r = SM.morale >= 100; b.classList.toggle('off', !r); b.classList.toggle('rdy', r); return; }
+          const sm = b.querySelector('small'), n = SM.left[k], c = SM.cd[k];
+          sm.textContent = n <= 0 ? '—' : (c > 0 ? Math.ceil(c) + 's' : '×' + n);
+          b.classList.toggle('off', n <= 0 || c > 0);
+        });
+        const u = el.querySelector('.st-bar u'); if (u) u.style.width = Math.min(100, SM.morale) + '%';
+      }
+      window.storyBotFactor = (bot) => {
+        if (!SM.on) return 1;
+        return bot.isStoryAlly ? (SM.press > 0 ? 1.12 : 1) * (SM.pibes > 0 ? 1.18 : 1) : (SM.press > 0 ? 0.74 : 1) * (SM.pibes > 0 ? 0.8 : 1);
+      };
+      window.storyMoraleOnElim = (loser) => {
+        if (!SM.on || !SM.moraleOn || !game.story.active) return;
+        if (loser.isHuman) SM.morale = Math.max(0, SM.morale - 12);
+        else if (loser.isStoryAlly) { if (loser.lives <= 1) SM.morale = Math.max(0, SM.morale - 25); else SM.morale = Math.max(0, SM.morale - 8); }
+        else SM.morale = Math.min(100, SM.morale + 17);
+      };
+      window.storyTick = (dt) => {
+        if (!SM.on || dt <= 0 || !game.story.active || game.screenState !== 'PLAYING') return;
+        SM.t += dt;
+        ['pausa', 'presion', 'muro'].forEach(k => { if (SM.cd[k] > 0) SM.cd[k] = Math.max(0, SM.cd[k] - dt); });
+        if (SM.press > 0) SM.press -= dt; if (SM.wall > 0) SM.wall -= dt; if (SM.pibes > 0) SM.pibes -= dt;
+        if (SM.moraleOn) { let tr = 0; try { tr = s2Trust(storyEngine.flags); } catch (e) {} SM.morale = Math.min(100, SM.morale + dt * (0.7 + Math.max(0, tr) / 40)); }
+        if (SM.hz.includes('blackout')) {
+          if (SM.black > 0) { SM.black -= dt; scene.fog.density = THEME.fogD + (SM.black > 0 ? 0.05 : 0); if (SM.black <= 0) scene.fog.density = THEME.fogD; }
+          else if (SM.t >= SM.nextBlack) { SM.black = 5; SM.nextBlack = SM.t + 24 + Math.random() * 8; showEventToast('⚡ APAGÓN', 'Se fue la luz del patio', 'Sigue la sombra de la pelota', '#111827', '#fde047'); }
+        }
+        if (SM.hz.includes('trick')) {
+          if (SM.trick > 0) SM.trick -= dt;
+          else if (SM.t >= SM.nextTrick) { SM.trick = 5; SM.nextTrick = SM.t + 26 + Math.random() * 8; showEventToast('🎭 PELOTA TRUCADA', 'Alguien manipuló la pelota', 'Usa el Muro (C) para frenarla', '#7f1d1d', '#fecaca'); }
+        }
+        game.story.ballSpeedMultiplier = SM.baseBall * (SM.wall > 0 ? 0.78 : 1) * (SM.trick > 0 ? 1.3 : 1) * (SM.pibes > 0 ? 0.92 : 1);
+        SM.ui += dt; if (SM.ui > 0.12) { SM.ui = 0; smRefresh(); }
+      };
+      window.storyMatchEnd = (step) => {
+        try {
+          const f = storyEngine.flags; f['elims_' + step.id] = players[0].eliminations || 0;
+          if (SM.on) { f['ord_' + step.id] = SM.used; f.orders_total = (f.orders_total || 0) + SM.used; f.morale_calls = (f.morale_calls || 0) + SM.calls; }
+        } catch (e) {}
+        storyTacticsEnd();
+      };
+      window.addEventListener('keydown', (e) => {
+        if (!SM.on || e.repeat) return;
+        const m = { KeyZ: 'pausa', KeyX: 'presion', KeyC: 'muro', KeyV: 'pibes' }[e.code];
+        if (m) smOrder(m);
+      });
+
       function setupStoryMatchInGame(step, chapter, onMatchResult) {
         sfx.init(); setBrianSkin();
         cleanupMultiplayer();
@@ -9053,6 +9765,7 @@ class StoryUI {
         players.forEach(p => { p.isStoryAlly = false; });
         game.story.allyMode = (rules.allies || []).length > 0;
         game.story.alliesLost = [];
+        storyTacticsBegin(rules, step);
 
         game.gameMode = (rules.superpowers || rules.mode === 'superpowers') ? 'superpowers' : 'classic';
         game.maxLives = Math.max(1, rules.playerLives || 3);
@@ -9136,6 +9849,7 @@ class StoryUI {
       function exitStoryModeToMainMenu() {
         endExplore(); clearCast(); syncAvatarAppearance(); updatePlayerNameSprite(players[0]);
         game.story.active = false;
+        storyTacticsEnd();
         epicStop(true);
         applyTheme(userTheme());
         game.story.allyMode = false;
@@ -9314,6 +10028,7 @@ class StoryUI {
           }, 1300);
         },
         onCreditsStep: (step, chapter, flags, finish) => {
+          if (step.chapterEnd) { storyUI.hideAllOverlays(); const hb = document.getElementById('story-hud-bar'); if (hb) hb.classList.add('story-hidden'); endExplore(); clearCast(); showChapterEnd(step, chapter, flags, finish); return; }
           storyUI.hideAllOverlays();
           const hudBar = document.getElementById('story-hud-bar');
           if (hudBar) hudBar.classList.add('story-hidden');
@@ -9365,7 +10080,7 @@ class StoryUI {
         let confirmNew = false, view = 'main', season = 1;
         const mins = d => Math.max(1, Math.round((d.playTimeSeconds || 0) / 60));
         const B = (act, label, sub, cls, dis) => `<button data-act="${act}" ${dis ? 'disabled' : ''} class="arcade-btn ${cls} w-full text-left px-4 py-3 mb-3 cursor-pointer"><div class="font-display text-2xl leading-none">${label}</div><div class="font-mono-tech text-[10px] mt-1 opacity-80">${sub}</div></button>`;
-        const seasonPicker = () => '<div class="grid grid-cols-2 gap-2 mb-3">' + [[1, 'TEMPORADA 1', 'El Retador'], [2, 'TEMPORADA 2', 'El Equipo']].map(t => `<button data-act="season${t[0]}" class="arcade-btn ${season === t[0] ? 'bg-[#eab308]' : 'bg-white'} text-[#18181b] px-3 py-2 text-left cursor-pointer"><div class="font-display text-lg leading-none">${t[1]}</div><div class="font-mono-tech text-[10px] mt-0.5">${t[2]}</div></button>`).join('') + '</div>' + (season === 2 ? '<div class="mb-3 chalk-card-sm p-2"><div class="font-mono-tech text-[10px] font-bold text-zinc-600 mb-1">🎬 PROBAR EL FINAL (PRUEBA)</div><div class="flex gap-1.5"><button data-act="fin_unido" class="flex-1 border-2 border-[#18181b] bg-white px-2 py-1 font-sport font-extrabold text-xs cursor-pointer">EQUIPO UNIDO</button><button data-act="fin_distante" class="flex-1 border-2 border-[#18181b] bg-white px-2 py-1 font-sport font-extrabold text-xs cursor-pointer">DISTANTE</button><button data-act="fin_roto" class="flex-1 border-2 border-[#18181b] bg-white px-2 py-1 font-sport font-extrabold text-xs cursor-pointer">ROTO</button></div></div>' : '');
+        const seasonPicker = () => '<div class="grid grid-cols-2 gap-2 mb-3">' + [[1, 'TEMPORADA 1', 'El Retador'], [2, 'TEMPORADA 2', 'El Equipo']].map(t => `<button data-act="season${t[0]}" class="arcade-btn ${season === t[0] ? 'bg-[#eab308]' : 'bg-white'} text-[#18181b] px-3 py-2 text-left cursor-pointer"><div class="font-display text-lg leading-none">${t[1]}</div><div class="font-mono-tech text-[10px] mt-0.5">${t[2]}</div></button>`).join('') + '</div>';
         const render = () => {
           let body;
           if (view === 'slots') {
@@ -9387,7 +10102,6 @@ class StoryUI {
           else if (a === 'slots') { view = 'slots'; render(); }
           else if (a === 'continue') { o.remove(); if (!storyEngine.loadSlot(0)) storyEngine.startNewCampaign(); }
           else if (a === 'season1' || a === 'season2') { season = a === 'season2' ? 2 : 1; confirmNew = false; render(); }
-          else if (a.startsWith('fin_')) { o.remove(); storyEngine.startAt(2, S2_FINAL_INDEX(), S2_PRESETS[a.slice(4)]); }
           else if (a === 'new') { if (auto && !confirmNew) { confirmNew = true; render(); } else { o.remove(); storyEngine.startNewCampaign(season); } }
           else if (a.startsWith('slot')) { o.remove(); storyEngine.loadSlot(parseInt(a.slice(4), 10)); }
         });
@@ -9405,6 +10119,32 @@ class StoryUI {
         const root = g('story-mode-root'); if (root) root.style.zoom = '';
       }
       window.addEventListener('resize', applyUiScale); window.addEventListener('orientationchange', () => setTimeout(applyUiScale, 250)); applyUiScale();
+
+      function showChapterEnd(step, chapter, flags, finish) {
+        try { sfx.playSecretFanfare(); } catch (e) {}
+        const next = storyEngine.getChapters()[storyEngine.chapterIndex + 1];
+        const f = flags || {}, el = document.createElement('div');
+        el.id = 'chapter-end'; el.className = 'fixed inset-0 z-[80] bg-zinc-950/85 backdrop-blur-sm flex items-center justify-center p-4';
+        const trust = s2Trust(f), perf = s2Perf(f), ord = f.orders_total || 0, lost = s2LostAll(f);
+        const stars = perf >= 9 ? '★★★' : (perf >= 6 ? '★★☆' : '★☆☆');
+        el.innerHTML = `<div class="chalk-card w-full max-w-md p-5 text-center"><div class="font-mono-tech text-[10px] font-bold uppercase tracking-widest text-[#ea580c]">CAPÍTULO COMPLETADO</div>
+          <h2 class="font-display text-4xl leading-none text-[#18181b] mt-1">${chapter.title.replace(/^Capítulo \d+:\s*/, '')}</h2>
+          <div class="font-display text-3xl text-[#eab308] mt-1">${stars}</div>
+          <div class="grid grid-cols-2 gap-2 mt-3 text-left font-mono-tech text-xs">
+            <div class="chalk-card-sm p-2">Confianza del equipo<div class="font-sport font-extrabold text-xl">${trust}</div></div>
+            <div class="chalk-card-sm p-2">Rendimiento<div class="font-sport font-extrabold text-xl">${perf}/10</div></div>
+            <div class="chalk-card-sm p-2">Órdenes usadas<div class="font-sport font-extrabold text-xl">${ord}</div></div>
+            <div class="chalk-card-sm p-2">Compañeros caídos<div class="font-sport font-extrabold text-xl">${lost}</div></div></div>
+          <div class="font-mono-tech text-[11px] text-zinc-600 mt-3">Tus decisiones y tu desempeño cambian el final de la temporada.</div>
+          ${next ? `<button data-a="next" class="arcade-btn bg-[#eab308] hover:bg-yellow-400 text-[#18181b] w-full px-4 py-3 mt-3 cursor-pointer"><div class="font-display text-2xl leading-none">▶ SIGUIENTE</div><div class="font-mono-tech text-[10px] mt-1">${next.title}</div></button>` : ''}
+          <button data-a="menu" class="arcade-btn bg-[#18181b] text-[#f5f2eb] w-full px-4 py-2 mt-2 cursor-pointer"><div class="font-display text-xl leading-none">← MENÚ PRINCIPAL</div><div class="font-mono-tech text-[10px] mt-1">Tu progreso queda guardado</div></button></div>`;
+        document.body.appendChild(el);
+        el.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-a]'); if (!b) return;
+          el.remove(); finish();
+          if (b.dataset.a === 'next') storyEngine.executeStep(); else exitStoryModeToMainMenu();
+        });
+      }
 
       function showCredits(minsPlayed, onDone, opts) {
         const el = document.createElement('div'); el.id = 'credits-screen';
@@ -9931,7 +10671,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb4';
+      const APP_VER = 's2-fb6';
       const FB = { ready: false, user: null, db: null, auth: null, err: '', syncing: false, lastSync: 0 };
       const fbConfigured = () => !!(FBCFG && FBCFG.apiKey && FBCFG.authDomain && FBCFG.databaseURL && FBCFG.appId);
       const fbLoadScript = (src) => new Promise((res, rej) => {
@@ -11094,6 +11834,7 @@ class StoryUI {
           }
 
           if (!mp.active || mp.isHost) {
+            if (window.storyTick) window.storyTick(dt);
             if (window.variantTick) window.variantTick(dt);
             updateSuperpowerRandomEvents(dt, timeSec);
             updateCharacterSecretAbilities(dt, timeSec);
@@ -11549,6 +12290,7 @@ class StoryUI {
         return { old, isNew };
       }
       window.variantOnElim = (loser, killerId) => {
+        if (window.storyMoraleOnElim) window.storyMoraleOnElim(loser);
         if (!vOn() || game.vr.over) return;
         if (game.vr.v === 'surv' && loser.isHuman) {
           game.vr.hearts -= 1;
