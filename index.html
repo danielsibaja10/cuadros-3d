@@ -867,12 +867,19 @@
           </div>
         </div>
 
+        <div class="mb-3 bg-[#f5f2eb] border-2 border-[#18181b] p-2.5">
+          <div class="flex items-center justify-between mb-1.5"><div class="font-display text-xl text-[#18181b]">SALAS ABIERTAS</div>
+            <button id="mp-rooms-refresh" type="button" class="border-2 border-[#18181b] bg-white px-2 py-0.5 font-sport font-extrabold text-xs cursor-pointer">↻ Actualizar</button></div>
+          <div id="mp-rooms-list" class="max-h-40 overflow-y-auto"><div class="font-mono-tech text-[11px] text-zinc-600 p-2">…</div></div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="bg-white border-2 border-[#18181b] p-4 flex flex-col justify-between">
             <div>
               <div class="font-display text-2xl text-[#18181b]">CREAR SALA</div>
               <p class="text-xs text-zinc-600 mt-1">Genera un código de 4 letras y completa puestos vacíos con bots.</p>
             </div>
+            <label class="mt-3 flex items-center gap-2 cursor-pointer font-mono-tech text-[11px] font-bold text-zinc-700"><input id="mp-public-chk" type="checkbox" class="w-4 h-4"> Mostrar en la lista de salas abiertas</label>
             <button id="btn-mp-create" type="button" class="mt-4 w-full arcade-btn bg-[#eab308] hover:bg-yellow-400 text-[#18181b] font-sport uppercase font-extrabold text-base py-2 cursor-pointer">
               Crear Sala →
             </button>
@@ -7050,6 +7057,7 @@
       }
 
       function syncMpModeAndLivesButtonsUI() {
+        if (window.roomOnLobbyChange) window.roomOnLobbyChange();
         const cBtn = document.getElementById('mp-mode-classic-btn');
         const pBtn = document.getElementById('mp-mode-powers-btn');
         if (mp.selectedMode === 'superpowers') {
@@ -7116,6 +7124,7 @@
       }
 
       function renderMpLobbyList() {
+        if (window.roomOnLobbyChange) window.roomOnLobbyChange();
         const roster = mp.isHost ? getCurrentLobbyRoster() : (mp.remoteLobbyRoster || []);
         const listEl = document.getElementById('mp-player-list');
         const rows = roster.map(r => `
@@ -7162,6 +7171,7 @@
       }
 
       function cleanupMultiplayer() {
+        if (window.roomClose) window.roomClose();
         const nb = document.getElementById('net-badge'); if (nb) nb.remove();
         mp.ballBuf = []; mp.lastSnapSeq = 0; mp.rtt = 0;
         mp.active = false;
@@ -7276,6 +7286,7 @@
         document.getElementById('mp-room-code-display').textContent = code;
         syncMpModeAndLivesButtonsUI();
         renderMpLobbyList();
+        if (window.roomAfterCreate) window.roomAfterCreate();
 
         try {
           mp.bc = new BroadcastChannel(MP_PREFIX + code);
@@ -7828,6 +7839,7 @@
         });
         document.getElementById('mp-modal').classList.add('hidden');
         document.getElementById('options-modal').classList.add('hidden');
+        if (window.roomClose) window.roomClose();
         applyOnlineRosterToScene(slots, mp.selectedMode, mp.selectedLives);
         setScreenState('PLAYING');
         orientCameraToCenter();
@@ -10123,7 +10135,82 @@ class StoryUI {
         if (fbConfigured() && !FB.ready) fbInit().then(draw).catch(() => draw());
       }
 
-            document.getElementById('opt-account-btn').addEventListener('click', openAccount);
+            // ======================================================================
+      // SALAS ABIERTAS (lista pública de partidas online)
+      // ======================================================================
+      let roomRef = null, roomBeat = null, roomLast = 0, roomTrail = null, roomOffset = 0;
+      const roomWanted = () => { const c = document.getElementById('mp-public-chk'); return !!(c && c.checked); };
+      function roomData() {
+        return { uid: FB.user.uid, host: String(progRecord().name).slice(0, 16), mode: mp.selectedMode === 'superpowers' ? 'superpowers' : 'classic',
+          lives: Number(mp.selectedLives) || 0, n: Math.max(1, getCurrentLobbyRoster().length), ts: firebase.database.ServerValue.TIMESTAMP, ver: APP_VER };
+      }
+      function roomPublish(force) {
+        if (!mp.isHost || !mp.active || !mp.roomCode || !roomWanted() || !FB.ready || !FB.user) return;
+        const wait = 1500 - (Date.now() - roomLast);
+        if (!force && wait > 0) { if (!roomTrail) roomTrail = setTimeout(() => { roomTrail = null; roomPublish(true); }, wait); return; }
+        roomLast = Date.now();
+        const ref = FB.db.ref('rooms/' + mp.roomCode);
+        if (!roomRef) { roomRef = ref; ref.onDisconnect().remove(); }
+        ref.set(roomData()).catch(e => { FB.err = fbErrText(e); setMpStatus('📣 ' + FB.err); roomUnpublish(); });
+        if (!roomBeat) roomBeat = setInterval(() => { if (!mp.isHost || !mp.active) roomUnpublish(); else roomPublish(true); }, 20000);
+      }
+      function roomUnpublish() {
+        clearInterval(roomBeat); roomBeat = null; clearTimeout(roomTrail); roomTrail = null;
+        if (roomRef) { const r = roomRef; roomRef = null; try { r.onDisconnect().cancel(); } catch (e) {} r.remove().catch(() => {}); }
+      }
+      window.roomAfterCreate = function () {
+        if (!roomWanted()) return;
+        fbInit().then(() => { if (!FB.user) { setMpStatus('📣 ' + T('Inicia sesión (Opciones → Cuenta) para que tu sala aparezca en la lista.', 'Sign in (Options → Account) so your room shows in the list.')); return; } roomPublish(true); })
+          .catch(() => {});
+      };
+      window.roomOnLobbyChange = () => roomPublish(false);
+      window.roomClose = roomUnpublish;
+
+      let roomsBusy = false;
+      async function roomsRefresh() {
+        const box = document.getElementById('mp-rooms-list');
+        if (!box || roomsBusy) return;
+        const note = (html) => { box.innerHTML = '<div class="font-mono-tech text-[11px] text-zinc-600 p-2">' + html + '</div>'; };
+        if (!fbConfigured()) { note(T('Salas abiertas no disponibles (falta config.js).', 'Open rooms unavailable (missing config.js).')); return; }
+        roomsBusy = true;
+        try {
+          await fbInit();
+          if (!FB.user) { box.innerHTML = '<div class="p-2"><div class="font-mono-tech text-[11px] text-zinc-600 mb-1.5">' + T('Inicia sesión para ver y publicar salas abiertas.', 'Sign in to see and publish open rooms.') + '</div><button type="button" data-room-signin class="border-2 border-[#18181b] bg-white px-3 py-1 font-sport font-extrabold text-xs cursor-pointer">🔐 ' + T('Iniciar sesión', 'Sign in') + '</button></div>'; return; }
+          note(T('Buscando salas…', 'Looking for rooms…'));
+          const [snap, off] = await Promise.all([FB.db.ref('rooms').orderByChild('ts').limitToLast(30).once('value'), FB.db.ref('.info/serverTimeOffset').once('value')]);
+          roomOffset = off.val() || 0;
+          const now = Date.now() + roomOffset, o = snap.val() || {};
+          const list = Object.keys(o).map(k => ({ code: k, ...o[k] })).filter(r => now - (r.ts || 0) < 70000 && r.uid !== FB.user.uid && /^[A-Z0-9]{4}$/.test(r.code))
+            .sort((a, b) => (b.n || 0) - (a.n || 0) || b.ts - a.ts);
+          if (!list.length) { note(T('No hay salas abiertas ahora. ¡Crea una y deja marcada «Mostrar en la lista»!', 'No open rooms right now. Create one and keep “Show in list” checked!')); return; }
+          box.innerHTML = list.map(r => {
+            const ok = r.ver === APP_VER, full = (r.n || 1) >= 6;
+            return `<div class="flex items-center gap-2 border-2 border-[#18181b] bg-white px-2 py-1 mb-1">
+              <div class="flex-1 min-w-0"><div class="font-sport font-bold text-sm truncate">${esc(T('Sala de ', 'Room of ') + r.host)}</div>
+                <div class="font-mono-tech text-[10px] text-zinc-500">${r.mode === 'superpowers' ? T('SUPERPODERES', 'SUPERPOWERS') : T('CLÁSICO', 'CLASSIC')} · ${r.lives > 0 ? r.lives + ' ' + T('VIDAS', 'LIVES') : '∞'} · ${r.n || 1}/6</div></div>
+              ${ok && !full ? `<button type="button" data-room-join="${r.code}" class="border-2 border-[#18181b] bg-[#16a34a] text-white px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">${T('UNIRME', 'JOIN')}</button>`
+                : `<span class="font-mono-tech text-[10px] font-bold text-red-700">${full ? T('LLENA', 'FULL') : T('OTRA VERSIÓN', 'OTHER VERSION')}</span>`}</div>`;
+          }).join('');
+        } catch (e) { note(esc(fbErrText(e))); }
+        finally { roomsBusy = false; }
+      }
+      (function wireRooms() {
+        const modal = document.getElementById('mp-modal'), entry = document.getElementById('mp-entry-view'), chk = document.getElementById('mp-public-chk');
+        if (!modal || !entry) return;
+        if (chk) chk.checked = !!prog.share;
+        document.getElementById('mp-rooms-refresh').addEventListener('click', roomsRefresh);
+        document.getElementById('mp-rooms-list').addEventListener('click', e => {
+          const j = e.target.closest('[data-room-join]');
+          if (j) { joinOnlineRoom(j.dataset.roomJoin); return; }
+          if (e.target.closest('[data-room-signin]')) fbSignIn().then(roomsRefresh).catch(err => progPill('🔐 ' + fbErrText(err)));
+        });
+        const visible = () => !modal.classList.contains('hidden') && !entry.classList.contains('hidden');
+        new MutationObserver(() => { if (visible()) roomsRefresh(); }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+        new MutationObserver(() => { if (visible()) roomsRefresh(); }).observe(entry, { attributes: true, attributeFilter: ['class'] });
+        setInterval(() => { if (visible() && !document.hidden) roomsRefresh(); }, 10000);
+      })();
+
+      document.getElementById('opt-account-btn').addEventListener('click', openAccount);
       document.getElementById('opt-feedback-btn').addEventListener('click', openFeedback);
       try { if (localStorage.getItem('cuadros3d_fb_signed') === '1' && fbConfigured()) setTimeout(() => fbInit().catch(() => {}), 2500); } catch (e) {}
 
