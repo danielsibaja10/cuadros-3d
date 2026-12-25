@@ -1,6 +1,6 @@
 // Service worker de Cuadros 3D.
 // Sube el número de versión cuando quieras forzar que todos descarguen todo de nuevo.
-const CACHE = 'cuadros3d-v12';
+const CACHE = 'cuadros3d-v13';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

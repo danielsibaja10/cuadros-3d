@@ -515,48 +515,13 @@
             CUADROS
           </h1>
 
-          <!-- Selector de variante -->
-          <div class="mt-4 bg-white border-2 border-[#18181b] p-2.5">
-            <div class="flex items-center justify-between font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1.5">
-              <span id="menu-variant-title">VARIANTE</span>
-              <span id="menu-variant-desc" class="text-[#ea580c]">Reglas normales</span>
-            </div>
-            <div class="grid grid-cols-3 gap-1.5" id="menu-variant-selector">
-              <button type="button" data-variant="std" class="variant-opt-btn border-2 border-[#18181b] bg-[#eab308] text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">Normal</button>
-              <button type="button" data-variant="king" class="variant-opt-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">👑 Rey</button>
-              <button type="button" data-variant="surv" class="variant-opt-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">🛡 Superv.</button>
-            </div>
-          </div>
-
-          <!-- Selector rápido de Regla de Vidas -->
-          <div id="menu-lives-box" class="mt-2 bg-white border-2 border-[#18181b] p-2.5">
-            <div class="flex items-center justify-between font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1.5">
-              <span>SISTEMA DE PARTIDA</span>
-              <span id="menu-lives-desc" class="text-[#ea580c]">Rotación infinita</span>
-            </div>
-            <div class="grid grid-cols-4 gap-1.5" id="menu-lives-selector">
-              <button type="button" data-lives="0" class="lives-opt-btn border-2 border-[#18181b] bg-[#eab308] text-[#18181b] py-1 font-sport font-extrabold text-sm uppercase cursor-pointer">∞ Infinitas</button>
-              <button type="button" data-lives="1" class="lives-opt-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-sm uppercase cursor-pointer">1 Vida</button>
-              <button type="button" data-lives="3" class="lives-opt-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-sm uppercase cursor-pointer">3 Vidas</button>
-              <button type="button" data-lives="5" class="lives-opt-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-sm uppercase cursor-pointer">5 Vidas</button>
-            </div>
-          </div>
-
           <div class="mt-4 space-y-2.5">
-            <button id="menu-btn-classic" type="button" class="w-full arcade-btn bg-[#eab308] hover:bg-yellow-400 text-[#18181b] py-3 px-5 flex items-center justify-between cursor-pointer">
+            <button id="menu-btn-solo" type="button" class="w-full arcade-btn bg-[#eab308] hover:bg-yellow-400 text-[#18181b] py-4 px-5 flex items-center justify-between cursor-pointer">
               <div class="text-left">
-                <div class="font-display text-2xl sm:text-3xl leading-none">MODO CLÁSICO</div>
-                <div class="font-sport font-bold text-sm text-zinc-900 uppercase">Reglas tradicionales · Replay al caer el #1</div>
+                <div class="font-display text-3xl sm:text-4xl leading-none">UN JUGADOR</div>
+                <div class="font-sport font-bold text-sm text-zinc-900 uppercase">Clásico · Supervivencia · Rey</div>
               </div>
               <span class="font-display text-2xl">JUGAR →</span>
-            </button>
-
-            <button id="menu-btn-superpowers" type="button" class="w-full arcade-btn bg-[#ea580c] hover:bg-orange-500 text-white py-3 px-5 flex items-center justify-between cursor-pointer">
-              <div class="text-left">
-                <div class="font-display text-2xl sm:text-3xl leading-none">SUPERPODERES</div>
-                <div class="font-sport font-bold text-sm text-orange-100 uppercase">Racha 2 kills = Escudo inmortal + poderes</div>
-              </div>
-              <span class="font-display text-2xl">CAOS →</span>
             </button>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-0.5">
@@ -573,50 +538,38 @@
           </div>
         </div>
 
-        <div class="pt-4 mt-5 border-t-2 border-[#18181b] grid grid-cols-3 gap-2.5">
+        <div class="pt-4 mt-5 border-t-2 border-[#18181b] grid grid-cols-2 gap-2.5">
+          <button id="menu-btn-hub" type="button" class="arcade-btn bg-[#16a34a] hover:bg-green-500 text-white py-2.5 px-3 text-left cursor-pointer">
+            <div class="font-display text-lg sm:text-xl leading-none">🏆 LOGROS Y DESAFÍOS</div>
+            <div id="menu-hub-sub" class="font-mono-tech text-[9px] text-green-100 mt-0.5">Logros · misiones · racha</div>
+          </button>
+          <button id="menu-btn-social" type="button" class="arcade-btn bg-[#1d4ed8] hover:bg-blue-600 text-white py-2.5 px-3 text-left cursor-pointer relative">
+            <div class="font-display text-lg sm:text-xl leading-none">👥 AMIGOS Y CLANES</div>
+            <div id="menu-social-sub" class="font-mono-tech text-[9px] text-blue-100 mt-0.5">Chat · estado en línea</div>
+            <span id="menu-social-badge" class="hidden absolute -top-2 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#dc2626] text-white border-2 border-[#18181b] font-mono-tech text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+        </div>
+        <div class="mt-2.5 grid grid-cols-3 gap-2.5">
           <button id="menu-btn-characters" type="button" class="arcade-btn bg-[#7c3aed] hover:bg-violet-500 text-white py-2 px-2 text-left cursor-pointer">
             <div class="font-display text-base sm:text-lg leading-none">PERSONAJES</div>
             <div class="font-mono-tech text-[9px] text-violet-100 mt-0.5">Poderes y lore</div>
-          </button>
-          <button id="menu-btn-achievements" type="button" class="arcade-btn bg-[#f5f2eb] hover:bg-white text-[#18181b] py-2 px-2 text-left cursor-pointer">
-            <div class="font-display text-base sm:text-lg leading-none">LOGROS</div>
-            <div class="font-mono-tech text-[9px] text-zinc-600 mt-0.5"><strong id="menu-ach-count">0/0</strong> hechos</div>
           </button>
           <button id="menu-btn-stats" type="button" class="arcade-btn bg-[#0ea5e9] hover:bg-sky-400 text-white py-2 px-2 text-left cursor-pointer">
             <div class="font-display text-base sm:text-lg leading-none">STATS</div>
             <div class="font-mono-tech text-[9px] text-sky-100 mt-0.5">Resumen y ranking</div>
           </button>
-        </div>
-        <div id="menu-live-strip" class="mt-2.5 grid grid-cols-2 gap-2.5">
-          <button id="menu-btn-streak" type="button" class="arcade-btn bg-[#dc2626] hover:bg-red-500 text-white py-2 px-2 text-left cursor-pointer">
-            <div class="font-display text-base sm:text-lg leading-none">🔥 RACHA</div>
-            <div class="font-mono-tech text-[9px] text-red-100 mt-0.5"><strong id="menu-streak-n">0</strong> días seguidos</div>
-          </button>
-          <button id="menu-btn-event" type="button" class="hidden arcade-btn bg-[#0f766e] hover:bg-teal-500 text-white py-2 px-2 text-left cursor-pointer">
-            <div id="menu-event-title" class="font-display text-base sm:text-lg leading-none">EVENTO</div>
-            <div id="menu-event-sub" class="font-mono-tech text-[9px] text-teal-100 mt-0.5"></div>
-          </button>
-        </div>
-        <div class="mt-2.5 grid grid-cols-2 gap-2.5">
-          <button id="menu-btn-social" type="button" class="arcade-btn bg-[#1d4ed8] hover:bg-blue-600 text-white py-2 px-2 text-left cursor-pointer relative">
-            <div class="font-display text-base sm:text-lg leading-none">👥 AMIGOS</div>
-            <div id="menu-social-sub" class="font-mono-tech text-[9px] text-blue-100 mt-0.5">Chat · estado en línea</div>
-            <span id="menu-social-badge" class="hidden absolute -top-2 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#dc2626] text-white border-2 border-[#18181b] font-mono-tech text-[10px] font-bold flex items-center justify-center">0</span>
-          </button>
-          <button id="menu-btn-clan" type="button" class="arcade-btn bg-[#7c3aed] hover:bg-violet-500 text-white py-2 px-2 text-left cursor-pointer">
-            <div class="font-display text-base sm:text-lg leading-none">🛡 CLAN</div>
-            <div id="menu-clan-sub" class="font-mono-tech text-[9px] text-violet-100 mt-0.5">Crea o únete a un equipo</div>
-          </button>
-        </div>
-        <div class="mt-2.5 grid grid-cols-2 gap-2.5">
-          <button id="menu-btn-missions" type="button" class="arcade-btn bg-[#16a34a] hover:bg-green-500 text-white py-2 px-2 text-left cursor-pointer">
-            <div class="font-display text-base sm:text-lg leading-none">MISIONES</div>
-            <div class="font-mono-tech text-[9px] text-green-100 mt-0.5">Hoy <strong id="menu-mis-count">0/3</strong> · diarias y semanales</div>
-          </button>
           <button id="menu-btn-style" type="button" class="arcade-btn bg-[#ea580c] hover:bg-orange-500 text-white py-2 px-2 text-left cursor-pointer">
             <div class="font-display text-base sm:text-lg leading-none">ESTILO</div>
-            <div class="font-mono-tech text-[9px] text-orange-100 mt-0.5">Pelota, estela, escenario</div>
+            <div class="font-mono-tech text-[9px] text-orange-100 mt-0.5">Pelota y escenario</div>
           </button>
+        </div>
+        <!-- accesos internos (se abren desde "Logros y desafíos" y "Amigos y clanes") -->
+        <div id="menu-hidden-stubs" class="hidden">
+          <button id="menu-btn-achievements" type="button"><strong id="menu-ach-count">0/0</strong></button>
+          <button id="menu-btn-missions" type="button"><strong id="menu-mis-count">0/3</strong></button>
+          <button id="menu-btn-streak" type="button"><strong id="menu-streak-n">0</strong></button>
+          <button id="menu-btn-event" type="button"><span id="menu-event-title"></span><span id="menu-event-sub"></span></button>
+          <button id="menu-btn-clan" type="button"><span id="menu-clan-sub"></span></button>
         </div>
         <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
           <button id="menu-btn-options" type="button" class="sm:col-span-8 arcade-btn bg-[#18181b] hover:bg-zinc-800 text-[#f5f2eb] font-sport uppercase font-bold text-lg py-2 px-4 flex items-center justify-between cursor-pointer">
@@ -6306,17 +6259,26 @@
               bot.aiTimer = (0.22 + Math.random() * 0.2) / reactDiv;
               const wasRescue = canPlayerSaveTeammate(bot);
               const otherSquares = getAvailableTargetSquares(bot.square);
+              const vs = window.variantBotShot ? window.variantBotShot(bot, otherSquares) : null;
+              if (vs) bot.aiTimer /= vs.react;
               let chosenSqId = otherSquares[Math.floor(Math.random() * otherSquares.length)];
+              if (vs && vs.sq) chosenSqId = vs.sq;
               if (bot.secretSkill === 'brayan_cross_bicycle') {
                 const mySq = SQUARES[bot.square];
                 const diagSquares = otherSquares.filter(id => SQUARES[id].cx !== mySq.cx && SQUARES[id].cz !== mySq.cz);
                 if (diagSquares.length > 0) chosenSqId = diagSquares[Math.floor(Math.random() * diagSquares.length)];
               }
               const destSq = SQUARES[chosenSqId];
-              const aimX = destSq.cx + (Math.random() - 0.5) * (SQ_SIZE * 0.58);
-              const aimZ = destSq.cz + (Math.random() - 0.5) * (SQ_SIZE * 0.58);
-              const spin = (Math.random() - 0.5) * 1.05;
-              launchBallToward(aimX, aimZ, 0.45 + Math.random() * 0.28, spin, false, bot);
+              let aimX = destSq.cx + (Math.random() - 0.5) * (SQ_SIZE * 0.58);
+              let aimZ = destSq.cz + (Math.random() - 0.5) * (SQ_SIZE * 0.58);
+              if (vs && vs.tgt && vs.sq === chosenSqId && Math.random() < vs.corner) {
+                // tiro "difícil": al rincón del cuadro más lejano al objetivo
+                const ox = destSq.cx - vs.tgt.x, oz = destSq.cz - vs.tgt.z, ol = Math.hypot(ox, oz) || 1, lim = HALF_SQ * 0.82;
+                aimX = destSq.cx + Math.max(-lim, Math.min(lim, ox / ol * lim));
+                aimZ = destSq.cz + Math.max(-lim, Math.min(lim, oz / ol * lim));
+              }
+              const spin = (Math.random() - 0.5) * 1.05 * (vs ? vs.spin : 1);
+              launchBallToward(aimX, aimZ, vs ? vs.power : 0.45 + Math.random() * 0.28, spin, false, bot);
               if (!wasRescue) {
                 setBanner(`${bot.name} (#${bot.square})`, `Tira al #${destSq.id}`);
               }
@@ -7728,32 +7690,6 @@
 
       document.getElementById('btn-skip-tutorial').addEventListener('click', markTutorialAsSeenAndGoToMenu);
       document.getElementById('btn-finish-tutorial').addEventListener('click', markTutorialAsSeenAndGoToMenu);
-
-      // Selector de Vidas en el Menú Principal
-      function syncMenuLivesSelectorUI() {
-        const val = userSettings.livesConfig || 0;
-        const desc = document.getElementById('menu-lives-desc');
-        desc.textContent = val > 0 ? `${val} ${val === 1 ? 'vida' : 'vidas'} · Cuadros se cierran` : 'Rotación infinita';
-        document.querySelectorAll('.lives-opt-btn').forEach(btn => {
-          const bVal = Number(btn.getAttribute('data-lives'));
-          if (bVal === val) {
-            btn.className = 'lives-opt-btn border-2 border-[#18181b] bg-[#eab308] text-[#18181b] py-1 font-sport font-extrabold text-sm uppercase cursor-pointer';
-          } else {
-            btn.className = 'lives-opt-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-sm uppercase cursor-pointer';
-          }
-        });
-      }
-      syncMenuLivesSelectorUI();
-      document.querySelectorAll('.lives-opt-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          userSettings.livesConfig = Number(btn.getAttribute('data-lives'));
-          saveSettings();
-          syncMenuLivesSelectorUI();
-        });
-      });
-
-      document.getElementById('menu-btn-classic').addEventListener('click', () => startSoloGame('classic'));
-      document.getElementById('menu-btn-superpowers').addEventListener('click', () => startSoloGame('superpowers'));
 
       document.getElementById('btn-skip-replay').addEventListener('click', () => {
         if (!mp.active) finishSquare1Replay();
@@ -9995,7 +9931,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb3';
+      const APP_VER = 's2-fb4';
       const FB = { ready: false, user: null, db: null, auth: null, err: '', syncing: false, lastSync: 0 };
       const fbConfigured = () => !!(FBCFG && FBCFG.apiKey && FBCFG.authDomain && FBCFG.databaseURL && FBCFG.appId);
       const fbLoadScript = (src) => new Promise((res, rej) => {
@@ -11523,7 +11459,7 @@ class StoryUI {
       const VARIANT_INFO = {
         std: ['Reglas normales', 'Normal rules'],
         king: ['3 min · gana quien más tiempo sea REY (cuadro 1)', '3 min · most time as KING (square 1) wins'],
-        surv: ['3 corazones · los rivales se aceleran cada 30 s', '3 hearts · rivals speed up every 30 s']
+        surv: ['3 corazones · +1 cada 3 min · los rivales te acorralan', '3 hearts · +1 every 3 min · rivals corner you']
       };
       function variantSel() { return userSettings.variant || 'std'; }
       function variantSyncUI() {
@@ -11541,11 +11477,30 @@ class StoryUI {
 
       const VK = { dur: 180 };
       function vOn() { return !!(game.vr && game.vr.v !== 'std' && !mp.active && !game.story.active); }
-      window.variantBotMult = () => (vOn() && game.vr.v === 'surv') ? Math.min(1.7, 1 + 0.06 * (game.vr.wave - 1)) : 1;
-      window.variantBallMult = () => (vOn() && game.vr.v === 'surv') ? Math.min(1.55, 1 + 0.05 * (game.vr.wave - 1)) : 1;
+      window.variantBotMult = () => (vOn() && game.vr.v === 'surv') ? Math.min(2.0, 1 + 0.08 * (game.vr.wave - 1)) : (vOn() && game.vr.v === 'king') ? 1.12 : 1;
+      window.variantBallMult = () => (vOn() && game.vr.v === 'surv') ? Math.min(1.75, 1 + 0.06 * (game.vr.wave - 1)) : 1;
+      window.variantBotShot = (bot, others) => {
+        if (!vOn() || game.vr.over) return null;
+        const V = game.vr;
+        if (V.v === 'surv') {
+          const w = V.wave, me = players[0];
+          const meOk = me && !me.outOfMatch && me.square >= 1 && me.square <= game.activeSquareCount && others.indexOf(me.square) >= 0;
+          const focus = Math.min(0.93, 0.35 + 0.07 * (w - 1));
+          const hit = meOk && Math.random() < focus;
+          return { sq: hit ? me.square : null, tgt: hit ? me : null, corner: Math.min(0.9, 0.15 + 0.08 * (w - 1)), power: Math.min(1.0, 0.48 + 0.05 * (w - 1)) + Math.random() * 0.12, spin: Math.min(2.4, 1 + 0.17 * (w - 1)), react: Math.min(2.4, 1 + 0.14 * (w - 1)) };
+        }
+        if (V.v === 'king') {
+          const holder = players.find(p => !p.outOfMatch && p.square === 1);
+          const can = holder && holder !== bot && others.indexOf(1) >= 0;
+          const lng = Math.min(1, (V.holdT || 0) / 15); // cuanto más lleva el rey, más presión
+          const hit = can && Math.random() < 0.78 + 0.14 * lng;
+          return { sq: hit ? 1 : null, tgt: hit ? holder : null, corner: 0.4 + 0.4 * lng, power: 0.62 + 0.25 * lng + Math.random() * 0.12, spin: 1.4, react: 1.35 };
+        }
+        return null;
+      };
       window.variantBegin = () => {
         const v = variantSel();
-        game.vr = { v, t: 0, over: false, king: {}, hearts: 3, wave: 1, nextHeart: 60, hudT: 0 };
+        game.vr = { v, t: 0, over: false, king: {}, hearts: 3, wave: 1, nextHeart: 180, hudT: 0, holdId: null, holdT: 0 };
         if (v !== 'std') game.maxLives = 0;
         vHud(false);
       };
@@ -11630,20 +11585,19 @@ class StoryUI {
         const V = game.vr;
         V.t += dt;
         if (V.v === 'king') {
-          if (game.roundActive) {
-            const k = players.find(p => !p.outOfMatch && p.square === 1);
-            if (k) V.king[k.id] = (V.king[k.id] || 0) + dt;
-          }
+          const k = players.find(p => !p.outOfMatch && p.square === 1);
+          if (!k || k.id !== V.holdId) { V.holdId = k ? k.id : null; V.holdT = 0; }
+          if (game.roundActive && k) { V.king[k.id] = (V.king[k.id] || 0) + dt; V.holdT += dt; }
           if (V.t >= VK.dur) { kingEnd(); return; }
         } else if (V.v === 'surv') {
           const w = 1 + Math.floor(V.t / 30);
           if (w > V.wave) {
             V.wave = w;
-            try { showEventToast('⚠ OLEADA ' + w, 'Los rivales se aceleran', '', '#7c2d12', '#fed7aa'); } catch (e) {}
+            try { showEventToast('⚠ OLEADA ' + w, 'Más rápidos y apuntando a ti', '', '#7c2d12', '#fed7aa'); } catch (e) {}
           }
           if (V.t >= V.nextHeart) {
-            V.nextHeart += 60;
-            if (V.hearts < 3) { V.hearts += 1; try { showEventToast('❤ +1 CORAZÓN', 'Por resistir 1 minuto', '', '#14532d', '#bbf7d0'); } catch (e) {} }
+            V.nextHeart += 180;
+            if (V.hearts < 3) { V.hearts += 1; try { showEventToast('❤ +1 CORAZÓN', 'Por resistir 3 minutos', '', '#14532d', '#bbf7d0'); } catch (e) {} }
           }
         }
         V.hudT -= dt;
@@ -12012,6 +11966,89 @@ class StoryUI {
       })();
       // si ya había sesión al cargar, arrancar el sistema social cuando Firebase termine de iniciar
       try { if (localStorage.getItem('cuadros3d_fb_signed') && fbConfigured()) fbInit().catch(() => {}); } catch (e) {}
+
+
+      // =====================================================================
+      // UN JUGADOR: Clásico / Supervivencia / Rey → pantalla de opciones → jugar
+      // =====================================================================
+      const SOLO = { mode: null, lives: 3, powers: false };
+      function openSolo(step) {
+        const o = progOverlay('solo-overlay');
+        const rec = (k) => (prog.vb && prog.vb[k]) ? prog.vb[k] : 0;
+        const render = () => {
+          if (!SOLO.mode) {
+            o.innerHTML = `<div class="chalk-card max-w-md mx-auto p-4 mt-6">
+              <div class="flex items-center justify-between border-b-2 border-[#18181b] pb-2 mb-3"><div class="font-display text-3xl leading-none">${T('UN JUGADOR', 'SINGLE PLAYER')}</div><button data-a="close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕</button></div>
+              <button data-mode="classic" class="w-full arcade-btn bg-[#eab308] text-[#18181b] p-3 mb-2.5 text-left cursor-pointer"><div class="font-display text-2xl leading-none">${T('PARTIDA CLÁSICA', 'CLASSIC MATCH')}</div><div class="font-sport font-bold text-xs uppercase mt-1">${T('Reglas tradicionales · tú eliges las vidas', 'Traditional rules · you choose the lives')}</div></button>
+              <button data-mode="surv" class="w-full arcade-btn bg-[#b91c1c] text-white p-3 mb-2.5 text-left cursor-pointer"><div class="font-display text-2xl leading-none">🛡 ${T('SUPERVIVENCIA', 'SURVIVAL')}</div><div class="font-sport font-bold text-xs uppercase mt-1 text-red-100">${T('Aguanta lo que puedas: los rivales te acorralan cada vez más', 'Hold on as long as you can: rivals corner you more and more')}</div>${rec('surv') ? `<div class="font-mono-tech text-[10px] text-red-100 mt-1">🏅 ${T('Récord', 'Best')}: ${rec('surv')} ${T('pts', 'pts')}</div>` : ''}</button>
+              <button data-mode="king" class="w-full arcade-btn bg-[#7c3aed] text-white p-3 text-left cursor-pointer"><div class="font-display text-2xl leading-none">👑 ${T('REY DE LA CANCHA', 'KING OF THE COURT')}</div><div class="font-sport font-bold text-xs uppercase mt-1 text-violet-100">${T('3 minutos · gana quien más tiempo esté en el cuadro 1', '3 minutes · most time in square 1 wins')}</div>${rec('king') ? `<div class="font-mono-tech text-[10px] text-violet-100 mt-1">🏅 ${T('Tu récord', 'Your best')}: ${rec('king')}s</div>` : ''}</button></div>`;
+            return;
+          }
+          const m = SOLO.mode, names = { classic: T('PARTIDA CLÁSICA', 'CLASSIC MATCH'), surv: '🛡 ' + T('SUPERVIVENCIA', 'SURVIVAL'), king: '👑 ' + T('REY DE LA CANCHA', 'KING OF THE COURT') };
+          const desc = { classic: T('Reglas tradicionales. Cuando caes, vas al final de la fila.', 'Traditional rules. When you lose a point you go to the back of the line.'), surv: T('3 corazones (+1 cada 3 minutos). Cada 30 segundos los rivales son más rápidos, apuntan más a ti y tiran bolas más difíciles.', '3 hearts (+1 every 3 minutes). Every 30 seconds rivals get faster, aim at you more and throw harder balls.'), king: T('3 minutos. Suma tiempo mientras estés en el cuadro 1. Todos los rivales intentarán sacar al rey, y más fuerte cuanto más tiempo lleve.', '3 minutes. Earn time while you stand in square 1. Every rival tries to knock out the king, harder the longer he stays.') };
+          const lv = (n, lab) => `<button data-lives="${n}" class="border-2 border-[#18181b] py-1.5 font-sport font-extrabold text-sm uppercase cursor-pointer ${SOLO.lives === n ? 'bg-[#eab308]' : 'bg-white'}">${lab}</button>`;
+          o.innerHTML = `<div class="chalk-card max-w-md mx-auto p-4 mt-6">
+            <div class="flex items-center gap-2 border-b-2 border-[#18181b] pb-2 mb-3"><button data-a="back" class="arcade-btn bg-white px-2 py-1 font-sport font-extrabold text-sm cursor-pointer">←</button><div class="font-display text-2xl leading-none flex-1">${names[m]}</div><button data-a="close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕</button></div>
+            <p class="font-sport font-semibold text-sm mb-3">${desc[m]}</p>
+            ${m === 'classic' ? `<div class="font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1">${T('Vidas', 'Lives')}</div><div class="grid grid-cols-4 gap-1.5 mb-3">${lv(0, '∞')}${lv(1, '1')}${lv(3, '3')}${lv(5, '5')}</div><div class="font-mono-tech text-[10px] text-zinc-500 -mt-2 mb-3">${SOLO.lives === 0 ? T('Rotación infinita, sin eliminaciones.', 'Infinite rotation, no eliminations.') : T('Quien se queda sin vidas sale y los cuadros se van cerrando.', 'Whoever runs out of lives is out and the squares close up.')}</div>` : ''}
+            <div class="font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1">${T('Superpoderes', 'Superpowers')}</div>
+            <div class="grid grid-cols-2 gap-1.5 mb-4"><button data-pw="0" class="border-2 border-[#18181b] py-2 px-1 font-sport font-extrabold text-sm cursor-pointer ${!SOLO.powers ? 'bg-[#eab308]' : 'bg-white'}">${T('SIN PODERES', 'NO POWERS')}</button><button data-pw="1" class="border-2 border-[#18181b] py-2 px-1 font-sport font-extrabold text-sm cursor-pointer ${SOLO.powers ? 'bg-[#ea580c] text-white' : 'bg-white'}">⚡ ${T('CON PODERES', 'WITH POWERS')}</button></div>
+            ${SOLO.powers ? `<div class="font-mono-tech text-[10px] text-zinc-500 -mt-3 mb-3">${T('Racha de 2 eliminaciones = escudo inmortal + poderes de personaje.', '2-elimination streak = immortal shield + character powers.')}</div>` : ''}
+            <button data-a="go" class="arcade-btn bg-[#16a34a] text-white w-full py-3 font-display text-2xl cursor-pointer">${T('¡JUGAR!', 'PLAY!')} →</button></div>`;
+        };
+        o.addEventListener('click', e => {
+          const b = e.target.closest('button'); if (!b) return;
+          if (b.dataset.a === 'close') { o.remove(); return; }
+          if (b.dataset.a === 'back') { SOLO.mode = null; render(); return; }
+          if (b.dataset.mode) { SOLO.mode = b.dataset.mode; SOLO.lives = 3; SOLO.powers = !!userSettings.soloPowers; render(); return; }
+          if (b.dataset.lives != null) { SOLO.lives = Number(b.dataset.lives); render(); return; }
+          if (b.dataset.pw != null) { SOLO.powers = b.dataset.pw === '1'; render(); return; }
+          if (b.dataset.a === 'go') {
+            userSettings.variant = SOLO.mode === 'classic' ? 'std' : SOLO.mode;
+            if (SOLO.mode === 'classic') userSettings.livesConfig = SOLO.lives;
+            userSettings.soloPowers = SOLO.powers;
+            saveSettings(); o.remove();
+            startSoloGame(SOLO.powers ? 'superpowers' : 'classic');
+          }
+        });
+        SOLO.mode = null; render();
+      }
+      document.getElementById('menu-btn-solo').addEventListener('click', () => openSolo());
+
+      // =====================================================================
+      // LOGROS Y DESAFÍOS (agrupa logros, misiones, racha y evento)
+      // =====================================================================
+      function hubRefresh() {
+        const g = id => { const e = document.getElementById(id); return e ? e.textContent : ''; };
+        const sub = document.getElementById('menu-hub-sub'); if (!sub) return;
+        const a = evActive();
+        sub.textContent = `${g('menu-ach-count')} ${T('logros', 'achievements')} · 🔥 ${g('menu-streak-n')}${a ? ' · ' + a.ev.icon : ''}`;
+      }
+      function openHub() {
+        hubRefresh();
+        const o = progOverlay('hub-overlay'), g = id => { const e = document.getElementById(id); return e ? e.textContent : ''; }, a = evActive();
+        const card = (id, bg, ico, title, sub) => `<button data-open="${id}" class="w-full arcade-btn ${bg} p-3 mb-2.5 text-left cursor-pointer"><div class="font-display text-2xl leading-none">${ico} ${title}</div><div class="font-mono-tech text-[11px] mt-1 opacity-90">${sub}</div></button>`;
+        o.innerHTML = `<div class="chalk-card max-w-md mx-auto p-4 mt-6">
+          <div class="flex items-center justify-between border-b-2 border-[#18181b] pb-2 mb-3"><div class="font-display text-3xl leading-none">${T('LOGROS Y DESAFÍOS', 'ACHIEVEMENTS & CHALLENGES')}</div><button data-open="close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕</button></div>
+          ${a ? card('menu-btn-event', 'bg-[#0f766e] text-white', a.ev.icon, esc(T(a.ev.n[0], a.ev.n[1]).toUpperCase()), esc(g('menu-event-sub'))) : ''}
+          ${card('menu-btn-missions', 'bg-[#16a34a] text-white', '📋', T('MISIONES', 'MISSIONS'), T('Hoy ', 'Today ') + esc(g('menu-mis-count')) + T(' · diarias y semanales', ' · daily and weekly'))}
+          ${card('menu-btn-streak', 'bg-[#dc2626] text-white', '🔥', T('RACHA DIARIA', 'DAILY STREAK'), esc(g('menu-streak-n')) + ' ' + T('días seguidos', 'days in a row'))}
+          ${card('menu-btn-achievements', 'bg-[#f5f2eb] text-[#18181b]', '🏅', T('LOGROS', 'ACHIEVEMENTS'), esc(g('menu-ach-count')) + ' ' + T('completados', 'completed'))}</div>`;
+        o.addEventListener('click', e => {
+          const b = e.target.closest('button'); if (!b) return;
+          const id = b.dataset.open; o.remove();
+          if (id && id !== 'close') document.getElementById(id).click();
+        });
+      }
+      document.getElementById('menu-btn-hub').addEventListener('click', openHub);
+      (function () {
+        const prevHook = window.progHook;
+        window.progHook = function (name, d) {
+          if (prevHook) prevHook(name, d);
+          try { if (name === 'menu' || name === 'matchEnd') setTimeout(hubRefresh, 50); } catch (e) {}
+        };
+      })();
+      setTimeout(hubRefresh, 300);
 
       window.onload = function () {
         resizeAvatarPreview();
