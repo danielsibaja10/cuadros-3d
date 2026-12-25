@@ -7172,6 +7172,7 @@
 
       function cleanupMultiplayer() {
         if (window.roomClose) window.roomClose();
+        clearTimeout(mp.joinTimer); clearInterval(mp.joinRetry);
         const nb = document.getElementById('net-badge'); if (nb) nb.remove();
         mp.ballBuf = []; mp.lastSnapSeq = 0; mp.rtt = 0;
         mp.active = false;
@@ -7286,7 +7287,6 @@
         document.getElementById('mp-room-code-display').textContent = code;
         syncMpModeAndLivesButtonsUI();
         renderMpLobbyList();
-        if (window.roomAfterCreate) window.roomAfterCreate();
 
         try {
           mp.bc = new BroadcastChannel(MP_PREFIX + code);
@@ -7305,7 +7305,15 @@
           try {
             const peer = new window.Peer(MP_PREFIX + code);
             mp.peer = peer;
-            peer.on('open', () => setMpStatus('Sala online activa. Comparte el enlace con tu amigo.'));
+            peer.on('open', () => {
+              setMpStatus('Sala online activa. Comparte el enlace con tu amigo.');
+              if (window.roomAfterCreate) window.roomAfterCreate();
+            });
+            peer.on('disconnected', () => {
+              if (window.roomClose) window.roomClose();
+              setMpStatus('Reconectando la sala…');
+              try { if (!peer.destroyed) peer.reconnect(); } catch (e) {}
+            });
             peer.on('connection', conn => {
               conn.on('data', data => handleHostIncomingMessage(conn.peer, data, conn));
               conn.on('close', () => {
@@ -7319,9 +7327,20 @@
                 });
               });
             });
-            peer.on('error', () => setMpStatus('Sala lista en red local.'));
+            peer.on('error', err => {
+              if (window.roomClose) window.roomClose();
+              const t = err && err.type;
+              setMpStatus(t === 'unavailable-id' ? 'Ese código de sala ya está en uso. Sal y crea otra.' : (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') ? 'Sin conexión con el servidor de salas (' + t + '). Solo funcionará en pestañas locales.' : 'Sala lista en red local (' + (t || 'error') + ').');
+              if (t === 'network' || t === 'socket-closed') { try { if (!peer.destroyed && peer.disconnected) peer.reconnect(); } catch (e) {} }
+            });
           } catch (e) {}
         });
+      }
+
+      function setJoinState(msg, bad) {
+        setMpStatus((bad ? '⚠️ ' : '') + msg);
+        const lbl = document.getElementById('mp-guest-wait-label');
+        if (lbl) lbl.textContent = msg;
       }
 
       function joinOnlineRoom(rawCode) {
@@ -7366,22 +7385,46 @@
         } catch (e) {}
 
         loadPeerJsScript(ok => {
-          if (!ok) return;
+          if (!ok) { setJoinState('No se pudo cargar la red multijugador. Revisa tu conexión.', true); return; }
           try {
             const peer = new window.Peer();
             mp.peer = peer;
+            let joined = false, failed = false;
+            const fail = (msg) => { if (joined || failed) return; failed = true; clearTimeout(mp.joinTimer); clearInterval(mp.joinRetry); setJoinState(msg, true); };
+            clearTimeout(mp.joinTimer);
+            mp.joinTimer = setTimeout(() => fail('Sin respuesta del anfitrión. Puede ser la red (datos móviles o Wi‑Fi con restricciones) o que la sala ya no esté disponible. Sal y prueba de nuevo.'), 20000);
+            setJoinState('Conectando con el servidor de salas…');
             peer.on('open', id => {
               mp.localPeerId = id;
+              setJoinState('Buscando la sala ' + code + '…');
               const conn = peer.connect(MP_PREFIX + code, { reliable: false });
               mp.hostConn = conn;
               conn.on('open', () => {
-                setMpStatus('¡Conectado! Esperando al anfitrión.');
-                conn.send(joinPayload);
+                setJoinState('Conectado. Pidiendo entrar a la sala…');
+                const sendJoin = () => { if (!joined && conn.open) { try { conn.send(joinPayload); } catch (e) {} } };
+                sendJoin();
+                clearInterval(mp.joinRetry);
+                mp.joinRetry = setInterval(sendJoin, 2500);
               });
-              conn.on('data', data => handleClientIncomingMessage(data));
+              conn.on('iceStateChanged', st => { if (st === 'failed') fail('No se pudo abrir la conexión directa entre los teléfonos (la red la bloquea). Prueba con los dos en el mismo Wi‑Fi.'); });
+              conn.on('error', e => fail('Error de conexión (' + ((e && e.type) || e) + ').'));
+              conn.on('close', () => { if (!joined) fail('La sala cerró la conexión.'); else setMpStatus('Se perdió la conexión con el anfitrión.'); });
+              conn.on('data', data => {
+                if (!joined) {
+                  joined = true; clearTimeout(mp.joinTimer); clearInterval(mp.joinRetry);
+                  const lbl = document.getElementById('mp-guest-wait-label'); if (lbl) lbl.textContent = 'Esperando a que el anfitrión inicie la partida…';
+                  setMpStatus('¡Entraste a la sala!');
+                }
+                handleClientIncomingMessage(data);
+              });
             });
-            peer.on('error', () => setMpStatus('No se encontró sala remota; buscando en pestañas locales...'));
-          } catch (e) {}
+            peer.on('error', err => {
+              const t = err && err.type;
+              if (t === 'peer-unavailable') fail('No se encontró la sala ' + code + '. Puede que el anfitrión ya la haya cerrado o perdido la conexión.');
+              else if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') fail('No se pudo contactar con el servidor de salas (' + t + '). Revisa tu internet.');
+              else fail('Error de red (' + (t || 'desconocido') + ').');
+            });
+          } catch (e) { setJoinState('Error al conectar: ' + ((e && e.message) || e), true); }
         });
       }
 
