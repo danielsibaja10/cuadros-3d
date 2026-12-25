@@ -615,6 +615,7 @@
                   <option value="athletic">Atlético / Fuerte</option>
                   <option value="slim">Delgado</option>
                   <option value="stocky">Robusto</option>
+                  <option value="heavy">Corpulento</option>
                   <option value="feminine">Femenino</option>
                   <option value="tribal">Tribal / Taparrabos</option>
                   <option value="muscular" data-lv="10">Musculoso</option>
@@ -842,6 +843,16 @@
                 SUPERPODERES
               </button>
             </div>
+          </div>
+
+          <div class="pt-2 border-t border-zinc-300">
+            <div class="font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1">Variante de partida</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-mpvar="std" class="mp-var-btn border-2 border-[#18181b] bg-[#eab308] text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">Normal</button>
+              <button type="button" data-mpvar="king" class="mp-var-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">👑 Rey</button>
+              <button type="button" data-mpvar="surv" class="mp-var-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">🛡 Superv. Coop</button>
+            </div>
+            <div id="mp-var-desc" class="font-mono-tech text-[10px] text-zinc-600 mt-1"></div>
           </div>
 
           <div class="pt-2 border-t border-zinc-300">
@@ -1239,6 +1250,28 @@
                 g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.13); }
               if (i % 4 === 0) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
                 g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.16); }
+            });
+          } catch (e) {}
+        },
+        playEunice() {
+          if (this.muted) return;
+          try {
+            if ('speechSynthesis' in window && window.SpeechSynthesisUtterance) {
+              const u = new SpeechSynthesisUtterance('Euniceeeeeeee');
+              u.lang = 'es-ES'; u.pitch = 1.7; u.rate = 0.55; u.volume = 1;
+              window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+            }
+          } catch (e) {}
+          try {
+            const ctx = this.ctx || (this.init && this.init(), this.ctx); if (!ctx) return;
+            const t0 = ctx.currentTime, notes = [659, 784, 880, 988];
+            notes.forEach((f, i) => {
+              const o = ctx.createOscillator(), g = ctx.createGain(), bp = ctx.createBiquadFilter();
+              o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t0 + i * 0.28);
+              bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 3;
+              g.gain.setValueAtTime(0.0001, t0 + i * 0.28); g.gain.linearRampToValueAtTime(0.09, t0 + i * 0.28 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.28 + (i === 3 ? 1.6 : 0.3));
+              o.connect(bp); bp.connect(g); g.connect(ctx.destination);
+              o.start(t0 + i * 0.28); o.stop(t0 + i * 0.28 + (i === 3 ? 1.7 : 0.35));
             });
           } catch (e) {}
         },
@@ -2957,19 +2990,21 @@
         { name: 'Karime',    shirt: '#ec4899', pants: '#1e293b', skin: '#f5c29b', hairStyle: 'long',         bodyType: 'feminine', heightType: 'medium', faceStyle: 'cute',      isCeleb: false, secretSkill: null },
         { name: 'Verónica',  shirt: '#7c3aed', pants: '#0f172a', skin: '#e0a97d', hairStyle: 'ponytail',     bodyType: 'feminine', heightType: 'tall',   faceStyle: 'confident', isCeleb: false, secretSkill: null },
         { name: 'Camila',    shirt: '#f97316', pants: '#1e3a8a', skin: '#fde68a', hairStyle: 'long',         bodyType: 'feminine', heightType: 'short',  faceStyle: 'cute',      isCeleb: false, secretSkill: null },
-        { name: 'Priscila',  shirt: '#14b8a6', pants: '#18181b', skin: '#d99b66', hairStyle: 'ponytail',     bodyType: 'feminine', heightType: 'medium', faceStyle: 'happy',     isCeleb: false, secretSkill: null },
+        { name: 'Priscila',  shirt: '#14b8a6', pants: '#18181b', skin: '#b07845', hairStyle: 'ponytail',     bodyType: 'feminine', heightType: 'medium', faceStyle: 'happy',     isCeleb: false, secretSkill: null },
         { name: 'Nacho',     shirt: '#15803d', pants: '#27272a', skin: '#f5c29b', hairStyle: 'cap',          bodyType: 'standard', heightType: 'medium', faceStyle: 'confident', isCeleb: false, secretSkill: null },
         { name: 'Ernesto',   shirt: '#4338ca', pants: '#0f172a', skin: '#e0a97d', hairStyle: 'short',        bodyType: 'stocky',   heightType: 'medium', faceStyle: 'fierce',    isCeleb: false, secretSkill: null },
-        { name: 'Papu',      shirt: '#ca8a04', pants: '#1e293b', skin: '#f5c29b', hairStyle: 'short',        bodyType: 'slim',     heightType: 'short',  faceStyle: 'happy',     isCeleb: false, secretSkill: null },
+        { name: 'Papu',      shirt: '#ca8a04', pants: '#1e293b', skin: '#f5c29b', hairStyle: 'short',        bodyType: 'slim',     heightType: 'short',  faceStyle: 'happy',     isCeleb: false, secretSkill: 'papu_super_jump' },
         { name: 'Jax',       shirt: '#0f172a', pants: '#334155', skin: '#e0a97d', hairStyle: 'shades',       bodyType: 'athletic', heightType: 'tall',   faceStyle: 'fierce',    isCeleb: false, secretSkill: null },
         { name: 'Celeste',   shirt: '#38bdf8', pants: '#1e293b', skin: '#fde68a', hairStyle: 'ponytail',     bodyType: 'feminine', heightType: 'medium', faceStyle: 'cute',      isCeleb: false, secretSkill: null },
-        { name: 'Angel',     shirt: '#1e40af', pants: '#18181b', skin: '#d99b66', hairStyle: 'balding', bodyType: 'stocky',   heightType: 'giant',  faceStyle: 'chill',     isCeleb: false, secretSkill: 'angel_baby_spike' },
+        { name: 'Angel',     shirt: '#1e40af', pants: '#18181b', skin: '#d99b66', hairStyle: 'short', bodyType: 'stocky',   heightType: 'giant',  faceStyle: 'chill',     isCeleb: false, secretSkill: 'angel_baby_spike' },
         { name: 'Brianna',   shirt: '#be185d', pants: '#1e293b', skin: '#fde68a', hairStyle: 'long',    hairColor: '#facc15', bodyType: 'feminine', heightType: 'medium', faceStyle: 'cute',      isCeleb: false, secretSkill: null },
         { name: 'Nikita',    shirt: '#dc2626', pants: '#f8fafc', skin: '#f5c29b', hairStyle: 'ponytail', hairColor: '#3b2314', bodyType: 'feminine', heightType: 'short',  faceStyle: 'fierce',    isCeleb: false, secretSkill: 'nikita_turkish_carpet' },
         { name: 'Catalina',  shirt: '#0ea5e9', pants: '#7c2d12', skin: '#e0a97d', hairStyle: 'long',    hairColor: '#7c2d12', bodyType: 'feminine', heightType: 'medium', faceStyle: 'happy',     isCeleb: false, secretSkill: null },
         { name: 'Marco Daishi', shirt: '#f8fafc', pants: '#18181b', skin: '#fcd9b6', hairStyle: 'glasses', bodyType: 'athletic', heightType: 'medium', faceStyle: 'fierce', isCeleb: false, secretSkill: 'marco_samurai_strike' },
         { name: 'Feith',     shirt: '#65a30d', pants: '#7c2d12', skin: '#d99b66', hairStyle: 'glasses', hairColor: '#78350f', bodyType: 'feminine', heightType: 'tall',   faceStyle: 'chill',     isCeleb: false, secretSkill: 'feith_hippie_vines' },
-        { name: 'Toledo',    shirt: '#f59e0b', pants: '#1e3a8a', skin: '#e0a97d', hairStyle: 'short',   bodyType: 'standard', heightType: 'medium', faceStyle: 'happy',     isCeleb: false, secretSkill: 'toledo_sarpe_song' },
+        { name: 'Toledo',    shirt: '#f59e0b', pants: '#1e3a8a', skin: '#8a5530', hairStyle: 'short',   bodyType: 'heavy',    heightType: 'tall',   faceStyle: 'happy',     isCeleb: false, secretSkill: 'toledo_sarpe_song' },
+        { name: 'Eunice',    shirt: '#a855f7', pants: '#1e293b', skin: '#e0a97d', hairStyle: 'long',         bodyType: 'feminine', heightType: 'medium', faceStyle: 'cute',      isCeleb: false, secretSkill: 'eunice_song' },
+        { name: 'Papo',      shirt: '#0ea5e9', pants: '#374151', skin: '#f5c29b', hairStyle: 'glasses',      bodyType: 'slim',     heightType: 'short',  faceStyle: 'confident', isCeleb: false, secretSkill: 'papo_epistemologia' },
       ];
 
       const CELEB_EASTER_EGGS = [
@@ -3233,6 +3268,18 @@
             legRGroup.scale.set(1.22, 1.0, 1.22);
             armL.position.x = -0.44;
             armR.position.x = 0.44;
+          } else if (bodyType === 'heavy') {
+            torso.scale.set(1.62, 1.02, 1.58);
+            legLGroup.scale.set(1.34, 1.0, 1.34);
+            legRGroup.scale.set(1.34, 1.0, 1.34);
+            armL.position.x = -0.52;
+            armR.position.x = 0.52;
+            armL.scale.set(1.2, 1.0, 1.2);
+            armR.scale.set(1.2, 1.0, 1.2);
+            const belly = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 14), bodyMat);
+            belly.scale.set(1.25, 0.95, 1.0);
+            belly.position.set(0, 0.98, 0.26);
+            anatomyGroup.add(belly);
           } else if (bodyType === 'tribal') {
             torso.material = skinMat;
             torso.scale.set(1.24, 1.05, 1.14);
@@ -3614,6 +3661,7 @@
         roomCode: '',
         selectedMode: 'classic',
         selectedLives: 0,
+        selectedVariant: 'std',
         localPeerId: 'local-' + Math.random().toString(36).slice(2, 7),
         peer: null,
         hostConn: null,
@@ -4923,6 +4971,7 @@
             document.getElementById('champion-stats-text').textContent =
               `Veces en #1: ${matchChampion.c1Count} · Eliminaciones: ${matchChampion.eliminations}`;
             if (window.showMatchSummary) window.showMatchSummary(matchChampion);
+            if (mp.active && mp.isHost) { const _rb = document.getElementById('btn-champion-rematch'); if (_rb) _rb.classList.remove('hidden'); broadcastFromHost({ type: 'MATCH_END', name: matchChampion.name, stats: document.getElementById('champion-stats-text').textContent, champ: matchChampion.name }); }
             document.getElementById('champion-overlay').classList.remove('hidden');
             try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
             return;
@@ -5966,7 +6015,7 @@
         if (angelBabyMesh) { characterSecretFXGroup.remove(angelBabyMesh); angelBabyMesh = null; }
         if (carpetMesh) { characterSecretFXGroup.remove(carpetMesh); carpetMesh = null; }
         Object.keys(vineMeshes).forEach(k => { characterSecretFXGroup.remove(vineMeshes[k]); delete vineMeshes[k]; });
-        A.angelTimer = 0; A.angelBusy = false; A.angelStage = 0; A.carpetTimer = 0; A.vineArmed = false; A.vineOwnerId = null; A.doomTp = null; A.marcoTrail = 0;
+        A.angelTimer = 0; A.angelBusy = false; A.angelStage = 0; A.carpetTimer = 0; A.vineArmed = false; A.vineOwnerId = null; A.doomTp = null; A.marcoTrail = 0; A.papoGrab = null;
         players.forEach(p => { p.rootedTimer = 0; });
         while (fxFlashes.length) { const f = fxFlashes.pop(); characterSecretFXGroup.remove(f.mesh); }
       }
@@ -6068,6 +6117,27 @@
           if (A.marcoTick <= 0) {
             A.marcoTick = 0.04;
             spawnFlash(game.ball.pos.x, game.ball.pos.y, game.ball.pos.z, 0xffffff, 0.9, 0.28, 'slash');
+          }
+        }
+
+        // Papo: agarra la bola y reinicia la ronda
+        if (A.papoGrab) {
+          const G = A.papoGrab; G.t -= dt;
+          const ph = players.find(q => q.id === G.id);
+          if (ph && game.roundToken === G.token) {
+            game.ball.pos.set(ph.x, 1.3 + Math.sin(timeSec * 9) * 0.05, ph.z);
+            game.ball.vel.set(0, 0, 0);
+            ballMesh.position.copy(game.ball.pos);
+            ballShadow.position.set(ph.x, 0.02, ph.z);
+            setBallVisible(true);
+          }
+          if (G.t <= 0 || game.roundToken !== G.token) {
+            A.papoGrab = null;
+            if (game.screenState === 'PLAYING' && game.roundToken === G.token && !game.roundActive) {
+              ballMat.emissive.setHex(0x000000);
+              try { showEventToast('RONDA REINICIADA', '¡Nuevo saque!', 'Papo detuvo el punto', '#0c4a6e', '#bae6fd'); } catch (e) {}
+              prepareServe(false);
+            }
           }
         }
 
@@ -6359,6 +6429,37 @@
           sfx.playApplause(1.1);
           skillLabel = `🕺 ¡MOONWALK DE ${hitter.name}!`;
           skillSub = 'Pasos imposibles: cámara lenta y la grada enloquece';
+        } else if (skill === 'papu_super_jump') {
+          hitter.y = Math.max(hitter.y || 0, 3.1);
+          if (hitter.isHuman) hitter.vy = 12;
+          game.ball.vel.x *= 1.5;
+          game.ball.vel.z *= 1.5;
+          game.ball.vel.y = Math.min(game.ball.vel.y, -2.8);
+          game.ball.isSmash = true;
+          ballMat.emissive.setHex(0xfacc15);
+          spawnFlash(hitter.x, 2.6, hitter.z, 0xfde047, 0.9, 0.5, 'disc');
+          sfx.playSecretKick();
+          skillLabel = `🦘 ¡SALTO DEL PAPU! (${hitter.name})`;
+          skillSub = 'Salto altísimo y remate desde el cielo';
+        } else if (skill === 'eunice_song') {
+          ballMat.emissive.setHex(0xa855f7);
+          players.filter(pl => !pl.outOfMatch && pl.square >= 1).forEach(pl => triggerPlayerEmote(pl, 'dance', false));
+          if (sfx.playEunice) sfx.playEunice();
+          if (mp.active && mp.isHost) broadcastFromHost({ type: 'SFX', id: 'eunice' });
+          spawnFlash(hitter.x, 1.6, hitter.z, 0xe879f9, 1.0, 0.9, 'disc');
+          skillLabel = `🎤 ¡EUNICEEEEEE! (${hitter.name})`;
+          skillSub = 'Su canto suena en toda la cancha y todos bailan';
+        } else if (skill === 'papo_epistemologia') {
+          game.powers.papoGrab = { t: 1.7, id: hitter.id, token: game.roundToken };
+          game.roundActive = false;
+          game.servePending = false;
+          game.ball.vel.set(0, 0, 0);
+          game.ball.spin = 0;
+          game.ball.isSmash = false;
+          ballMat.emissive.setHex(0x38bdf8);
+          sfx.playSecretFanfare();
+          skillLabel = `📚 «EPISTEMOLOGÍA HACIA UN NUEVO HUMANISMO» (${hitter.name})`;
+          skillSub = 'Agarra la bola y la ronda se reinicia';
         } else if (skill === 'toledo_sarpe_song') {
           game.powers.slowmoTimer = 3.0;
           game.powers.activeEffectName = 'EL SARPE';
@@ -7395,8 +7496,14 @@
           cBtn.className = 'border-2 border-[#18181b] bg-[#eab308] text-[#18181b] py-1.5 px-3 font-sport uppercase font-extrabold text-sm cursor-pointer';
           pBtn.className = 'border-2 border-[#18181b] bg-white text-[#18181b] hover:bg-zinc-100 py-1.5 px-3 font-sport uppercase font-extrabold text-sm cursor-pointer';
         }
+        const _vi = { std: 'Reglas normales (vidas e eliminación)', king: '3 min · gana quien más tiempo sea REY (cuadro 1). Sin vidas.', surv: 'Todos juntos contra bots cada vez más duros. Corazones compartidos: si cae un humano, pierde el equipo un corazón.' };
+        document.querySelectorAll('.mp-var-btn').forEach(b => {
+          const on = b.getAttribute('data-mpvar') === (mp.selectedVariant || 'std');
+          b.className = 'mp-var-btn border-2 border-[#18181b] ' + (on ? 'bg-[#eab308]' : 'bg-white') + ' text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer';
+        });
+        const _vd = document.getElementById('mp-var-desc'); if (_vd) _vd.textContent = _vi[mp.selectedVariant || 'std'];
         document.getElementById('mp-lobby-mode-label').textContent =
-          mp.selectedMode === 'superpowers' ? 'SUPERPODERES' : 'CLÁSICO';
+          (mp.selectedMode === 'superpowers' ? 'SUPERPODERES' : 'CLÁSICO') + (mp.selectedVariant === 'king' ? ' · 👑 REY' : mp.selectedVariant === 'surv' ? ' · 🛡 SUPERV. COOP' : '');
 
         document.querySelectorAll('.mp-lives-opt-btn').forEach(btn => {
           const val = Number(btn.getAttribute('data-mp-lives'));
@@ -7503,6 +7610,8 @@
         clearTimeout(mp.joinTimer); clearInterval(mp.joinRetry); clearInterval(mp.hbTimer);
         const nb = document.getElementById('net-badge'); if (nb) nb.remove();
         mp.ballBuf = []; mp.lastSnapSeq = 0; mp.rtt = 0;
+        if (game.vr && game.vr.mp) game.vr = { v: 'std', t: 0, over: false, king: {}, hearts: 3, wave: 1, nextHeart: 180, hudT: 0, holdId: null, holdT: 0 };
+        { const _rb = document.getElementById('btn-champion-rematch'); if (_rb) _rb.classList.remove('hidden'); const _vh = document.getElementById('variant-hud'); if (_vh) _vh.classList.add('hidden'); }
         mp.active = false;
         mp.isHost = false;
         mp.clients.clear();
@@ -7527,7 +7636,8 @@
             type: 'LOBBY_UPDATE',
             roster,
             mode: mp.selectedMode,
-            lives: mp.selectedLives
+            lives: mp.selectedLives,
+            variant: mp.selectedVariant
           });
           setMpStatus(`¡${msg.profile?.name || 'Un amigo'} entró a la sala!`);
         } else if (msg.type === 'CLIENT_INPUT') {
@@ -7570,12 +7680,15 @@
           mp.remoteLobbyRoster = msg.roster;
           if (msg.mode) mp.selectedMode = msg.mode;
           if (typeof msg.lives === 'number') mp.selectedLives = msg.lives;
+          mp.selectedVariant = msg.variant || 'std';
           syncMpModeAndLivesButtonsUI();
           renderMpLobbyList();
           setMpStatus('Conectado al anfitrión.');
         } else if (msg.type === 'START_MATCH') {
           if (msg.mode) mp.selectedMode = msg.mode;
           if (typeof msg.lives === 'number') mp.selectedLives = msg.lives;
+          mp.selectedVariant = msg.variant || 'std';
+          if (window.mpClientMatchReset) window.mpClientMatchReset();
           mp.lastSnapSeq = 0; mp.ballBuf = [];
           document.getElementById('mp-modal').classList.add('hidden');
           document.getElementById('options-modal').classList.add('hidden');
@@ -7587,6 +7700,12 @@
           if (msg.seq && msg.seq <= (mp.lastSnapSeq || 0)) return;
           mp.lastSnapSeq = msg.seq || 0;
           applySnapshotFromHost(msg);
+        } else if (msg.type === 'SFX') {
+          try { if (msg.id === 'eunice' && sfx.playEunice) sfx.playEunice(); } catch (e) {}
+        } else if (msg.type === 'VAR_EVT') {
+          try { showEventToast(msg.a || '', msg.b || '', msg.c || '', msg.d || '#18181b', msg.e || '#fde047'); } catch (e) {}
+        } else if (msg.type === 'MATCH_END') {
+          if (window.mpShowEnd) window.mpShowEnd(msg);
         } else if (msg.type === 'PONG') {
           const rtt = Math.round(performance.now() - msg.t);
           mp.rtt = mp.rtt ? Math.round(mp.rtt * 0.6 + rtt * 0.4) : rtt;
@@ -7652,7 +7771,8 @@
                   type: 'LOBBY_UPDATE',
                   roster: getCurrentLobbyRoster(),
                   mode: mp.selectedMode,
-                  lives: mp.selectedLives
+                  lives: mp.selectedLives,
+            variant: mp.selectedVariant
                 });
               });
             });
@@ -7932,6 +8052,7 @@
             emote: p.emoteTimer > 0 ? p.emoteType : null
           }))
         };
+        if (game.vr && game.vr.mp && !game.vr.over) { const _h = document.getElementById('variant-hud'); if (_h) snap.vhud = _h.textContent; }
         if (game.bannerTitle !== mp._bt || game.bannerSub !== mp._bs || snap.seq % 60 === 0) {
           mp._bt = game.bannerTitle; mp._bs = game.bannerSub;
           snap.bannerTitle = game.bannerTitle; snap.bannerSub = game.bannerSub;
@@ -7963,6 +8084,7 @@
         ballMesh.scale.setScalar(snap.ball.scale || 1.0);
         setBallVisible(snap.ball.visible !== false);
         if (snap.bannerTitle !== undefined) setBanner(snap.bannerTitle, snap.bannerSub);
+        if (typeof snap.vhud === 'string' && game.screenState === 'PLAYING') { const _vh = vHud(true); if (_vh.textContent !== snap.vhud) _vh.textContent = snap.vhud; }
 
         snap.players.forEach(sp => {
           const localMatch = players.find(p =>
@@ -8023,7 +8145,7 @@
       document.getElementById('btn-champion-rematch').addEventListener('click', () => {
         document.getElementById('champion-overlay').classList.add('hidden');
         if (mp.active && mp.isHost) {
-          startCourtDrawIntro();
+          if (window.hostStartMatch) window.hostStartMatch(); else startCourtDrawIntro();
         } else if (!mp.active) {
           startSoloGame(game.gameMode);
         }
@@ -8151,6 +8273,10 @@
         syncMpModeAndLivesButtonsUI();
       });
 
+      document.querySelectorAll('.mp-var-btn').forEach(btn => btn.addEventListener('click', () => {
+        mp.selectedVariant = btn.getAttribute('data-mpvar') || 'std';
+        syncMpModeAndLivesButtonsUI();
+      }));
       document.querySelectorAll('.mp-lives-opt-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           mp.selectedLives = Number(btn.getAttribute('data-mp-lives'));
@@ -8185,7 +8311,7 @@
         setMpStatus(`¡Enlace copiado! (${shareUrl})`);
       });
 
-      document.getElementById('btn-mp-start').addEventListener('click', () => {
+      function hostStartMatch() {
         if (!mp.isHost) return;
         const roster = getCurrentLobbyRoster();
         const excludedNames = new Set(roster.map(r => normalizeName(r.name)));
@@ -8220,7 +8346,8 @@
           type: 'START_MATCH',
           slots,
           mode: mp.selectedMode,
-          lives: mp.selectedLives
+          lives: mp.selectedLives,
+            variant: mp.selectedVariant
         });
         document.getElementById('mp-modal').classList.add('hidden');
         document.getElementById('options-modal').classList.add('hidden');
@@ -8228,10 +8355,13 @@
         applyOnlineRosterToScene(slots, mp.selectedMode, mp.selectedLives);
         setScreenState('PLAYING');
         orientCameraToCenter();
+        if (window.variantBeginMP) window.variantBeginMP(mp.selectedVariant || 'std', slots.filter(x => x.peerId).length);
         game.serverSquare = 1;
         prepareServe(true);
         requestGamePointerLock();
-      });
+      }
+      window.hostStartMatch = hostStartMatch;
+      document.getElementById('btn-mp-start').addEventListener('click', hostStartMatch);
 
       initAvatarEditorUI();
       initOptionsUI();
@@ -10502,6 +10632,9 @@ class StoryUI {
         feith_hippie_vines:     { ico: '🌿', name: 'Lianas hippies', desc: 'La pelota queda cargada de naturaleza: quien la devuelva queda atrapado entre lianas 5 s.' },
         doom_arcane_teleport:   { ico: '🌀', name: 'Teletransporte arcano', desc: 'La pelota desaparece y reaparece sobre el cuadro destino, sin tiempo de reacción.' },
         mj_moonwalk_sounds:     { ico: '🕺', name: 'Moonwalk', desc: 'Baila con sus gritos de siempre: cámara lenta y la grada enloquece.' },
+        papu_super_jump:        { ico: '🦘', name: 'Salto del Papu', desc: 'Salta altísimo y remata la bola desde el aire.' },
+        eunice_song:            { ico: '🎤', name: 'Euniceeeeee', desc: 'Canta su nombre en toda la cancha y todos se ponen a bailar.' },
+        papo_epistemologia:     { ico: '📚', name: 'Epistemología hacia un nuevo Humanismo', desc: 'Agarra la bola y reinicia la ronda.' },
         toledo_sarpe_song:      { ico: '🎶', name: 'El Sarpe', desc: 'Suena «El Sarpe»: toda la cancha se pone a bailar y la pelota baja la velocidad.' }
       };
       const CHAR_INFO = {
@@ -10514,7 +10647,7 @@ class StoryUI {
         Sibaja: ['El Morado', 'Morado de camiseta y de corazón. Jura que su volea nació en las gradas del Saprissa y que el patio es su estadio.'],
         'Sebastián': ['El Reportero', 'Siempre con la cámara al hombro, narra cada punto como noticia de última hora. Nadie sabe si graba de verdad.'],
         Corrales: ['El Científico', 'Mezcla cosas que no debería y, a veces, la pelota sale volando al techo por «accidente». Dice que todo es parte del experimento.'],
-        Pipe: ['El Piloto', 'Alto, calvo y con alma de aviador. Está convencido de que si abre los brazos lo suficiente, la pelota se queda flotando con él.'],
+        Pipe: ['El Piloto', 'Alto y con alma de aviador. Está convencido de que si abre los brazos lo suficiente, la pelota se queda flotando con él.'],
         Amanda: ['La Amazona', 'Llegó al patio en un caballo que algunos juran haber visto. Nadie se atreve a preguntarle de dónde lo sacó.'],
         Warner: ['El Pastor', 'Amigo de Jagger, el perro del cole, y de una oveja que nadie sabe de dónde salió. Con ellos, el patio parece una granja.'],
         Maradiaga: ['El Guerrero', 'Descalzo y de pocas palabras. Cambia de cuadro con quien quiera, porque para él las reglas son solo sugerencias.'],
@@ -10528,18 +10661,20 @@ class StoryUI {
         Papu: ['El Travieso', 'El más bajito y el más pillo. Se gana a todos con un chiste y los vence con la pelota antes de que se den cuenta.'],
         Jax: ['El Forastero', 'Gafas oscuras hasta de noche. Llegó de otro cole y presume que allá se jugaba con reglas más duras.'],
         Celeste: ['La Brisa', 'Tranquila como un cielo de verano. Su juego es suave, pero cuando acelera nadie la alcanza.'],
-        Angel: ['El Gigante Bueno', 'Más alto y más ancho que cualquier puerta del colegio, con la cabeza rapada y el corazón blando. Nunca viene solo al patio: su pequeño bebé lo acompaña y le pega a la pelota mejor que medio equipo.'],
+        Angel: ['El Gigante Bueno', 'Más alto y más ancho que cualquier puerta del colegio, con el corazón blando. Nunca viene solo al patio: su pequeño bebé lo acompaña y le pega a la pelota mejor que medio equipo.'],
         Brianna: ['La Rubia del Recreo', 'Llegó a mitad de año y en una semana ya sabía los turnos mejor que nadie. Su cabello rubio se ve desde el otro lado de la cancha, y su sonrisa no le promete nada bueno al Cuadro 1.'],
         Nikita: ['La Viajera', 'La más pequeña del grupo, pero cargada de historias de Estambul. Dicen que su alfombra no es de adorno y que el té turco de su termo la hace imparable.'],
         Catalina: ['La Estratega', 'Tranquila, observadora y siempre un paso adelante. Anota en su cuaderno cómo juega cada rival y casi nunca se equivoca con el siguiente golpe.'],
         'Marco Daishi': ['El Samurái del Patio', 'Estudiante de intercambio con lentes y una disciplina de acero. Practica en silencio hasta que, de un solo corte, la pelota desaparece del campo.'],
         Feith: ['La Hippie', 'Alta, con lentes y siempre descalza sobre el pasto. Predica paz y amor... hasta que la pelota le llega: entonces la naturaleza toma partido.'],
+        Eunice: ['La Diva', 'Cuando canta su nombre, todo el patio se detiene y se pone a bailar. Dice que no es un truco: es talento.'],
+        Papo: ['El Filósofo', 'Pequeño, de lentes y con libros más grandes que él. Si la ronda se pone fea, la detiene con una frase imposible de entender.'],
         Toledo: ['El Fiestero', 'Donde está Toledo hay música. Dice que un buen punto se celebra bailando y que nadie pierde mientras suene su canción favorita.'],
         'Doctor Doom': ['El Soberano', 'Invitado de armadura verde y capa ondeante. Gobierna su cuadro como si fuera un reino y jura que la pelota solo va donde él lo decide.'],
         'Michael Jackson': ['El Rey del Pop', 'Invitado que llegó al patio con guante brillante y pasos de baile imposibles. Cada punto es un espectáculo, y la grada lo sabe.']
       };
       const CHAR_GUEST = 'Invitado especial que apareció en el patio un día de recreo largo. Llegó, saludó a todos y pidió turno como cualquier otro.';
-      const BODY_LBL = { standard: 'Estándar', athletic: 'Atlético', slim: 'Delgado', stocky: 'Robusto', feminine: 'Femenina', tribal: 'Tribal', muscular: 'Musculoso' };
+      const BODY_LBL = { standard: 'Estándar', athletic: 'Atlético', slim: 'Delgado', stocky: 'Robusto', heavy: 'Corpulento', feminine: 'Femenina', tribal: 'Tribal', muscular: 'Musculoso' };
       const HEIGHT_LBL = { short: 'Bajo', medium: 'Medio', tall: 'Alto', giant: 'Extra alto' };
 
       function charRoster() {
@@ -10674,7 +10809,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb7';
+      const APP_VER = 's2-fb9';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -12237,15 +12372,49 @@ class StoryUI {
       variantSyncUI();
 
       const VK = { dur: 180 };
-      function vOn() { return !!(game.vr && game.vr.v !== 'std' && !mp.active && !game.story.active); }
+      function vOn() { return !!(game.vr && game.vr.v !== 'std' && !game.story.active && (!mp.active || (game.vr.mp && mp.isHost))); }
+      const isHumanP = p => !!(p && (p.isHuman || p.isRemoteHuman));
+      function vToast(a, b, c, d, e) {
+        try { showEventToast(a, b, c, d, e); } catch (x) {}
+        if (mp.active && mp.isHost) broadcastFromHost({ type: 'VAR_EVT', a, b, c, d, e });
+      }
+      window.variantBeginMP = (v, nHumans) => {
+        if (window.variantOverlayRestore) window.variantOverlayRestore();
+        game.vr = { v, mp: v !== 'std', t: 0, over: false, king: {}, hearts: 3, maxHearts: 3, wave: 1, nextHeart: 180, hudT: 0, holdId: null, holdT: 0 };
+        if (v === 'surv') { game.vr.maxHearts = game.vr.hearts = Math.min(6, 2 + Math.max(1, nHumans)); }
+        if (v !== 'std') game.maxLives = 0;
+        mp.vhud = undefined; vHud(false);
+      };
+      window.mpClientMatchReset = () => {
+        const ov = document.getElementById('champion-overlay'); if (ov) ov.classList.add('hidden');
+        const rb = document.getElementById('btn-champion-rematch'); if (rb) rb.classList.add('hidden');
+        game.vr = { v: 'std', t: 0, over: false, king: {}, hearts: 3, wave: 1, nextHeart: 180, hudT: 0, holdId: null, holdT: 0 };
+        vHud(false);
+      };
+      window.mpShowEnd = (m) => {
+        const ov = document.getElementById('champion-overlay'); if (!ov) return;
+        if (window.variantOverlayRestore) window.variantOverlayRestore();
+        const pill = ov.querySelector('.inline-block'), h2 = ov.querySelector('h2');
+        if (m.title) { if (pill && !pill.dataset.orig) pill.dataset.orig = pill.textContent; if (h2 && !h2.dataset.orig) h2.dataset.orig = h2.textContent; if (pill) pill.textContent = m.pill || ''; if (h2) h2.textContent = m.title; }
+        document.getElementById('champion-name-text').textContent = m.name || '';
+        document.getElementById('champion-stats-text').textContent = m.stats || '';
+        const champ = players.find(p => p.name === m.champ) || players[0];
+        try { if (window.showMatchSummary) window.showMatchSummary(champ); } catch (e) {}
+        const rb = document.getElementById('btn-champion-rematch'); if (rb) rb.classList.toggle('hidden', !mp.isHost);
+        ov.classList.remove('hidden');
+        try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
+        vHud(false);
+      };
       window.variantBotMult = () => (vOn() && game.vr.v === 'surv') ? Math.min(2.0, 1 + 0.08 * (game.vr.wave - 1)) : (vOn() && game.vr.v === 'king') ? 1.12 : 1;
       window.variantBallMult = () => (vOn() && game.vr.v === 'surv') ? Math.min(1.75, 1 + 0.06 * (game.vr.wave - 1)) : 1;
       window.variantBotShot = (bot, others) => {
         if (!vOn() || game.vr.over) return null;
         const V = game.vr;
         if (V.v === 'surv') {
-          const w = V.wave, me = players[0];
-          const meOk = me && !me.outOfMatch && me.square >= 1 && me.square <= game.activeSquareCount && others.indexOf(me.square) >= 0;
+          const w = V.wave;
+          const cand = (V.mp ? players.filter(isHumanP) : [players[0]]).filter(q => q && !q.outOfMatch && q.square >= 1 && q.square <= game.activeSquareCount && others.indexOf(q.square) >= 0);
+          const me = cand.length ? cand[Math.floor(Math.random() * cand.length)] : null;
+          const meOk = !!me;
           const focus = Math.min(0.93, 0.35 + 0.07 * (w - 1));
           const hit = meOk && Math.random() < focus;
           return { sq: hit ? me.square : null, tgt: hit ? me : null, corner: Math.min(0.9, 0.15 + 0.08 * (w - 1)), power: Math.min(1.0, 0.48 + 0.05 * (w - 1)) + Math.random() * 0.12, spin: Math.min(2.4, 1 + 0.17 * (w - 1)), react: Math.min(2.4, 1 + 0.14 * (w - 1)) };
@@ -12287,7 +12456,7 @@ class StoryUI {
         return el;
       }
       const fmtT = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
-      function vFinish(title, pillTxt, name, stats, won) {
+      function vFinish(title, pillTxt, name, stats, won, champName) {
         game.vr.over = true;
         const ov = document.getElementById('champion-overlay');
         const pill = ov.querySelector('.inline-block'), h2 = ov.querySelector('h2');
@@ -12299,11 +12468,14 @@ class StoryUI {
         if (window.progHook) window.progHook('matchEnd', { won: !!won });
         try { sfx.playSecretFanfare(); } catch (e) {}
         if (window.showMatchSummary) { try { window.showMatchSummary(players[0]); } catch (e) {} }
+        const _rb = document.getElementById('btn-champion-rematch'); if (_rb) _rb.classList.remove('hidden');
+        if (mp.active && mp.isHost) broadcastFromHost({ type: 'MATCH_END', title, pill: pillTxt, name, stats, champ: champName || '' });
         ov.classList.remove('hidden');
         try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
         vHud(false);
       }
       function vBest(key, val) {
+        if (game.vr && game.vr.mp) return { old: 0, isNew: false };
         prog.vb = prog.vb || {};
         const old = prog.vb[key] || 0, isNew = val > old;
         if (isNew) { prog.vb[key] = val; progSave(); }
@@ -12312,9 +12484,10 @@ class StoryUI {
       window.variantOnElim = (loser, killerId) => {
         if (window.storyMoraleOnElim) window.storyMoraleOnElim(loser);
         if (!vOn() || game.vr.over) return;
-        if (game.vr.v === 'surv' && loser.isHuman) {
+        if (game.vr.v === 'surv' && (loser.isHuman || (game.vr.mp && loser.isRemoteHuman))) {
           game.vr.hearts -= 1;
-          try { showEventToast('💔 -1 CORAZÓN', game.vr.hearts > 0 ? `Te quedan ${game.vr.hearts}` : 'Sin corazones…', '', '#7f1d1d', '#fecaca'); } catch (e) {}
+          if (game.vr.mp) vToast('💔 -1 CORAZÓN', loser.name + ' cayó · quedan ' + Math.max(0, game.vr.hearts), '', '#7f1d1d', '#fecaca');
+          else vToast('💔 -1 CORAZÓN', game.vr.hearts > 0 ? `Te quedan ${game.vr.hearts}` : 'Sin corazones…', '', '#7f1d1d', '#fecaca');
         }
       };
       window.variantOnPointEnd = () => {
@@ -12324,6 +12497,11 @@ class StoryUI {
         return false;
       };
       function survivalEnd() {
+        if (game.vr.mp) {
+          const t = Math.floor(game.vr.t), elims = players.filter(isHumanP).reduce((a, q) => a + (q.eliminations || 0), 0), score = t + elims * 10;
+          vFinish(T('¡EQUIPO ELIMINADO!', 'TEAM DOWN!'), T('SUPERVIVENCIA COOP', 'COOP SURVIVAL'), T('EL EQUIPO', 'THE TEAM'), `${T('Resistieron', 'Survived')} ${fmtT(t)} · ${T('Oleada', 'Wave')} ${game.vr.wave} · ${T('Eliminaciones', 'Eliminations')}: ${elims} · ${T('Puntos', 'Score')}: ${score}`, false);
+          return;
+        }
         const me = players[0], t = Math.floor(game.vr.t), elims = me.eliminations || 0, score = t + elims * 10;
         const b = vBest('surv', score);
         vFinish(b.isNew ? T('¡NUEVO RÉCORD!', 'NEW RECORD!') : T('¡BUEN INTENTO!', 'NICE TRY!'), T('FIN DE LA SUPERVIVENCIA', 'SURVIVAL OVER'), T('TÚ', 'YOU'),
@@ -12331,6 +12509,13 @@ class StoryUI {
         evCheck();
       }
       function kingEnd() {
+        if (game.vr.mp) {
+          const arr = players.filter(q => !q.outOfMatch && q.mesh).map(q => [q, Math.floor(game.vr.king[q.id] || 0)]).sort((a, b) => b[1] - a[1]);
+          const w = arr[0] ? arr[0][0] : null;
+          vFinish(w ? T(`¡${w.name} ES EL REY!`, `${w.name} IS THE KING!`) : T('¡SE ACABÓ EL TIEMPO!', 'TIME\'S UP!'), T('REY DE LA CANCHA', 'KING OF THE COURT'), w ? w.name : '—',
+            arr.slice(0, 3).map((x, i) => `${i + 1}. ${x[0].name} ${x[1]}s`).join(' · '), !!(w && w.isHuman), w ? w.name : '');
+          return;
+        }
         let best = null, bt = -1;
         players.forEach(p => { if (p.outOfMatch || !p.mesh) return; const k = game.vr.king[p.id] || 0; if (k > bt) { bt = k; best = p; } });
         const me = players[0], mine = Math.floor(game.vr.king[me.id] || 0), won = best === me;
@@ -12355,18 +12540,25 @@ class StoryUI {
           const w = 1 + Math.floor(V.t / 30);
           if (w > V.wave) {
             V.wave = w;
-            try { showEventToast('⚠ OLEADA ' + w, 'Más rápidos y apuntando a ti', '', '#7c2d12', '#fed7aa'); } catch (e) {}
+            vToast('⚠ OLEADA ' + w, V.mp ? 'Más rápidos y apuntando al equipo' : 'Más rápidos y apuntando a ti', '', '#7c2d12', '#fed7aa');
           }
           if (V.t >= V.nextHeart) {
             V.nextHeart += 180;
-            if (V.hearts < 3) { V.hearts += 1; try { showEventToast('❤ +1 CORAZÓN', 'Por resistir 3 minutos', '', '#14532d', '#bbf7d0'); } catch (e) {} }
+            if (V.hearts < (V.maxHearts || 3)) { V.hearts += 1; vToast('❤ +1 CORAZÓN', 'Por resistir 3 minutos', '', '#14532d', '#bbf7d0'); }
           }
         }
         V.hudT -= dt;
         if (V.hudT <= 0) {
           V.hudT = 0.25;
           const el = vHud(true);
-          if (V.v === 'king') {
+          if (V.mp && V.v === 'king') {
+            const arr = players.filter(q => !q.outOfMatch && q.mesh).map(q => [q, Math.floor(V.king[q.id] || 0)]).sort((a, b) => b[1] - a[1]);
+            const cur = players.find(q => !q.outOfMatch && q.square === 1);
+            el.textContent = `👑 ${cur ? cur.name : '—'} · ⏱ ${fmtT(VK.dur - V.t)}` + arr.slice(0, 2).map((x, i) => ` · ${i ? '🥈' : '🥇'} ${x[0].name} ${x[1]}s`).join('');
+          } else if (V.mp) {
+            const mh = V.maxHearts || 3, elims = players.filter(isHumanP).reduce((a, q) => a + (q.eliminations || 0), 0);
+            el.textContent = `${'❤'.repeat(Math.max(0, V.hearts))}${'🖤'.repeat(Math.max(0, mh - V.hearts))} · ⏱ ${fmtT(V.t)} · ${T('OLEADA', 'WAVE')} ${V.wave} · ${T('PTS', 'PTS')} ${Math.floor(V.t) + elims * 10}`;
+          } else if (V.v === 'king') {
             let top = null, tt = -1; players.forEach(p => { const k = V.king[p.id] || 0; if (!p.outOfMatch && p.mesh && k > tt) { tt = k; top = p; } });
             const cur = players.find(p => !p.outOfMatch && p.square === 1);
             el.textContent = `👑 ${cur ? (cur.isHuman ? T('TÚ', 'YOU') : cur.name) : '—'} · ⏱ ${fmtT(VK.dur - V.t)} · ${T('TÚ', 'YOU')} ${Math.floor(V.king[players[0].id] || 0)}s` + (top && !top.isHuman && tt > 0 ? ` · 🥇 ${top.name} ${Math.floor(tt)}s` : '');
