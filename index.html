@@ -1028,6 +1028,7 @@
         ctx: null,
         muted: false,
         musicMuted: false,
+        epicActive: false,
         ambientMuted: false,
         ambientStarted: false,
         musicTimer: null,
@@ -1294,7 +1295,7 @@
           let step = 0;
           const tone = (f, type, vol, dur, t0) => { const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur); o.connect(g); g.connect(this.ctx.destination); o.start(t0); o.stop(t0 + dur + 0.02); };
           this.battleTimer = setInterval(() => {
-            if (this.musicMuted || !this.ctx || this.ctx.state !== 'running') return;
+            if (this.musicMuted || this.epicActive || !this.ctx || this.ctx.state !== 'running') return;
             if (!(game.story && game.story.active && game.screenState === 'PLAYING')) { step = 0; return; }
             try {
               const i = step % 64, now = this.ctx.currentTime, bar = Math.floor(i / 16);
@@ -1313,7 +1314,7 @@
           const melodyNotes = track.mel, bassNotes = track.bass;
           const mVol = track.wave === 'sawtooth' ? 0.018 : 0.028;
           this.musicTimer = setInterval(() => {
-            if (this.musicMuted || !this.ctx || this.ctx.state !== 'running') return;
+            if (this.musicMuted || this.epicActive || !this.ctx || this.ctx.state !== 'running') return;
             if (typeof game !== 'undefined' && game.screenState === 'REPLAY') return;
             if (typeof game !== 'undefined' && game.story && game.story.active && game.screenState === 'PLAYING') return;
             try {
@@ -4577,6 +4578,7 @@
               game.story.active = false;
               game.story.onMatchResult = null;
               try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
+              epicStop();
               if (window.progHook) window.progHook('matchEnd', { won: humanWonStory });
               if (cb) cb(humanWonStory);
               return;
@@ -8965,6 +8967,7 @@ class StoryUI {
         game.story.opponentAggression = opp.aggression || 0.75;
         game.story.ballSpeedMultiplier = rules.ballSpeedMultiplier || 1.0;
         applyTheme(rules.theme || 'patio');
+        if (isFinalBattle(game.story.step || storyEngine.getCurrentStep())) epicStart(); else epicStop(true);
         players.forEach(p => { p.isStoryAlly = false; });
         game.story.allyMode = (rules.allies || []).length > 0;
         game.story.alliesLost = [];
@@ -9051,6 +9054,7 @@ class StoryUI {
       function exitStoryModeToMainMenu() {
         endExplore(); clearCast(); syncAvatarAppearance(); updatePlayerNameSprite(players[0]);
         game.story.active = false;
+        epicStop(true);
         applyTheme(userTheme());
         game.story.allyMode = false;
         players.forEach(p => { p.isStoryAlly = false; });
@@ -9140,7 +9144,7 @@ class StoryUI {
         const hudEl = document.getElementById('ex-hud'); if (hudEl) hudEl.classList.toggle('ex-open', !!EX.hudOpen);
       }
       function startExplore(step, chapter, flags, done) {
-        endExplore(); clearCast(); setBrianSkin(); sfx.init(); applyTheme('patio');
+        endExplore(); clearCast(); setBrianSkin(); sfx.init(); applyTheme('patio'); epicPreload();
         players.forEach((p, i) => { if (i) { p.outOfMatch = true; p.mesh.visible = false; } });
         const me = players[0]; me.outOfMatch = false; me.mesh.visible = true;
         EX = { step, chapter, done, x: 0, z: 14, face: Math.PI, npcs: [], talked: {}, flags: {}, finishing: false };
@@ -10525,6 +10529,68 @@ class StoryUI {
       document.getElementById('menu-btn-missions').addEventListener('click', openMissions);
       document.getElementById('menu-btn-style').addEventListener('click', openStyle);
       sanitizeStyle(); applyBallSkin(); applyTheme(userTheme()); progRefreshMissionsBadge(); missionsCheck();
+      // ======================================================================
+      // MÚSICA ÉPICA DE LA BATALLA FINAL DE CADA CAPÍTULO
+      // ======================================================================
+      const EPIC_SRC = 'audio/batalla_final.mp3', EPIC_VOL = 0.75;
+      let epicAudio = null, epicFade = null;
+      function epicPreload() {
+        if (epicAudio) return;
+        try { epicAudio = new Audio(EPIC_SRC); epicAudio.loop = true; epicAudio.preload = 'auto'; epicAudio.volume = 0; } catch (e) { epicAudio = null; }
+      }
+      function epicFadeTo(target, ms, done) {
+        clearInterval(epicFade); epicFade = null;
+        if (!epicAudio) return;
+        const start = epicAudio.volume, t0 = performance.now();
+        epicFade = setInterval(() => {
+          const k = Math.min(1, (performance.now() - t0) / ms);
+          epicAudio.volume = Math.max(0, Math.min(1, start + (target - start) * k));
+          if (k >= 1) { clearInterval(epicFade); epicFade = null; if (done) done(); }
+        }, 50);
+      }
+      function epicStart() {
+        if (sfx.musicMuted) return;
+        epicPreload();
+        if (!epicAudio) return;
+        sfx.epicActive = true;
+        try { epicAudio.currentTime = 0; } catch (e) {}
+        epicAudio.volume = 0;
+        const p = epicAudio.play();
+        if (p && p.catch) p.catch(() => { sfx.epicActive = false; });
+        epicFadeTo(EPIC_VOL, 1800);
+      }
+      function epicStop(fast) {
+        if (!epicAudio || !sfx.epicActive) { sfx.epicActive = false; return; }
+        epicFadeTo(0, fast ? 250 : 1400, () => { try { epicAudio.pause(); } catch (e) {} sfx.epicActive = false; });
+      }
+      // ¿Es la última partida del capítulo? (o está marcada con epic:true)
+      function isFinalBattle(step) {
+        if (step && step.epic === true) return true;
+        if (step && step.epic === false) return false;
+        try {
+          const ch = storyEngine.getCurrentChapter();
+          if (!ch) return false;
+          for (let i = storyEngine.stepIndex + 1; i < ch.steps.length; i++) {
+            let st = ch.steps[i];
+            if (typeof st === 'function') st = st(storyEngine.flags);
+            if (st && st.type === 'match') return false;
+          }
+          return true;
+        } catch (e) { return true; }
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (!epicAudio || !sfx.epicActive) return;
+        if (document.hidden) epicAudio.pause(); else if (!sfx.musicMuted) epicAudio.play().catch(() => {});
+      });
+      const progTickBase2 = window.progTick;
+      window.progTick = function (dt) {
+        progTickBase2(dt);
+        if (epicAudio && sfx.epicActive) {
+          if (sfx.musicMuted && !epicAudio.paused) epicAudio.pause();
+          else if (!sfx.musicMuted && epicAudio.paused && !document.hidden) epicAudio.play().catch(() => {});
+        }
+      };
+
       document.getElementById('menu-btn-characters').addEventListener('click', openCharacters);
       document.getElementById('menu-btn-achievements').addEventListener('click', openAchievements);
       progRefreshMenu();

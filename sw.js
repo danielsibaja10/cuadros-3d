@@ -1,6 +1,6 @@
 // Service worker de Cuadros 3D.
 // Sube el número de versión cuando quieras forzar que todos descarguen todo de nuevo.
-const CACHE = 'cuadros3d-v5';
+const CACHE = 'cuadros3d-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -21,6 +21,8 @@ self.addEventListener('fetch', e => {
   if (new URL(req.url).searchParams.has('chk')) return;
   // La tabla general (Firebase) siempre va directa a la red, sin copia guardada.
   if (/firebase/i.test(new URL(req.url).hostname)) return;
+  // El audio va directo a la red (el navegador lo guarda solo): así no se rompen las peticiones por tramos.
+  if (/\.(mp3|ogg|m4a|wav)$/i.test(new URL(req.url).pathname)) return;
   // La configuración siempre se pide a la red primero, para que un cambio se vea al momento.
   if (new URL(req.url).pathname.endsWith('/config.js')) {
     e.respondWith(fetch(req, { cache: 'no-store' }).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res; }).catch(() => caches.match(req)));
