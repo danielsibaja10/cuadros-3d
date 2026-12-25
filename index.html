@@ -7255,8 +7255,63 @@
             setScreenState('MAIN_MENU');
           }
         };
+        if (!forceTutorial && window.installNeeded && window.installNeeded()) { window.installShow(() => { if (window.onboardNeeded && window.onboardNeeded()) window.onboardStart(go); else go(); }); return; }
         if (!forceTutorial && window.onboardNeeded && window.onboardNeeded()) { window.onboardStart(go); return; }
         go();
+      };
+
+      // ============ INSTALAR LA APP (primera vez en celular) ============
+      let deferredInstall = null;
+      window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
+      window.addEventListener('appinstalled', () => { deferredInstall = null; const o = document.getElementById('install-overlay'); if (o) o.remove(); try { userSettings.installAsked = true; saveSettings(); } catch (x) {} });
+      const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) || window.navigator.standalone === true;
+      const isMobileUA = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+      window.installNeeded = () => {
+        if (userSettings.installAsked) return false;
+        if (isStandalone() || !isMobileUA()) return false;
+        const done = userSettings.onboardDone !== undefined ? userSettings.onboardDone : !!userSettings.tutorialSeen;
+        return !done; // solo jugadores nuevos
+      };
+      window.installShow = (next) => {
+        const old = document.getElementById('install-overlay'); if (old) old.remove();
+        const ua = navigator.userAgent;
+        const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua));
+        const inApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|Snapchat|TikTok|; wv\)/i.test(ua);
+        const url = location.origin + location.pathname;
+        const o = document.createElement('div');
+        o.id = 'install-overlay';
+        o.className = 'fixed inset-0 z-[56] bg-zinc-950/95 overflow-y-auto p-3 flex items-start sm:items-center justify-center';
+        document.body.appendChild(o);
+        const done = () => { try { userSettings.installAsked = true; saveSettings(); } catch (x) {} o.remove(); next(); };
+        const steps = inApp
+          ? [T('Toca los 3 puntos ⋮ (arriba a la derecha)', 'Tap the 3 dots ⋮ (top right)'), T('Elige «Abrir en Chrome» (o «Abrir en el navegador»)', 'Choose “Open in Chrome” (or “Open in browser”)'), T('Ya en Chrome: ⋮ → «Instalar app»', 'Then in Chrome: ⋮ → “Install app”')]
+          : ios
+            ? [T('Abre este enlace en Safari', 'Open this link in Safari'), T('Toca el botón Compartir ⬆️', 'Tap the Share button ⬆️'), T('Elige «Añadir a pantalla de inicio»', 'Choose “Add to Home Screen”')]
+            : [T('Toca los 3 puntos ⋮ de Chrome (arriba a la derecha)', 'Tap Chrome’s 3 dots ⋮ (top right)'), T('Elige «Instalar app» o «Añadir a pantalla de inicio»', 'Choose “Install app” or “Add to Home screen”'), T('Ábrelo desde el ícono: se ve a pantalla completa', 'Open it from the icon: full screen')];
+        o.innerHTML = `<div class="chalk-card max-w-sm w-full p-4 text-center">
+          <div class="font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest">${T('PRIMERA VEZ AQUÍ', 'FIRST TIME HERE')}</div>
+          <div class="font-display text-3xl leading-none mt-1">📲 ${T('INSTALA EL JUEGO', 'INSTALL THE GAME')}</div>
+          <p class="font-sport font-semibold text-sm mt-2">${T('Se juega mejor a pantalla completa, se abre desde un ícono y se actualiza solo.', 'Plays better full screen, opens from an icon and updates itself.')}</p>
+          <ol class="text-left mt-3 space-y-1.5">${steps.map((t, i) => `<li class="flex gap-2 items-start border-2 border-[#18181b] bg-white px-2 py-1.5"><span class="font-display text-xl leading-none text-[#ea580c]">${i + 1}</span><span class="font-sport font-bold text-sm">${t}</span></li>`).join('')}</ol>
+          <div class="mt-3 space-y-2">
+            <button id="inst-go" class="${deferredInstall && !inApp ? '' : 'hidden'} w-full arcade-btn bg-[#16a34a] text-white font-sport font-extrabold uppercase py-3 text-lg cursor-pointer">${T('INSTALAR AHORA', 'INSTALL NOW')}</button>
+            <button id="inst-copy" class="${inApp ? '' : 'hidden'} w-full arcade-btn bg-[#eab308] text-[#18181b] font-sport font-extrabold uppercase py-2 text-base cursor-pointer">${T('COPIAR ENLACE', 'COPY LINK')}</button>
+            <button id="inst-skip" class="w-full arcade-btn bg-white text-[#18181b] font-sport font-extrabold uppercase py-2 text-base cursor-pointer">${T('AHORA NO · JUGAR EN EL NAVEGADOR', 'NOT NOW · PLAY IN BROWSER')}</button>
+          </div>
+          <div class="font-mono-tech text-[9px] text-zinc-500 mt-2">${T('Esto solo se muestra una vez.', 'Shown only once.')}</div>
+        </div>`;
+        o.querySelector('#inst-skip').addEventListener('click', done);
+        o.querySelector('#inst-go').addEventListener('click', async () => {
+          if (!deferredInstall) return;
+          try { deferredInstall.prompt(); const r = await deferredInstall.userChoice; deferredInstall = null; if (r && r.outcome === 'accepted') { done(); return; } } catch (x) {}
+          o.querySelector('#inst-go').classList.add('hidden');
+        });
+        o.querySelector('#inst-copy').addEventListener('click', () => {
+          const b = o.querySelector('#inst-copy');
+          const ok = () => { b.textContent = T('¡ENLACE COPIADO! PÉGALO EN CHROME', 'LINK COPIED! PASTE IT IN CHROME'); };
+          try { navigator.clipboard.writeText(url).then(ok, () => { throw 0; }); }
+          catch (x) { const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (y) {} document.body.removeChild(ta); ok(); }
+        });
       };
 
       function initAvatarEditorUI() {
@@ -10809,7 +10864,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb9';
+      const APP_VER = 's2-fb11';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -11902,9 +11957,17 @@ class StoryUI {
         if (!epicAudio || !sfx.epicActive) return;
         if (document.hidden) epicAudio.pause(); else if (!sfx.musicMuted) epicAudio.play().catch(() => {});
       });
+      let mpEpicOn = false;
       const progTickBase2 = window.progTick;
       window.progTick = function (dt) {
         progTickBase2(dt);
+        // Multijugador: con 3 cuadros o menos suena la música épica de la batalla final
+        try {
+          const _co = document.getElementById('champion-overlay');
+          const wantEpic = mp.active && game.screenState === 'PLAYING' && game.maxLives > 0 && game.activeSquareCount <= 3 && !(_co && !_co.classList.contains('hidden'));
+          if (wantEpic && !mpEpicOn && !sfx.epicActive) { mpEpicOn = true; epicStart(); if (!game.__epicToast) { game.__epicToast = true; showEventToast('⚔ BATALLA FINAL', '¡Quedan 3 cuadros o menos!', 'Que suene la música épica', '#450a0a', '#fecaca'); } }
+          else if (!wantEpic && mpEpicOn) { mpEpicOn = false; epicStop(); if (game.activeSquareCount > 3) game.__epicToast = false; }
+        } catch (e) {}
         if (epicAudio && sfx.epicActive) {
           if (sfx.musicMuted && !epicAudio.paused) epicAudio.pause();
           else if (!sfx.musicMuted && epicAudio.paused && !document.hidden) epicAudio.play().catch(() => {});
