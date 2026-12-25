@@ -6823,11 +6823,15 @@
       }
 
       window.onIntroCompleted = function (forceTutorial) {
-        if (forceTutorial || !userSettings.tutorialSeen) {
-          setScreenState('TUTORIAL');
-        } else {
-          setScreenState('MAIN_MENU');
-        }
+        const go = () => {
+          if (forceTutorial || !userSettings.tutorialSeen) {
+            setScreenState('TUTORIAL');
+          } else {
+            setScreenState('MAIN_MENU');
+          }
+        };
+        if (!forceTutorial && window.onboardNeeded && window.onboardNeeded()) { window.onboardStart(go); return; }
+        go();
       };
 
       function initAvatarEditorUI() {
@@ -7172,7 +7176,7 @@
 
       function cleanupMultiplayer() {
         if (window.roomClose) window.roomClose();
-        clearTimeout(mp.joinTimer); clearInterval(mp.joinRetry);
+        clearTimeout(mp.joinTimer); clearInterval(mp.joinRetry); clearInterval(mp.hbTimer);
         const nb = document.getElementById('net-badge'); if (nb) nb.remove();
         mp.ballBuf = []; mp.lastSnapSeq = 0; mp.rtt = 0;
         mp.active = false;
@@ -7237,6 +7241,7 @@
 
       function handleClientIncomingMessage(msg) {
         if (!msg || !msg.type) return;
+        mp.lastHostMsg = performance.now();
         if (msg.type === 'LOBBY_UPDATE') {
           mp.remoteLobbyRoster = msg.roster;
           if (msg.mode) mp.selectedMode = msg.mode;
@@ -7261,7 +7266,7 @@
         } else if (msg.type === 'PONG') {
           const rtt = Math.round(performance.now() - msg.t);
           mp.rtt = mp.rtt ? Math.round(mp.rtt * 0.6 + rtt * 0.4) : rtt;
-          showNetBadge('📶 ' + mp.rtt + ' ms', mp.rtt);
+          if (game.screenState === 'PLAYING') showNetBadge('📶 ' + mp.rtt + ' ms', mp.rtt);
         } else if (msg.type === 'CHAT_MSG') {
           appendChatMessage(msg.sender || 'Sala', msg.text || '', false);
         } else if (msg.type === 'EMOTE_EVENT') {
@@ -7343,6 +7348,43 @@
         if (lbl) lbl.textContent = msg;
       }
 
+      function startHostHeartbeat() {
+        clearInterval(mp.hbTimer);
+        mp.lastHostMsg = performance.now();
+        let lastTick = performance.now();
+        mp.hbTimer = setInterval(() => {
+          if (!mp.active || mp.isHost) { clearInterval(mp.hbTimer); return; }
+          const now = performance.now();
+          // si la pestaña estuvo dormida (celular en segundo plano) no lo contamos como caída
+          if (now - lastTick > 4500) mp.lastHostMsg = now;
+          lastTick = now;
+          if (game.screenState !== 'PLAYING') sendToHost({ type: 'PING', t: now, rtt: mp.rtt || 0 });
+          if (now - (mp.lastHostMsg || now) > 8000) hostLost();
+        }, 2000);
+      }
+
+      function hostLost() {
+        if (!mp.active || mp.isHost) return;
+        cleanupMultiplayer();
+        ['mp-modal', 'options-modal', 'champion-overlay'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+        const lv = document.getElementById('mp-lobby-view'), ev = document.getElementById('mp-entry-view');
+        if (lv) lv.classList.add('hidden');
+        if (ev) ev.classList.remove('hidden');
+        setMpStatus('');
+        setScreenState('MAIN_MENU');
+        const old = document.getElementById('host-lost-overlay'); if (old) old.remove();
+        const o = document.createElement('div');
+        o.id = 'host-lost-overlay';
+        o.className = 'fixed inset-0 z-[70] bg-zinc-950/80 backdrop-blur-[2px] flex items-center justify-center p-4';
+        o.innerHTML = '<div class="chalk-card max-w-sm w-full p-5 text-center">' +
+          '<div class="text-5xl mb-2">📡</div>' +
+          '<div class="font-display text-3xl leading-none mb-2">' + T('CONEXIÓN PERDIDA', 'CONNECTION LOST') + '</div>' +
+          '<p class="font-sport font-semibold text-sm mb-4">' + T('Se perdió la conexión con el host. Te sacamos de la sala y volviste al menú.', 'The connection to the host was lost. You were removed from the room and returned to the menu.') + '</p>' +
+          '<button id="host-lost-ok" class="arcade-btn bg-[#16a34a] text-white w-full py-2 font-sport font-extrabold cursor-pointer">' + T('ENTENDIDO', 'OK') + '</button></div>';
+        document.body.appendChild(o);
+        document.getElementById('host-lost-ok').addEventListener('click', () => o.remove());
+      }
+
       function joinOnlineRoom(rawCode) {
         const code = (rawCode || '').trim().toUpperCase();
         if (code.length !== 4) {
@@ -7408,12 +7450,13 @@
               });
               conn.on('iceStateChanged', st => { if (st === 'failed') fail('No se pudo abrir la conexión directa entre los teléfonos (la red la bloquea). Prueba con los dos en el mismo Wi‑Fi.'); });
               conn.on('error', e => fail('Error de conexión (' + ((e && e.type) || e) + ').'));
-              conn.on('close', () => { if (!joined) fail('La sala cerró la conexión.'); else setMpStatus('Se perdió la conexión con el anfitrión.'); });
+              conn.on('close', () => { if (!joined) fail('La sala cerró la conexión.'); else hostLost(); });
               conn.on('data', data => {
                 if (!joined) {
                   joined = true; clearTimeout(mp.joinTimer); clearInterval(mp.joinRetry);
                   const lbl = document.getElementById('mp-guest-wait-label'); if (lbl) lbl.textContent = 'Esperando a que el anfitrión inicie la partida…';
                   setMpStatus('¡Entraste a la sala!');
+                  startHostHeartbeat();
                 }
                 handleClientIncomingMessage(data);
               });
@@ -9914,7 +9957,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb1';
+      const APP_VER = 's2-fb2';
       const FB = { ready: false, user: null, db: null, auth: null, err: '', syncing: false, lastSync: 0 };
       const fbConfigured = () => !!(FBCFG && FBCFG.apiKey && FBCFG.authDomain && FBCFG.databaseURL && FBCFG.appId);
       const fbLoadScript = (src) => new Promise((res, rej) => {
@@ -11098,6 +11141,108 @@ class StoryUI {
 
         renderer.render(scene, camera);
       }
+
+
+      // ============ BIENVENIDA (jugadores nuevos): cuenta Google + nombre + avatar ============
+      window.onboardNeeded = () => {
+        const done = userSettings.onboardDone !== undefined ? userSettings.onboardDone : !!userSettings.tutorialSeen;
+        return !done;
+      };
+      window.onboardStart = (next) => {
+        const old = document.getElementById('onboard-overlay'); if (old) old.remove();
+        const SHIRTS = ['#eab308', '#dc2626', '#1d4ed8', '#16a34a', '#ec4899', '#f8fafc', '#18181b', '#f97316', '#7c3aed', '#0ea5e9'];
+        const PANTS = ['#1e293b', '#1e3a8a', '#3f3f46', '#78350f', '#f8fafc', '#7f1d1d', '#14532d', '#581c87'];
+        const SKINS = ['#fde68a', '#f5c29b', '#d99b66', '#8d5524', '#5c3818', '#65a30d', '#38bdf8', '#a78bfa'];
+        const HAIRS = [['short', T('Corto', 'Short')], ['cap', T('Gorra', 'Cap')], ['long', T('Largo', 'Long')], ['ponytail', T('Cola', 'Ponytail')], ['afro', 'Afro'], ['shades', T('Gafas', 'Shades')]];
+        const A = userSettings.avatar;
+        let step = fbConfigured() ? 1 : 2, msg = '', busy = false;
+        const o = document.createElement('div');
+        o.id = 'onboard-overlay';
+        o.className = 'fixed inset-0 z-[54] bg-zinc-950/95 overflow-y-auto p-3 flex items-start sm:items-center justify-center';
+        document.body.appendChild(o);
+
+        const sw = (list, key) => list.map(h => '<button type="button" data-k="' + key + '" data-v="' + h + '" class="w-7 h-7 border-2 cursor-pointer ' + (A[key] === h ? 'border-[#16a34a] ring-2 ring-[#16a34a]' : 'border-[#18181b]') + '" style="background:' + h + '"></button>').join('');
+        const fig = () => '<svg viewBox="0 0 60 100" width="84" height="140" class="mx-auto">' +
+          '<rect x="14" y="36" width="32" height="34" rx="4" fill="' + A.shirt + '" stroke="#18181b" stroke-width="3"/>' +
+          '<rect x="16" y="70" width="12" height="26" fill="' + A.pants + '" stroke="#18181b" stroke-width="3"/>' +
+          '<rect x="32" y="70" width="12" height="26" fill="' + A.pants + '" stroke="#18181b" stroke-width="3"/>' +
+          '<circle cx="30" cy="22" r="14" fill="' + A.skin + '" stroke="#18181b" stroke-width="3"/>' +
+          '<circle cx="25" cy="21" r="2" fill="#18181b"/><circle cx="35" cy="21" r="2" fill="#18181b"/>' +
+          '<path d="M25 28 Q30 32 35 28" stroke="#18181b" stroke-width="2" fill="none"/></svg>';
+
+        const finish = () => {
+          const inp = o.querySelector('#ob-name');
+          let nm = ((inp && inp.value) || '').trim().toUpperCase().slice(0, 12);
+          A.name = nm || 'TÚ';
+          userSettings.onboardDone = true;
+          saveSettings();
+          const mi = document.getElementById('avatar-name-input'); if (mi) mi.value = A.name;
+          try { syncAvatarAppearance(); } catch (e) {}
+          if (window.cloudDirty) window.cloudDirty();
+          o.remove();
+          next();
+        };
+
+        const draw = () => {
+          const u = FB.user;
+          let body = '';
+          if (step === 1) {
+            if (u) {
+              body = '<div class="flex items-center gap-2 mb-3">' + (u.photoURL ? '<img src="' + esc(u.photoURL) + '" referrerpolicy="no-referrer" style="width:44px;height:44px;border-radius:50%;border:2px solid #18181b">' : '') +
+                '<div><div class="font-sport font-extrabold text-sm">' + esc(u.displayName || '') + '</div><div class="font-mono-tech text-[10px] text-zinc-600">' + esc(u.email || '') + '</div></div></div>' +
+                '<p class="font-sport font-semibold text-sm mb-3">✅ ' + T('¡Sesión iniciada! Tu progreso se guardará en la nube.', 'Signed in! Your progress will be saved to the cloud.') + '</p>' +
+                '<button id="ob-next" class="arcade-btn bg-[#16a34a] text-white w-full py-2.5 font-sport font-extrabold cursor-pointer">' + T('CONTINUAR →', 'CONTINUE →') + '</button>';
+            } else {
+              body = '<p class="font-sport font-semibold text-sm mb-3">' + T('Inicia sesión con Google para guardar tu progreso, recuperarlo en otro celular y aparecer en las tablas de clasificación. Si ya jugaste antes, aquí recuperas tu cuenta.', 'Sign in with Google to save your progress, restore it on another device and appear on the leaderboards. If you have played before, this restores your account.') + '</p>' +
+                '<button id="ob-google" ' + (busy ? 'disabled' : '') + ' class="arcade-btn bg-white w-full py-2.5 font-sport font-extrabold cursor-pointer">🔐 ' + (busy ? T('Conectando…', 'Connecting…') : T('Iniciar sesión con Google', 'Sign in with Google')) + '</button>' +
+                '<button id="ob-skip1" class="w-full mt-2 py-2 font-sport font-bold text-sm text-zinc-600 underline cursor-pointer">' + T('Ahora no, jugar sin cuenta', 'Not now, play without an account') + '</button>' +
+                '<div class="font-mono-tech text-[10px] text-zinc-500 mt-2">' + T('Puedes iniciar sesión después desde ⚙️ Cuenta.', 'You can sign in later from ⚙️ Account.') + '</div>';
+            }
+          } else {
+            body = '<div class="grid grid-cols-3 gap-2 items-center mb-3"><div>' + fig() + '</div><div class="col-span-2">' +
+              '<label class="block font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-0.5">' + T('Tu apodo en cancha', 'Your court nickname') + '</label>' +
+              '<input id="ob-name" type="text" maxlength="12" value="' + esc(A.name && A.name !== 'TÚ' ? A.name : '') + '" placeholder="' + T('ESCRIBE TU NOMBRE', 'TYPE YOUR NAME') + '" class="w-full bg-white border-2 border-[#18181b] px-2.5 py-1.5 font-sport font-bold text-lg uppercase text-[#18181b] focus:outline-none" />' +
+              '<div class="font-mono-tech text-[10px] text-zinc-500 mt-1">' + T('Así te verán los demás en línea.', 'This is how others will see you online.') + '</div></div></div>' +
+              '<div class="font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1">' + T('Camiseta', 'Shirt') + '</div><div class="flex flex-wrap gap-1.5 mb-2">' + sw(SHIRTS, 'shirt') + '</div>' +
+              '<div class="font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1">' + T('Pantalón', 'Pants') + '</div><div class="flex flex-wrap gap-1.5 mb-2">' + sw(PANTS, 'pants') + '</div>' +
+              '<div class="font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1">' + T('Piel', 'Skin') + '</div><div class="flex flex-wrap gap-1.5 mb-2">' + sw(SKINS, 'skin') + '</div>' +
+              '<div class="font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1">' + T('Peinado', 'Hair') + '</div><div class="flex flex-wrap gap-1.5 mb-3">' +
+              HAIRS.map(h => '<button type="button" data-hair="' + h[0] + '" class="px-2 py-1 border-2 border-[#18181b] font-sport font-bold text-xs cursor-pointer ' + (A.hairStyle === h[0] ? 'bg-[#16a34a] text-white' : 'bg-white') + '">' + h[1] + '</button>').join('') + '</div>' +
+              '<button id="ob-done" class="arcade-btn bg-[#16a34a] text-white w-full py-2.5 font-sport font-extrabold cursor-pointer">' + T('¡LISTO, A JUGAR!', "DONE, LET'S PLAY!") + '</button>' +
+              '<div class="font-mono-tech text-[10px] text-zinc-500 mt-2">' + T('Más ropa, peinados y estilos se desbloquean al subir de nivel. Edítalo cuando quieras en el menú: TU JUGADOR.', 'More outfits, hairstyles and styles unlock as you level up. Edit it anytime in the menu: YOUR PLAYER.') + '</div>';
+          }
+          o.innerHTML = '<div class="chalk-card w-full max-w-md p-4 my-4">' +
+            '<div class="flex items-center justify-between border-b-2 border-[#18181b] pb-2 mb-3"><div class="font-display text-3xl leading-none">' + (step === 1 ? T('¡BIENVENIDO!', 'WELCOME!') : T('CREA TU JUGADOR', 'CREATE YOUR PLAYER')) + '</div>' +
+            '<div class="font-mono-tech text-[10px] text-zinc-600">' + (fbConfigured() ? (step === 1 ? '1' : '2') + ' / 2' : '') + '</div></div>' +
+            body + (msg ? '<div class="font-mono-tech text-[11px] text-red-700 mt-2">' + esc(msg) + '</div>' : '') + '</div>';
+        };
+
+        o.addEventListener('click', async e => {
+          const t = e.target.closest('button'); if (!t) return;
+          if (t.id === 'ob-google') {
+            if (busy) return;
+            busy = true; msg = ''; draw();
+            try { await fbSignIn(); } catch (err) { msg = fbErrText(err); }
+            busy = false;
+            const nm = (FB.user && FB.user.displayName) || '';
+            if (FB.user && (!A.name || A.name === 'TÚ') && nm) A.name = nm.split(' ')[0].toUpperCase().slice(0, 12);
+            draw();
+          } else if (t.id === 'ob-next' || t.id === 'ob-skip1') { step = 2; msg = ''; draw(); }
+          else if (t.id === 'ob-done') finish();
+          else if (t.dataset.k) {
+            const inp = o.querySelector('#ob-name'), keep = inp ? inp.value : '';
+            A[t.dataset.k] = t.dataset.v; saveSettings(); try { syncAvatarAppearance(); } catch (er) {}
+            draw(); const i2 = o.querySelector('#ob-name'); if (i2) i2.value = keep;
+          } else if (t.dataset.hair) {
+            const inp = o.querySelector('#ob-name'), keep = inp ? inp.value : '';
+            A.hairStyle = t.dataset.hair; saveSettings(); try { syncAvatarAppearance(); } catch (er) {}
+            draw(); const i2 = o.querySelector('#ob-name'); if (i2) i2.value = keep;
+          }
+        });
+        o.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ob-name') finish(); e.stopPropagation(); });
+        draw();
+        if (fbConfigured()) fbInit().then(() => { if (step === 1 && document.getElementById('onboard-overlay')) { draw(); } }).catch(() => { step = 2; draw(); });
+      };
 
       window.onload = function () {
         resizeAvatarPreview();
