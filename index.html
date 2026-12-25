@@ -744,6 +744,16 @@
           </div>
 
           <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
+            <div><div class="text-sm font-bold text-[#18181b]">Cuenta y nube</div><div class="font-mono-tech text-[10px] text-zinc-500">Guarda tu progreso con Google</div></div>
+            <button id="opt-account-btn" type="button" class="bg-[#16a34a] hover:bg-green-700 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">☁️ ABRIR</button>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
+            <div><div class="text-sm font-bold text-[#18181b]">Reportar o sugerir</div><div class="font-mono-tech text-[10px] text-zinc-500">Problemas e ideas para el juego</div></div>
+            <button id="opt-feedback-btn" type="button" class="bg-[#7c3aed] hover:bg-violet-700 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">ENVIAR</button>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t-2 border-zinc-200">
             <div><div class="text-sm font-bold text-[#18181b]">Guía interactiva</div><div class="font-mono-tech text-[10px] text-zinc-500">Consejos en tu próxima partida</div></div>
             <button id="opt-coach-btn" type="button" class="bg-[#0ea5e9] hover:bg-sky-500 border-2 border-[#18181b] px-3 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer">REPETIR</button>
           </div>
@@ -9456,7 +9466,7 @@ class StoryUI {
         if (raw) { const p = JSON.parse(raw); prog = { ...progDefault(), ...p, c: { ...progDefault().c, ...(p.c || {}) } }; }
       } catch (e) {}
       let progSaveAcc = 0;
-      function progSave() { try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch (e) {} }
+      function progSave() { try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch (e) {} if (window.cloudDirty) window.cloudDirty(); }
 
       function progLevelInfo(xp) {
         let lvl = 1, rem = xp;
@@ -9844,6 +9854,72 @@ class StoryUI {
       const fmtTime = sec => { const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h > 0 ? `${h} h ${m % 60} min` : `${m} min`; };
       const topOf = map => { let k = null, v = 0; Object.keys(map).forEach(n => { if (map[n] > v) { v = map[n]; k = n; } }); return k ? `${k} (${v})` : '—'; };
 
+      // ======================================================================
+      // FIREBASE: SESIÓN CON GOOGLE, NUBE, TABLAS Y REPORTES
+      // ======================================================================
+      const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
+        ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
+      const APP_VER = 's2-fb1';
+      const FB = { ready: false, user: null, db: null, auth: null, err: '', syncing: false, lastSync: 0 };
+      const fbConfigured = () => !!(FBCFG && FBCFG.apiKey && FBCFG.authDomain && FBCFG.databaseURL && FBCFG.appId);
+      const fbLoadScript = (src) => new Promise((res, rej) => {
+        const el = document.createElement('script'); el.src = src; el.onload = res;
+        el.onerror = () => rej(new Error('No se pudo cargar ' + src.split('/').pop()));
+        document.head.appendChild(el);
+      });
+      let fbInitP = null;
+      function fbInit() {
+        if (fbInitP) return fbInitP;
+        if (!fbConfigured()) return Promise.reject(new Error('Falta la configuración de Firebase en config.js'));
+        const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+        fbInitP = (window.firebase && window.firebase.apps ? Promise.resolve()
+          : fbLoadScript(base + 'firebase-app-compat.js').then(() => Promise.all([fbLoadScript(base + 'firebase-auth-compat.js'), fbLoadScript(base + 'firebase-database-compat.js')])))
+          .then(() => new Promise((resolve) => {
+            if (!firebase.apps.length) firebase.initializeApp(FBCFG);
+            FB.auth = firebase.auth(); FB.db = firebase.database(); FB.ready = true;
+            let first = true;
+            FB.auth.onAuthStateChanged(u => {
+              FB.user = u;
+              try { localStorage.setItem('cuadros3d_fb_signed', u ? '1' : ''); } catch (e) {}
+              if (window.__acctDraw) window.__acctDraw();
+              if (u) { ensureWeek(); cloudSync(false).catch(() => {}); }
+              if (first) { first = false; resolve(); }
+            });
+          }))
+          .catch(e => { fbInitP = null; FB.err = (e && e.message) || String(e); throw e; });
+        return fbInitP;
+      }
+      async function fbSignIn() {
+        await fbInit();
+        const provider = new firebase.auth.GoogleAuthProvider();
+        try { await FB.auth.signInWithPopup(provider); }
+        catch (e) {
+          const c = e && e.code;
+          if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment') await FB.auth.signInWithRedirect(provider);
+          else if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return;
+          else throw e;
+        }
+      }
+      const fbErrText = (e) => {
+        const c = e && e.code, m = (e && e.message) || '';
+        if (c === 'auth/unauthorized-domain') return T('Dominio no autorizado: agrega tu dirección de GitHub Pages en Firebase → Authentication → Settings → Authorized domains.', 'Unauthorized domain: add your site in Firebase → Authentication → Settings → Authorized domains.');
+        if (c === 'auth/operation-not-allowed') return T('El inicio con Google no está activado en Firebase (Authentication → Sign-in method).', 'Google sign-in is not enabled in Firebase (Authentication → Sign-in method).');
+        if (/permission_denied/i.test(m) || /permission denied/i.test(m)) return T('Permiso denegado: revisa que publicaste las reglas nuevas de Firebase.', 'Permission denied: make sure you published the new Firebase rules.');
+        return m || T('Error desconocido', 'Unknown error');
+      };
+
+      // ---------- Semana ----------
+      function ensureWeek() {
+        const k = weekKey();
+        if (!prog.wk || prog.wk.key !== k) { prog.wk = { key: k, xp0: prog.xp, elims0: prog.c.elims, wins0: prog.c.wins, saves0: prog.c.saves }; progSave(); }
+        return prog.wk;
+      }
+      function prevWeekKey() {
+        const p = weekKey().split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2] - 7);
+        return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+      }
+
+      // ---------- Tablas ----------
       function progRecord() {
         return {
           name: String((userSettings.avatar && userSettings.avatar.name) || 'JUGADOR').slice(0, 16),
@@ -9852,25 +9928,207 @@ class StoryUI {
           minutes: Math.floor(prog.c.seconds / 60), ts: Date.now()
         };
       }
+      function weeklyRecord() {
+        const w = ensureWeek(), r = progRecord();
+        return { name: r.name, level: r.level, xp: Math.max(0, prog.xp - w.xp0), elims: Math.max(0, prog.c.elims - w.elims0), wins: Math.max(0, prog.c.wins - w.wins0), saves: Math.max(0, prog.c.saves - w.saves0), ts: r.ts };
+      }
       let lastPublish = 0;
       function progPublish(force) {
-        if (!GLOBAL_STATS_URL || !prog.share || !navigator.onLine) return Promise.resolve(false);
+        if (!FB.user || !prog.share) return Promise.resolve(false);
         if (!force && Date.now() - lastPublish < 20000) return Promise.resolve(false);
         lastPublish = Date.now();
-        if (!prog.pid) { prog.pid = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); progSave(); }
-        return fetch(`${GLOBAL_STATS_URL}/players/${prog.pid}.json`, { method: 'PUT', body: JSON.stringify(progRecord()), keepalive: true })
-          .then(r => r.ok).catch(() => false);
+        const up = {};
+        up['leaderboard/all/' + FB.user.uid] = progRecord();
+        up['leaderboard/weekly/' + weekKey() + '/' + FB.user.uid] = weeklyRecord();
+        return FB.db.ref().update(up).then(() => true).catch(e => { FB.err = fbErrText(e); return false; });
       }
       function progLeave() {
-        if (!GLOBAL_STATS_URL || !prog.pid) return Promise.resolve();
-        return fetch(`${GLOBAL_STATS_URL}/players/${prog.pid}.json`, { method: 'DELETE' }).catch(() => {});
+        if (!FB.user) return Promise.resolve();
+        const up = {};
+        up['leaderboard/all/' + FB.user.uid] = null;
+        up['leaderboard/weekly/' + weekKey() + '/' + FB.user.uid] = null;
+        return FB.db.ref().update(up).catch(() => {});
       }
-      function progFetchBoard() {
-        return fetch(`${GLOBAL_STATS_URL}/players.json`).then(r => { if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Permiso denegado: revisa las reglas de Firebase' : 'Error ' + r.status); return r.json(); }).then(obj => Object.keys(obj || {}).map(k => ({ id: k, ...obj[k] })));
+      function progFetchBoard(scope) {
+        const path = scope === 'weekly' ? 'leaderboard/weekly/' + weekKey() : 'leaderboard/all';
+        return FB.db.ref(path).once('value').then(s => { const o = s.val() || {}; return Object.keys(o).map(k => ({ id: k, ...o[k] })); });
+      }
+      async function weeklyRewardCheck() {
+        if (!FB.user) return;
+        const pk = prevWeekKey();
+        prog.wkr = prog.wkr || {};
+        if (prog.wkr[pk] !== undefined) return;
+        const snap = await FB.db.ref('leaderboard/weekly/' + pk).once('value'), o = snap.val() || {};
+        const arr = Object.keys(o).map(k => ({ id: k, xp: o[k].xp || 0 })).sort((a, b) => b.xp - a.xp);
+        const rank = arr.findIndex(r => r.id === FB.user.uid) + 1;
+        prog.wkr[pk] = rank || 0; progSave();
+        if (rank >= 1 && rank <= 3) {
+          const xp = [0, 400, 250, 150][rank];
+          prog.xtitles = prog.xtitles || {}; prog.xtitles.weeklytop = Date.now();
+          progAddXP(xp);
+          progPill('🏅 ' + T('Top ', 'Top ') + rank + T(' de la semana pasada', ' last week') + ' (+' + xp + ' XP)');
+          progCheck();
+        }
       }
 
+      // ---------- Nube ----------
+      const hasProgress = () => prog.xp > 0 || prog.c.matches > 0;
+      function cloudPayload() {
+        return { v: 1, ts: Date.now(), xp: prog.xp, level: progLevelInfo(prog.xp).level,
+          data: JSON.stringify({ prog, style: userSettings.style || {}, avatar: userSettings.avatar || {}, touchLayout: userSettings.touchLayout || null }) };
+      }
+      let cloudTimer = null;
+      window.cloudDirty = () => { if (!FB.user || FB.syncing) return; clearTimeout(cloudTimer); cloudTimer = setTimeout(() => cloudUpload().catch(() => {}), 15000); };
+      async function cloudUpload() {
+        if (!FB.user) return false;
+        const pl = cloudPayload();
+        await FB.db.ref('users/' + FB.user.uid + '/save').set(pl);
+        prog.cloud = { uid: FB.user.uid, ts: pl.ts };
+        try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch (e) {}
+        FB.lastSync = Date.now();
+        if (window.__acctDraw) window.__acctDraw();
+        return true;
+      }
+      function mergeProg(a, b) {
+        const hi = a.xp >= b.xp ? a : b, lo = hi === a ? b : a, out = JSON.parse(JSON.stringify(hi));
+        out.c = out.c || {};
+        Object.keys(lo.c || {}).forEach(k => { out.c[k] = Math.max(out.c[k] || 0, lo.c[k] || 0); });
+        ['skills', 'saveMap', 'elimMap'].forEach(m => { out[m] = out[m] || {}; Object.keys(lo[m] || {}).forEach(k => { out[m][k] = Math.max(out[m][k] || 0, lo[m][k] || 0); }); });
+        out.ach = out.ach || {};
+        Object.keys(lo.ach || {}).forEach(k => { out.ach[k] = Math.min(out.ach[k] || Infinity, lo.ach[k]); });
+        out.xtitles = Object.assign({}, lo.xtitles, out.xtitles); out.wkr = Object.assign({}, lo.wkr, out.wkr);
+        out.share = a.share || b.share; out.pid = out.pid || lo.pid;
+        return out;
+      }
+      function applyCloudData(cd, cloudTs) {
+        prog = { ...progDefault(), ...cd.prog, c: { ...progDefault().c, ...(cd.prog.c || {}) } };
+        prog.cloud = { uid: FB.user.uid, ts: cloudTs };
+        if (cd.style) userSettings.style = cd.style;
+        if (cd.avatar) userSettings.avatar = Object.assign(userSettings.avatar || {}, cd.avatar);
+        if (cd.touchLayout) userSettings.touchLayout = cd.touchLayout;
+        try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch (e) {}
+        saveSettings();
+        setTimeout(() => location.reload(), 300);
+      }
+      async function cloudSync(manual) {
+        if (!FB.user || FB.syncing) return;
+        FB.syncing = true;
+        try {
+          const c = (await FB.db.ref('users/' + FB.user.uid + '/save').once('value')).val();
+          if (!c) { await cloudUpload(); return; }
+          let cd; try { cd = JSON.parse(c.data); } catch (e) { await cloudUpload(); return; }
+          const linked = prog.cloud && prog.cloud.uid === FB.user.uid && prog.cloud.ts === c.ts;
+          if (linked) { await cloudUpload(); return; }
+          if (!hasProgress()) { applyCloudData(cd, c.ts); return; }
+          cloudConflict(c, cd);
+        } catch (e) { FB.err = fbErrText(e); if (manual) progPill('☁️ ' + FB.err); }
+        finally { FB.syncing = false; if (window.__acctDraw) window.__acctDraw(); }
+      }
+      function cloudConflict(c, cd) {
+        const o = progOverlay('cloud-overlay');
+        const lv = x => progLevelInfo(x).level;
+        o.innerHTML = `<div class="chalk-card max-w-md mx-auto p-4 mt-8">
+          <div class="font-display text-2xl leading-none">☁️ ${T('PROGRESO ENCONTRADO', 'PROGRESS FOUND')}</div>
+          <p class="font-sport font-semibold text-sm mt-2">${T('Tu cuenta ya tiene progreso en la nube y este dispositivo también tiene el suyo. ¿Cuál quieres usar?', 'Your account already has cloud progress and this device has its own. Which one do you want to use?')}</p>
+          <div class="grid grid-cols-2 gap-2 mt-3 font-mono-tech text-[11px]">
+            <div class="border-2 border-[#18181b] bg-white p-2"><b>${T('NUBE', 'CLOUD')}</b><br>${T('Nivel', 'Level')} ${lv(cd.prog.xp)} · ${cd.prog.xp} XP<br>${(cd.prog.c && cd.prog.c.matches) || 0} ${T('partidas', 'matches')}</div>
+            <div class="border-2 border-[#18181b] bg-white p-2"><b>${T('ESTE DISPOSITIVO', 'THIS DEVICE')}</b><br>${T('Nivel', 'Level')} ${lv(prog.xp)} · ${prog.xp} XP<br>${prog.c.matches} ${T('partidas', 'matches')}</div>
+          </div>
+          <button data-c="merge" class="arcade-btn bg-[#16a34a] text-white w-full mt-3 py-2 font-sport font-extrabold cursor-pointer">${T('Combinar los dos (recomendado)', 'Merge both (recommended)')}</button>
+          <button data-c="cloud" class="arcade-btn bg-white w-full mt-2 py-2 font-sport font-extrabold cursor-pointer">${T('Usar la nube', 'Use the cloud')}</button>
+          <button data-c="device" class="arcade-btn bg-white w-full mt-2 py-2 font-sport font-extrabold cursor-pointer">${T('Usar este dispositivo', 'Use this device')}</button></div>`;
+        o.addEventListener('click', async e => {
+          const b = e.target.closest('[data-c]'); if (!b) return;
+          const k = b.dataset.c;
+          o.remove();
+          try {
+            if (k === 'cloud') applyCloudData(cd, c.ts);
+            else if (k === 'device') { await cloudUpload(); progPill('☁️ ' + T('Guardado en la nube', 'Saved to the cloud')); }
+            else { prog = mergeProg(prog, cd.prog); await cloudUpload(); progPill('☁️ ' + T('Progreso combinado', 'Progress merged')); setTimeout(() => location.reload(), 500); }
+          } catch (err) { progPill('☁️ ' + fbErrText(err)); }
+        });
+      }
+
+      // ---------- Cuenta ----------
+      function openAccount() {
+        const o = progOverlay('acct-overlay');
+        let confirmDel = false, msg = '';
+        const draw = () => {
+          const u = FB.user, ok = fbConfigured();
+          let body;
+          if (!ok) body = `<p class="font-sport font-semibold text-sm">${T('Falta la configuración de Firebase en config.js.', 'Firebase configuration is missing in config.js.')}</p>`;
+          else if (!FB.ready) body = `<p class="font-sport font-semibold text-sm">${T('Conectando…', 'Connecting…')}</p>`;
+          else if (!u) body = `<p class="font-sport font-semibold text-sm">${T('Inicia sesión para guardar tu progreso en la nube, jugar en otro dispositivo, aparecer en las tablas y reportar problemas.', 'Sign in to back up your progress, play on another device, join the leaderboards and send reports.')}</p>
+            <button id="acct-in" class="arcade-btn bg-white w-full mt-3 py-2 font-sport font-extrabold cursor-pointer">🔐 ${T('Iniciar sesión con Google', 'Sign in with Google')}</button>`;
+          else body = `<div class="flex items-center gap-2 mb-2">${u.photoURL ? `<img src="${esc(u.photoURL)}" referrerpolicy="no-referrer" style="width:40px;height:40px;border-radius:50%;border:2px solid #18181b">` : ''}<div class="min-w-0"><div class="font-sport font-bold text-base truncate">${esc(u.displayName || '')}</div><div class="font-mono-tech text-[10px] text-zinc-600 truncate">${esc(u.email || '')}</div></div></div>
+            <div class="font-mono-tech text-[10px] text-zinc-700 mb-2">☁️ ${FB.syncing ? T('Sincronizando…', 'Syncing…') : (FB.lastSync ? T('Guardado a las ', 'Saved at ') + new Date(FB.lastSync).toLocaleTimeString() : T('Listo para sincronizar', 'Ready to sync'))}</div>
+            <button id="acct-sync" class="arcade-btn bg-[#16a34a] text-white w-full py-2 font-sport font-extrabold cursor-pointer">${T('Sincronizar ahora', 'Sync now')}</button>
+            <button id="acct-out" class="arcade-btn bg-white w-full mt-2 py-2 font-sport font-extrabold cursor-pointer">${T('Cerrar sesión', 'Sign out')}</button>
+            <button id="acct-del" class="w-full mt-3 py-1.5 border-2 border-red-700 text-red-700 font-sport font-extrabold text-xs cursor-pointer">${confirmDel ? T('⚠ TOCA DE NUEVO PARA BORRAR', '⚠ TAP AGAIN TO DELETE') : T('Borrar mis datos de la nube', 'Delete my cloud data')}</button>`;
+          o.innerHTML = `<div class="chalk-card max-w-md mx-auto p-4 mt-6">
+            <div class="flex items-center justify-between border-b-2 border-[#18181b] pb-2 mb-3"><div class="font-display text-3xl leading-none">${T('CUENTA Y NUBE', 'ACCOUNT & CLOUD')}</div><button id="acct-close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold px-3 py-1 text-sm cursor-pointer">✕</button></div>
+            ${body}${msg ? `<div class="font-mono-tech text-[11px] text-red-700 mt-2">${esc(msg)}</div>` : ''}
+            <div class="font-mono-tech text-[9px] text-zinc-500 mt-3 leading-snug">${T('Se guarda tu progreso, estilo y ajustes de botones. Nunca se comparten tu correo ni tus datos de cuenta: en las tablas solo aparece tu nombre de jugador.', 'Your progress, style and button layout are saved. Your email and account details are never shared: leaderboards only show your player name.')}</div></div>`;
+        };
+        window.__acctDraw = () => { if (document.getElementById('acct-overlay')) draw(); };
+        o.addEventListener('click', async e => {
+          if (e.target.closest('#acct-close')) { o.remove(); window.__acctDraw = null; return; }
+          try {
+            if (e.target.closest('#acct-in')) { msg = ''; await fbSignIn(); }
+            else if (e.target.closest('#acct-sync')) { msg = ''; await cloudSync(true); if (FB.err) msg = FB.err; }
+            else if (e.target.closest('#acct-out')) { await fbSignOut(); }
+            else if (e.target.closest('#acct-del')) {
+              if (!confirmDel) { confirmDel = true; draw(); return; }
+              await FB.db.ref('users/' + FB.user.uid).remove(); await progLeave(); prog.cloud = null; prog.share = false; progSave();
+              confirmDel = false; msg = T('Datos de la nube borrados.', 'Cloud data deleted.');
+            }
+          } catch (err) { msg = fbErrText(err); }
+          draw();
+        });
+        draw();
+        if (fbConfigured() && !FB.ready) fbInit().then(draw).catch(err => { msg = fbErrText(err); draw(); });
+      }
+      const fbSignOut = () => (FB.auth ? FB.auth.signOut() : Promise.resolve());
+
+      // ---------- Reportes e ideas ----------
+      function openFeedback() {
+        const o = progOverlay('fb-overlay');
+        const draw = () => {
+          const signed = !!FB.user;
+          o.innerHTML = `<div class="chalk-card max-w-md mx-auto p-4 mt-6">
+            <div class="flex items-center justify-between border-b-2 border-[#18181b] pb-2 mb-3"><div class="font-display text-3xl leading-none">${T('REPORTAR O SUGERIR', 'REPORT OR SUGGEST')}</div><button id="fb-close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold px-3 py-1 text-sm cursor-pointer">✕</button></div>
+            ${!fbConfigured() ? `<p class="font-sport font-semibold text-sm">${T('Falta la configuración de Firebase en config.js.', 'Firebase configuration is missing in config.js.')}</p>`
+              : !signed ? `<p class="font-sport font-semibold text-sm">${T('Inicia sesión para poder enviar mensajes.', 'Sign in to send messages.')}</p><button id="fb-signin" class="arcade-btn bg-white w-full mt-3 py-2 font-sport font-extrabold cursor-pointer">🔐 ${T('Iniciar sesión con Google', 'Sign in with Google')}</button>`
+              : `<select id="fb-type" class="w-full border-2 border-[#18181b] bg-white p-1.5 font-sport font-bold text-sm"><option value="bug">🐞 ${T('Un problema', 'A bug')}</option><option value="idea">💡 ${T('Una idea', 'An idea')}</option><option value="other">💬 ${T('Otro', 'Other')}</option></select>
+                 <textarea id="fb-text" maxlength="500" rows="5" class="w-full border-2 border-[#18181b] bg-white p-2 mt-2 font-sport font-semibold text-sm" placeholder="${T('Cuéntanos qué pasó o qué te gustaría (qué dispositivo usas ayuda mucho)…', 'Tell us what happened or what you would like (your device model helps a lot)…')}"></textarea>
+                 <button id="fb-send" class="arcade-btn bg-[#16a34a] text-white w-full mt-2 py-2 font-sport font-extrabold cursor-pointer">${T('Enviar', 'Send')}</button>`}
+            <div id="fb-msg" class="font-mono-tech text-[11px] mt-2"></div></div>`;
+        };
+        window.__acctDraw = () => { if (document.getElementById('fb-overlay')) draw(); };
+        o.addEventListener('click', async e => {
+          const say = (t, bad) => { const m = document.getElementById('fb-msg'); if (m) { m.textContent = t; m.style.color = bad ? '#b91c1c' : '#15803d'; } };
+          if (e.target.closest('#fb-close')) { o.remove(); window.__acctDraw = null; return; }
+          if (e.target.closest('#fb-signin')) { try { await fbSignIn(); } catch (err) { say(fbErrText(err), true); } return; }
+          if (e.target.closest('#fb-send')) {
+            const text = (document.getElementById('fb-text').value || '').trim();
+            if (text.length < 3) { say(T('Escribe un poco más.', 'Please write a bit more.'), true); return; }
+            try {
+              await FB.db.ref('feedback').push({ uid: FB.user.uid, name: progRecord().name, type: document.getElementById('fb-type').value, text: text.slice(0, 500), ts: Date.now(), ver: APP_VER, ua: String(navigator.userAgent).slice(0, 150) });
+              say(T('¡Enviado! Gracias.', 'Sent! Thank you.'));
+              document.getElementById('fb-text').value = '';
+            } catch (err) { say(fbErrText(err), true); }
+          }
+        });
+        draw();
+        if (fbConfigured() && !FB.ready) fbInit().then(draw).catch(() => draw());
+      }
+
+            document.getElementById('opt-account-btn').addEventListener('click', openAccount);
+      document.getElementById('opt-feedback-btn').addEventListener('click', openFeedback);
+      try { if (localStorage.getItem('cuadros3d_fb_signed') === '1' && fbConfigured()) setTimeout(() => fbInit().catch(() => {}), 2500); } catch (e) {}
+
       function openStats() {
-        let tab = 'me', sortKey = 'xp', board = null, boardErr = false, boardMsg = '';
+        let tab = 'me', sortKey = 'xp', board = null, boardErr = false, boardMsg = '', scope = 'all';
         const o = progOverlay('stats-overlay');
         const li0 = () => progLevelInfo(prog.xp);
         const card = (l, v) => `<div class="border-2 border-[#18181b] bg-white px-2.5 py-1.5"><div class="font-mono-tech text-[10px] text-zinc-500 uppercase">${l}</div><div class="font-display text-xl leading-tight">${v}</div></div>`;
@@ -9891,35 +10149,47 @@ class StoryUI {
           <div class="grid grid-cols-1 gap-1.5 mt-1.5">${card('Rival más eliminado', esc(topOf(prog.elimMap)))}${card('Compañero más rescatado', esc(topOf(prog.saveMap)))}</div>`;
         };
         const boardView = () => {
-          if (!GLOBAL_STATS_URL) {
-            return `<div class="border-2 border-[#18181b] bg-[#fef9c3] p-3 font-sport font-semibold text-sm leading-snug">La tabla general todavía no está conectada. Para activarla, el creador del juego solo tiene que pegar la URL de una base de datos de Firebase en <b>GLOBAL_STATS_URL</b> dentro de <b>index.html</b>. Mientras tanto, tus estadísticas se guardan en este dispositivo.</div>`;
-          }
-          const sorts = [['xp', 'NIVEL'], ['wins', 'VICTORIAS'], ['elims', 'BAJAS'], ['saves', 'RESCATES'], ['ach', 'LOGROS']];
+          if (!fbConfigured()) return `<div class="border-2 border-[#18181b] bg-[#fef9c3] p-3 font-sport font-semibold text-sm leading-snug">${T('La tabla general necesita la configuración de Firebase (config.js).', 'The leaderboard needs the Firebase configuration (config.js).')}</div>`;
+          if (!FB.ready) return `<div class="font-mono-tech text-xs text-zinc-600 p-3">${boardErr ? esc(boardMsg) : T('Conectando…', 'Connecting…')}</div>`;
+          if (!FB.user) return `<div class="border-2 border-[#18181b] bg-[#fef9c3] p-3"><div class="font-sport font-semibold text-sm leading-snug mb-2">${T('Inicia sesión con Google para ver la tabla y unirte.', 'Sign in with Google to view the table and join.')}</div><button id="st-signin" type="button" class="border-2 border-[#18181b] bg-white px-3 py-1.5 font-sport font-extrabold text-sm cursor-pointer">🔐 ${T('Iniciar sesión', 'Sign in')}</button>${boardMsg ? '<div class="font-mono-tech text-[10px] text-red-700 mt-2">' + esc(boardMsg) + '</div>' : ''}</div>`;
+          const sorts = scope === 'weekly'
+            ? [['xp', 'XP'], ['elims', T('BAJAS', 'KILLS')], ['wins', T('VICTORIAS', 'WINS')], ['saves', T('RESCATES', 'SAVES')]]
+            : [['xp', T('NIVEL', 'LEVEL')], ['wins', T('VICTORIAS', 'WINS')], ['elims', T('BAJAS', 'KILLS')], ['saves', T('RESCATES', 'SAVES')], ['ach', T('LOGROS', 'ACHIEVEMENTS')]];
           const join = prog.share
-            ? `<button id="st-leave" type="button" class="border-2 border-[#18181b] bg-white px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">Salir de la tabla</button>`
-            : `<button id="st-join" type="button" class="border-2 border-[#18181b] bg-[#16a34a] text-white px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">Unirme a la tabla general</button>`;
+            ? `<button id="st-leave" type="button" class="border-2 border-[#18181b] bg-white px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">${T('Salir de la tabla', 'Leave the table')}</button>`
+            : `<button id="st-join" type="button" class="border-2 border-[#18181b] bg-[#16a34a] text-white px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">${T('Unirme a la tabla general', 'Join the leaderboard')}</button>`;
           let rows = '';
-          if (board === null) rows = `<div class="font-mono-tech text-xs text-zinc-600 p-3">${boardErr ? 'No se pudo cargar la tabla. ' + esc(boardMsg || 'Revisa tu conexión.') : 'Cargando…'}</div>`;
-          else if (!board.length) rows = `<div class="font-mono-tech text-xs text-zinc-600 p-3">Aún no hay jugadores. ¡Sé el primero en unirte!</div>`;
+          if (board === null) rows = `<div class="font-mono-tech text-xs text-zinc-600 p-3">${boardErr ? T('No se pudo cargar la tabla. ', 'Could not load the table. ') + esc(boardMsg) : T('Cargando…', 'Loading…')}</div>`;
+          else if (!board.length) rows = `<div class="font-mono-tech text-xs text-zinc-600 p-3">${T('Aún no hay jugadores. ¡Sé el primero en unirte!', 'No players yet. Be the first to join!')}</div>`;
           else {
             const sorted = board.slice().sort((a, b) => (b[sortKey] || 0) - (a[sortKey] || 0) || (b.xp || 0) - (a.xp || 0)).slice(0, 50);
             rows = sorted.map((r, i) => {
-              const me = r.id === prog.pid;
-              const val = sortKey === 'xp' ? `Nv. ${r.level || 1}` : (r[sortKey] || 0);
+              const me = FB.user && r.id === FB.user.uid;
+              const val = sortKey === 'xp' ? (scope === 'weekly' ? '+' + (r.xp || 0) + ' XP' : T('Nv. ', 'Lv. ') + (r.level || 1)) : (r[sortKey] || 0);
               return `<div class="flex items-center gap-2 border-2 border-[#18181b] ${me ? 'bg-[#fef9c3]' : 'bg-white'} px-2 py-1 mb-1">
                 <span class="font-display text-lg w-7 text-center">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
-                <span class="font-sport font-bold text-base flex-1 min-w-0 truncate">${esc(r.name || 'JUGADOR')}${me ? ' (tú)' : ''}</span>
-                <span class="font-mono-tech text-[10px] text-zinc-500 hidden sm:inline">Nv.${r.level || 1} · ${r.wins || 0}V</span>
+                <span class="font-sport font-bold text-base flex-1 min-w-0 truncate">${esc(r.name || 'JUGADOR')}${me ? ' (' + T('tú', 'you') + ')' : ''}</span>
+                <span class="font-mono-tech text-[10px] text-zinc-500 hidden sm:inline">${T('Nv.', 'Lv.')}${r.level || 1} · ${r.wins || 0}${T('V', 'W')}</span>
                 <span class="font-display text-lg">${val}</span></div>`;
             }).join('');
           }
-          return `<div class="flex items-center justify-between gap-2 mb-1.5">${join}<div class="font-mono-tech text-[10px] text-zinc-500">Se muestra tu nombre y tus stats</div></div>${boardMsg && !boardErr ? '<div class="font-mono-tech text-[10px] text-red-600 mb-1">' + esc(boardMsg) + '</div>' : ''}
-            <div class="flex gap-1.5 overflow-x-auto pb-1.5 mb-1">${sorts.map(s => `<button type="button" data-sort="${s[0]}" class="shrink-0 border-2 border-[#18181b] ${s[0] === sortKey ? 'bg-[#eab308]' : 'bg-white'} px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">${s[1]}</button>`).join('')}</div>${rows}`;
+          return `<div class="flex gap-1.5 mb-1.5">${[['all', T('HISTÓRICA', 'ALL-TIME')], ['weekly', T('ESTA SEMANA', 'THIS WEEK')]].map(x => `<button type="button" data-scope="${x[0]}" class="flex-1 border-2 border-[#18181b] ${x[0] === scope ? 'bg-[#eab308]' : 'bg-white'} px-2 py-1 font-sport font-extrabold text-xs cursor-pointer">${x[1]}</button>`).join('')}</div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">${join}<div class="font-mono-tech text-[10px] text-zinc-500">${T('Se muestra tu nombre y tus stats', 'Your name and stats are shown')}</div></div>
+            ${scope === 'weekly' ? `<div class="font-mono-tech text-[10px] text-zinc-500 mb-1.5">${T('El top 3 de cada semana gana XP y el título «Top Semanal».', 'The weekly top 3 earn XP and the “Weekly Top” title.')}</div>` : ''}
+            ${boardMsg ? '<div class="font-mono-tech text-[10px] text-red-700 mb-1">' + esc(boardMsg) + '</div>' : ''}
+            <div class="flex gap-1.5 overflow-x-auto pb-1.5 mb-1">${sorts.map(x => `<button type="button" data-sort="${x[0]}" class="shrink-0 border-2 border-[#18181b] ${x[0] === sortKey ? 'bg-[#eab308]' : 'bg-white'} px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">${x[1]}</button>`).join('')}</div>${rows}`;
         };
         const loadBoard = () => {
-          if (!GLOBAL_STATS_URL) return;
-          board = null; boardErr = false; render();
-          progPublish(true).then(ok => { if (prog.share && ok === false) boardMsg = 'No se pudo guardar tus stats (revisa las reglas de Firebase)'; return progFetchBoard(); }).then(b => { board = b; render(); }).catch(err => { boardErr = true; boardMsg = (err && err.message) || ''; render(); });
+          if (!fbConfigured()) return;
+          board = null; boardErr = false; boardMsg = ''; render();
+          fbInit().then(() => {
+            if (!FB.user) { board = []; render(); return null; }
+            return progPublish(true).then(ok => {
+              if (prog.share && ok === false) boardMsg = FB.err || T('No se pudieron guardar tus stats', 'Could not save your stats');
+              weeklyRewardCheck().catch(() => {});
+              return progFetchBoard(scope);
+            });
+          }).then(b => { if (b) { board = b; render(); } }).catch(err => { boardErr = true; boardMsg = fbErrText(err); render(); });
         };
         const render = () => {
           const li = li0(), pct = li.max ? 100 : Math.round(li.cur / li.need * 100);
@@ -9937,7 +10207,9 @@ class StoryUI {
           const t = e.target.closest('[data-st]');
           if (t) { tab = t.dataset.st; if (tab === 'board') loadBoard(); else render(); return; }
           const s = e.target.closest('[data-sort]'); if (s) { sortKey = s.dataset.sort; render(); return; }
-          if (e.target.closest('#st-join')) { prog.share = true; progSave(); loadBoard(); return; }
+          if (e.target.closest('#st-signin')) { fbSignIn().then(loadBoard).catch(err => { boardMsg = fbErrText(err); render(); }); return; }
+          const sc = e.target.closest('[data-scope]'); if (sc) { scope = sc.dataset.scope; if (scope === 'weekly' && sortKey === 'ach') sortKey = 'xp'; loadBoard(); return; }
+          if (e.target.closest('#st-join')) { if (!FB.user) return; prog.share = true; progSave(); loadBoard(); return; }
           if (e.target.closest('#st-leave')) { prog.share = false; progSave(); progLeave().then(loadBoard); return; }
         });
         render();
@@ -10201,7 +10473,7 @@ class StoryUI {
       const TITLES = {
         first_blood: ['El Primero', 'The First'], throne: ['Rey del Patio', 'King of the Yard'], same3: ['Compañero Fiel', 'Loyal Partner'], win1: ['Campeón', 'Champion'],
         streak6: ['Imparable', 'Unstoppable'], skills13: ['Erudito de Poderes', 'Power Scholar'], win5: ['Pentacampeón', 'Five-time Champ'], storydone: ['Leyenda del Patio', 'Yard Legend'],
-        one_life: ['Una Vida, Una Gloria', 'One Life, One Glory'], win25: ['Inmortal', 'Immortal'], platinum: ['Platino', 'Platinum'], lvl30: ['Dios del Patio', 'God of the Yard']
+        one_life: ['Una Vida, Una Gloria', 'One Life, One Glory'], win25: ['Inmortal', 'Immortal'], platinum: ['Platino', 'Platinum'], lvl30: ['Dios del Patio', 'God of the Yard'], weeklytop: ['Top Semanal', 'Weekly Top']
       };
       STYLE_OPTS.ball.forEach(o => { if (o[3]) PROG_UNLOCKS.push({ lv: o[3], kind: 'ball', val: o[0], label: 'Pelota: ' + o[1][0] }); });
       STYLE_OPTS.trail.forEach(o => { if (o[3]) PROG_UNLOCKS.push({ lv: o[3], kind: 'trail', val: o[0], label: 'Estela: ' + o[1][0] }); });
@@ -10220,13 +10492,13 @@ class StoryUI {
         const s = style(), L = window.progLevel();
         ['ball', 'trail', 'celeb'].forEach(k => { if (lockOf(k, s[k]) > L) s[k] = STYLE_OPTS[k][0][0]; });
         if (s.theme !== 'random' && lockOf('theme', s.theme) > L) s.theme = 'patio';
-        if (s.title && !prog.ach[s.title]) s.title = '';
+        if (s.title && !(prog.ach[s.title] || (prog.xtitles && prog.xtitles[s.title]))) s.title = '';
       }
       function applyBallSkin() {
         const o = STYLE_OPTS.ball.find(b => b[0] === style().ball) || STYLE_OPTS.ball[0];
         ballMat.color.setHex(o[2]);
       }
-      window.progTitleText = () => { const id = style().title; return (id && TITLES[id] && prog.ach[id]) ? T(TITLES[id][0], TITLES[id][1]) : null; };
+      window.progTitleText = () => { const id = style().title; return (id && TITLES[id] && (prog.ach[id] || (prog.xtitles && prog.xtitles[id]))) ? T(TITLES[id][0], TITLES[id][1]) : null; };
 
       // Estela de la pelota
       const TRAIL_N = PERF_MODE === 'saver' ? 14 : 26;
@@ -10298,7 +10570,7 @@ class StoryUI {
             ${sec(T('ESTELA', 'TRAIL'), STYLE_OPTS.trail.map(b => chip('trail', b[0], T(b[1][0], b[1][1]), b[3], st.trail)).join(''))}
             ${sec(T('CELEBRACIÓN AL ELIMINAR', 'ELIMINATION CELEBRATION'), STYLE_OPTS.celeb.map(b => chip('celeb', b[0], T(b[1][0], b[1][1]), b[3], st.celeb)).join(''))}
             ${sec(T('ESCENARIO', 'ARENA'), chip('theme', 'random', T('Aleatorio', 'Random'), 0, st.theme) + Object.keys(THEMES).map(k => chip('theme', k, T(THEMES[k].n[0], THEMES[k].n[1]), THEMES[k].lv, st.theme)).join(''))}
-            ${sec(T('TÍTULO (se gana con logros)', 'TITLE (earned with achievements)'), chip('title', '', T('Ninguno', 'None'), 0, st.title) + Object.keys(TITLES).map(id => chip('title', id, T(TITLES[id][0], TITLES[id][1]), prog.ach[id] ? 0 : 999, st.title)).join(''))}
+            ${sec(T('TÍTULO (se gana con logros)', 'TITLE (earned with achievements)'), chip('title', '', T('Ninguno', 'None'), 0, st.title) + Object.keys(TITLES).map(id => chip('title', id, T(TITLES[id][0], TITLES[id][1]), (prog.ach[id] || (prog.xtitles && prog.xtitles[id])) ? 0 : 999, st.title)).join(''))}
           </div>`;
         };
         o.addEventListener('click', e => {
