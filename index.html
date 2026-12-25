@@ -550,6 +550,23 @@
           </button>
         </div>
         <div class="mt-2.5 grid grid-cols-3 gap-2.5">
+          <button id="menu-btn-shop" type="button" class="arcade-btn bg-[#d97706] hover:bg-amber-500 text-white py-2 px-2 text-left cursor-pointer relative">
+            <div class="font-display text-base sm:text-lg leading-none">🪙 TIENDA</div>
+            <div id="menu-shop-sub" class="font-mono-tech text-[9px] text-amber-100 mt-0.5">0 monedas</div>
+            <span id="menu-shop-badge" class="hidden absolute -top-2 -right-1 w-5 h-5 rounded-full bg-[#dc2626] text-white border-2 border-[#18181b] font-mono-tech text-[10px] font-bold flex items-center justify-center">!</span>
+          </button>
+          <button id="menu-btn-pass" type="button" class="arcade-btn bg-[#db2777] hover:bg-pink-500 text-white py-2 px-2 text-left cursor-pointer relative">
+            <div class="font-display text-base sm:text-lg leading-none">⭐ PASE</div>
+            <div id="menu-pass-sub" class="font-mono-tech text-[9px] text-pink-100 mt-0.5">Temporada 1</div>
+            <span id="menu-pass-badge" class="hidden absolute -top-2 -right-1 w-5 h-5 rounded-full bg-[#dc2626] text-white border-2 border-[#18181b] font-mono-tech text-[10px] font-bold flex items-center justify-center">!</span>
+          </button>
+          <button id="menu-btn-daily" type="button" class="arcade-btn bg-[#dc2626] hover:bg-red-500 text-white py-2 px-2 text-left cursor-pointer relative">
+            <div class="font-display text-base sm:text-lg leading-none">🎯 RETO DIARIO</div>
+            <div id="menu-daily-sub" class="font-mono-tech text-[9px] text-red-100 mt-0.5">¡Nuevo reto!</div>
+            <span id="menu-daily-badge" class="hidden absolute -top-2 -right-1 w-5 h-5 rounded-full bg-[#eab308] text-[#18181b] border-2 border-[#18181b] font-mono-tech text-[10px] font-bold flex items-center justify-center">!</span>
+          </button>
+        </div>
+        <div class="mt-2.5 grid grid-cols-3 gap-2.5">
           <button id="menu-btn-characters" type="button" class="arcade-btn bg-[#7c3aed] hover:bg-violet-500 text-white py-2 px-2 text-left cursor-pointer">
             <div class="font-display text-base sm:text-lg leading-none">PERSONAJES</div>
             <div class="font-mono-tech text-[9px] text-violet-100 mt-0.5">Poderes y lore</div>
@@ -594,8 +611,9 @@
           <div class="mb-3 bg-white border-2 border-[#18181b] px-2.5 py-1.5">
             <div class="flex items-center justify-between"><span id="menu-level-badge" class="font-display text-xl leading-none">NIVEL 1</span><span id="menu-rank-text" class="font-sport font-bold text-sm uppercase text-[#ea580c]">Novato</span></div>
             <div class="h-2.5 bg-zinc-200 border-2 border-[#18181b] mt-1"><div id="menu-xp-bar" class="h-full bg-[#16a34a]" style="width:0%"></div></div>
-            <div id="menu-xp-text" class="font-mono-tech text-[10px] text-zinc-600 mt-0.5">0 / 100 XP</div>
+            <div class="flex items-center justify-between mt-0.5"><div id="menu-xp-text" class="font-mono-tech text-[10px] text-zinc-600">0 / 100 XP</div><div id="menu-coins" class="font-mono-tech text-[11px] font-bold text-[#b45309]">🪙 0</div></div>
           </div>
+          <button id="avatar-costume-btn" type="button" class="arcade-btn w-full bg-[#7c3aed] hover:bg-violet-500 text-white py-1.5 px-3 mb-2 cursor-pointer flex items-center justify-between"><span class="font-display text-base leading-none">👔 TRAJE</span><span id="avatar-costume-name" class="font-mono-tech text-[10px] font-bold">Ninguno</span></button>
           <div class="w-full h-40 bg-[#4ea8de] border-2 border-[#18181b] relative overflow-hidden mb-3">
             <canvas id="avatar-preview-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
           </div>
@@ -3058,6 +3076,192 @@
         return tex;
       }
 
+      // ======================================================================
+      // TRAJES COMPLETOS (se codifican como hairStyle 'cos_<id>' para viajar por multijugador)
+      // ======================================================================
+      const COSTUMES = {
+        esmeralda: { es: 'Justiciero Esmeralda', en: 'Emerald Vigilante', ico: '🦸', shirt: '#047857', pants: '#064e3b', boots: '#022c22', head: 'mask', hc: '#047857', eye: '#f8fafc', cape: '#065f46', sleeves: 1, gloves: '#022c22',
+          torso(g, W, H) { g.fillStyle = '#fde047'; g.beginPath(); g.moveTo(W / 2 + 8, 38); g.lineTo(W / 2 - 18, 96); g.lineTo(W / 2 - 2, 96); g.lineTo(W / 2 - 10, 140); g.lineTo(W / 2 + 22, 82); g.lineTo(W / 2 + 4, 82); g.closePath(); g.fill(); g.fillStyle = '#fde047'; g.fillRect(0, 196, W, 22); } },
+        ninja: { es: 'Ninja de Sombra', en: 'Shadow Ninja', ico: '🥷', shirt: '#18181b', pants: '#0a0a0a', boots: '#0a0a0a', head: 'mask', hc: '#111113', eye: '#fde68a', sleeves: 1, gloves: '#0a0a0a', band: '#dc2626',
+          torso(g, W, H) { g.fillStyle = '#dc2626'; g.fillRect(0, 196, W, 26); g.fillStyle = '#27272a'; g.fillRect(W / 2 - 4, 40, 8, 150); } },
+        astro: { es: 'Astronauta Cósmico', en: 'Cosmic Astronaut', ico: '🚀', shirt: '#f1f5f9', pants: '#e2e8f0', boots: '#64748b', head: 'helmet', sleeves: 1, gloves: '#94a3b8', pack: '#cbd5e1',
+          torso(g, W, H) { g.fillStyle = '#94a3b8'; g.fillRect(W / 2 - 34, 70, 68, 50); g.fillStyle = '#ef4444'; g.fillRect(W / 2 - 26, 78, 14, 14); g.fillStyle = '#22c55e'; g.fillRect(W / 2 - 6, 78, 14, 14); g.fillStyle = '#3b82f6'; g.fillRect(W / 2 + 14, 78, 14, 14); g.fillStyle = '#ef4444'; g.fillRect(0, 150, W, 8); g.fillStyle = '#3b82f6'; g.fillRect(0, 162, W, 8); } },
+        robot: { es: 'Robot Cromado', en: 'Chrome Robot', ico: '🤖', shirt: '#cbd5e1', pants: '#94a3b8', boots: '#475569', head: 'robot', sleeves: 1, gloves: '#475569', metal: 1,
+          torso(g, W, H) { g.strokeStyle = '#64748b'; g.lineWidth = 4; g.strokeRect(W / 2 - 46, 50, 92, 120); g.beginPath(); g.moveTo(W / 2, 50); g.lineTo(W / 2, 170); g.moveTo(W / 2 - 46, 110); g.lineTo(W / 2 + 46, 110); g.stroke(); ['#22d3ee', '#f43f5e', '#facc15'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(W / 2 - 22 + i * 22, 80, 7, 0, 7); g.fill(); }); } },
+        dino: { es: 'Dino Fiestero', en: 'Party Dino', ico: '🦖', shirt: '#16a34a', pants: '#15803d', boots: '#166534', head: 'dino', sleeves: 1, gloves: '#16a34a', tail: '#16a34a', spike: '#f97316',
+          torso(g, W, H) { g.fillStyle = '#fde68a'; g.beginPath(); g.ellipse(W / 2, 120, 34, 70, 0, 0, 7); g.fill(); } },
+        pirata: { es: 'Pirata Capitán', en: 'Pirate Captain', ico: '🏴‍☠️', shirt: '#b91c1c', pants: '#1f2937', boots: '#292524', head: 'pirate', sleeves: 1, gloves: '#292524',
+          torso(g, W, H) { g.fillStyle = '#f8fafc'; g.fillRect(W / 2 - 18, 36, 36, 120); g.fillStyle = '#fbbf24'; [60, 90, 120, 150].forEach(y => { g.beginPath(); g.arc(W / 2 - 26, y, 5, 0, 7); g.arc(W / 2 + 26, y, 5, 0, 7); g.fill(); }); g.fillStyle = '#292524'; g.fillRect(0, 196, W, 20); g.fillStyle = '#fbbf24'; g.fillRect(W / 2 - 12, 196, 24, 20); } },
+        mago: { es: 'Mago Místico', en: 'Mystic Wizard', ico: '🧙', shirt: '#6d28d9', pants: '#5b21b6', boots: '#312e81', head: 'wizard', sleeves: 1, gloves: '#fde68a', robe: '#6d28d9',
+          torso(g, W, H) { g.fillStyle = '#fde047'; for (let i = 0; i < 22; i++) { const x = (i * 97) % W, y = 20 + (i * 53) % 190; g.beginPath(); g.arc(x, y, i % 3 ? 3 : 5, 0, 7); g.fill(); } g.fillStyle = '#fbbf24'; g.fillRect(0, 190, W, 10); } },
+        faraon: { es: 'Faraón Eterno', en: 'Eternal Pharaoh', ico: '👑', shirt: '#fbbf24', pants: '#f8fafc', boots: '#b45309', head: 'nemes', sleeves: 0, gloves: null,
+          torso(g, W, H) { g.fillStyle = '#1d4ed8'; g.beginPath(); g.ellipse(W / 2, 54, 70, 38, 0, 0, Math.PI); g.fill(); g.fillStyle = '#22d3ee'; g.beginPath(); g.ellipse(W / 2, 54, 52, 26, 0, 0, Math.PI); g.fill(); g.fillStyle = '#fbbf24'; g.beginPath(); g.ellipse(W / 2, 54, 34, 16, 0, 0, Math.PI); g.fill(); } },
+        chef: { es: 'Chef Supremo', en: 'Supreme Chef', ico: '👨‍🍳', shirt: '#f8fafc', pants: '#334155', boots: '#18181b', head: 'chef', sleeves: 1, gloves: '#f8fafc',
+          torso(g, W, H) { g.fillStyle = '#cbd5e1'; [56, 90, 124, 158].forEach(y => { g.beginPath(); g.arc(W / 2 - 14, y, 5, 0, 7); g.arc(W / 2 + 14, y, 5, 0, 7); g.fill(); }); g.fillStyle = '#ef4444'; g.fillRect(W / 2 - 40, 36, 80, 6); } },
+        tiburon: { es: 'Tiburón Mascota', en: 'Shark Mascot', ico: '🦈', shirt: '#475569', pants: '#475569', boots: '#334155', head: 'shark', sleeves: 1, gloves: '#475569', tail: '#475569',
+          torso(g, W, H) { g.fillStyle = '#f1f5f9'; g.beginPath(); g.ellipse(W / 2, 130, 40, 80, 0, 0, 7); g.fill(); g.strokeStyle = '#334155'; g.lineWidth = 3; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(W / 2 - 24, 80 + i * 20); g.lineTo(W / 2 - 10, 86 + i * 20); g.stroke(); } } },
+        fantasma: { es: 'Fantasma Legendario', en: 'Legendary Ghost', ico: '👻', shirt: '#f8fafc', pants: '#f8fafc', boots: '#f8fafc', head: 'ghost', sleeves: 1, gloves: null, skirt: '#f8fafc', glow: 1, torso() {} },
+        alien: { es: 'Alien Intergaláctico', en: 'Galactic Alien', ico: '👽', shirt: '#7c3aed', pants: '#4c1d95', skin: '#86efac', boots: '#18181b', head: 'alien', sleeves: 1, gloves: '#86efac', torso(g, W, H) { g.strokeStyle = '#a78bfa'; g.lineWidth = 3; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(W / 2 - 40, 50 + i * 26); g.lineTo(W / 2 + 40, 50 + i * 26); g.stroke(); } } },
+        caballero: { es: 'Caballero Dorado', en: 'Golden Knight', ico: '⚔️', shirt: '#eab308', pants: '#a16207', boots: '#854d0e', head: 'knight', sleeves: 1, gloves: '#ca8a04', cape: '#b91c1c', pads: '#fbbf24', metal: 1, emi: '#6b4a00',
+          torso(g, W, H) { g.strokeStyle = '#a16207'; g.lineWidth = 4; g.beginPath(); g.moveTo(W / 2, 40); g.lineTo(W / 2, 190); g.stroke(); g.fillStyle = '#a16207'; for (let y = 54; y < 190; y += 24) { g.beginPath(); g.arc(W / 2 - 26, y, 4, 0, 7); g.arc(W / 2 + 26, y, 4, 0, 7); g.fill(); } g.fillStyle = '#b91c1c'; g.fillRect(0, 196, W, 18); } },
+        unicornio: { es: 'Unicornio Arcoíris', en: 'Rainbow Unicorn', ico: '🦄', shirt: '#fdf2f8', pants: '#fce7f3', boots: '#f9a8d4', head: 'unicorn', sleeves: 1, gloves: '#f9a8d4',
+          torso(g, W, H) { ['#f43f5e', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a78bfa'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, 56 + i * 22, W, 22); }); g.fillStyle = '#fdf2f8'; g.beginPath(); g.ellipse(W / 2, 120, 52, 70, 0, 0, 7); g.fill(); g.fillStyle = '#f472b6'; g.font = '44px sans-serif'; g.textAlign = 'center'; g.fillText('★', W / 2, 138); } },
+        dorado: { es: 'Leyenda Dorada', en: 'Golden Legend', ico: '🏆', shirt: '#fbbf24', pants: '#f59e0b', skin: '#fcd34d', boots: '#b45309', head: 'crown', sleeves: 1, gloves: '#fbbf24', cape: '#fbbf24', metal: 2, halo: 1, emi: '#9a6a00',
+          torso(g, W, H) { g.fillStyle = '#fff7cc'; g.font = 'bold 70px sans-serif'; g.textAlign = 'center'; g.fillText('★', W / 2, 120); g.fillStyle = '#b45309'; g.fillRect(0, 196, W, 16); } },
+        muneco: { es: 'Muñeco de Nieve', en: 'Snowman', ico: '⛄', shirt: '#f1f5f9', pants: '#e2e8f0', skin: '#f8fafc', boots: '#334155', head: 'snowman', sleeves: 1, gloves: '#18181b',
+          torso(g, W, H) { g.fillStyle = '#18181b'; [70, 110, 150].forEach(y => { g.beginPath(); g.arc(W / 2, y, 8, 0, 7); g.fill(); }); g.fillStyle = '#dc2626'; g.fillRect(0, 22, W, 22); } }
+      };
+
+      function costumeApply(id, c) {
+        const D = COSTUMES[id]; if (!D) return false;
+        const T3 = THREE;
+        const std = (col, o) => new T3.MeshStandardMaterial(Object.assign({ color: col, roughness: 0.55 }, o || {}));
+        const add = (parent, mesh, x, y, z) => { if (x !== undefined) mesh.position.set(x, y, z); parent.add(mesh); c.nodes.push(mesh); return mesh; };
+        const sph = (r, mat, ws, hs, p0, pl, t0, tl) => new T3.Mesh(new T3.SphereGeometry(r, ws || 18, hs || 14, p0, pl, t0, tl), mat);
+        const metal = D.metal === 2 ? { metalness: 0.3, roughness: 0.35 } : D.metal ? { metalness: 0.25, roughness: 0.4 } : {};
+        c.bodyMat.color.set(D.shirt); c.legsMat.color.set(D.pants);
+        if (D.metal) { c.bodyMat.metalness = metal.metalness; c.bodyMat.roughness = metal.roughness; c.legsMat.metalness = metal.metalness; c.legsMat.roughness = metal.roughness; }
+        if (D.emi) { c.bodyMat.emissive.set(D.emi); c.legsMat.emissive.set(D.emi); }
+        if (D.skin) c.setSkin(D.skin);
+        c.shoeMat.color.set(D.boots || '#f8fafc');
+        if (D.sleeves) { c.armL.material = c.bodyMat; c.armR.material = c.bodyMat; }
+        // Textura del torso
+        if (D.torso) {
+          const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+          const g = cv.getContext('2d'); g.fillStyle = D.shirt; g.fillRect(0, 0, 256, 256);
+          D.torso(g, 256, 256);
+          const tex = new T3.CanvasTexture(cv); tex.wrapS = T3.RepeatWrapping; tex.offset.x = 0.5;
+          const tm = std('#ffffff', Object.assign({ map: tex, emissive: D.emi || '#000000', emissiveIntensity: 0.55 }, metal)); c.torso.material = tm; c.costumeTorsoMat = tm;
+        }
+        const HG = c.headGroup, root = c.bodyRoot;
+        // Guantes y botas
+        if (D.gloves) [c.armL, c.armR].forEach(a => add(a, sph(0.085, std(D.gloves)), 0, -0.29, 0));
+        if (D.boots && D.head !== 'ghost') [c.legLGroup, c.legRGroup].forEach(l => { const b = new T3.Mesh(new T3.CylinderGeometry(0.118, 0.12, 0.24, 12), std(D.boots)); add(l, b, 0, -0.6, 0); });
+        // Capa
+        if (D.cape) { const cape = new T3.Mesh(new T3.BoxGeometry(0.52, 0.92, 0.035), std(D.cape, Object.assign({ side: T3.DoubleSide }, D.metal ? metal : {}))); add(root, cape, 0, 1.0, -0.31); cape.rotation.x = 0.1; }
+        // Hombreras
+        if (D.pads) [-1, 1].forEach(s => add(root, sph(0.13, std(D.pads, metal)), s * 0.35, 1.47, 0));
+        // Mochila
+        if (D.pack) add(root, new T3.Mesh(new T3.BoxGeometry(0.34, 0.46, 0.18), std(D.pack)), 0, 1.2, -0.3);
+        // Cola
+        if (D.tail) { for (let i = 0; i < 4; i++) { const seg = new T3.Mesh(new T3.ConeGeometry(0.13 - i * 0.026, 0.28, 10), std(D.tail)); add(root, seg, 0, 0.78 - i * 0.04, -0.3 - i * 0.2); seg.rotation.x = -Math.PI / 2 - 0.12; } }
+        // Falda / túnica
+        if (D.robe) add(root, new T3.Mesh(new T3.CylinderGeometry(0.3, 0.44, 0.62, 18), std(D.robe)), 0, 0.62, 0);
+        if (D.skirt) add(root, new T3.Mesh(new T3.CylinderGeometry(0.3, 0.52, 1.15, 20, 1, true), std(D.skirt, { side: T3.DoubleSide, emissive: '#cbd5e1', emissiveIntensity: 0.25, transparent: true, opacity: 0.92 })), 0, 0.5, 0);
+        // Banda ninja
+        if (D.band) { const br = new T3.Mesh(new T3.TorusGeometry(0.245, 0.03, 8, 24), std(D.band)); br.rotation.x = Math.PI / 2; add(HG, br, 0, 1.84, 0); add(HG, new T3.Mesh(new T3.BoxGeometry(0.06, 0.2, 0.02), std(D.band)), 0.05, 1.76, -0.27); add(HG, new T3.Mesh(new T3.BoxGeometry(0.06, 0.16, 0.02), std(D.band)), -0.04, 1.74, -0.28); }
+        // Cabeza
+        const hc = D.hc || D.shirt, eyeMat = col => std(col, { emissive: col, emissiveIntensity: 0.4 });
+        const maskBase = col => add(HG, sph(0.254, std(col, metal)), 0, 1.74, 0);
+        switch (D.head) {
+          case 'mask': {
+            maskBase(hc);
+            [-1, 1].forEach(s => { const e = sph(0.058, eyeMat(D.eye || '#fff')); e.scale.set(1.5, 0.7, 0.4); e.rotation.z = -s * 0.3; add(HG, e, s * 0.085, 1.77, 0.222); });
+            break;
+          }
+          case 'helmet': {
+            add(HG, sph(0.3, std('#bfe3ff', { transparent: true, opacity: 0.3, roughness: 0.05, metalness: 0.2 })), 0, 1.75, 0);
+            const ring = new T3.Mesh(new T3.TorusGeometry(0.25, 0.045, 8, 22), std('#e2e8f0')); ring.rotation.x = Math.PI / 2; add(HG, ring, 0, 1.52, 0);
+            const ant = new T3.Mesh(new T3.CylinderGeometry(0.012, 0.012, 0.16, 6), std('#94a3b8')); add(HG, ant, 0.2, 2.0, 0); add(HG, sph(0.025, eyeMat('#ef4444')), 0.2, 2.09, 0);
+            break;
+          }
+          case 'robot': {
+            add(HG, new T3.Mesh(new T3.BoxGeometry(0.5, 0.46, 0.46), std(D.shirt, metal)), 0, 1.74, 0);
+            [-1, 1].forEach(s => add(HG, new T3.Mesh(new T3.BoxGeometry(0.11, 0.07, 0.03), eyeMat('#22d3ee')), s * 0.1, 1.77, 0.235));
+            add(HG, new T3.Mesh(new T3.BoxGeometry(0.22, 0.03, 0.03), eyeMat('#22d3ee')), 0, 1.66, 0.235);
+            add(HG, new T3.Mesh(new T3.CylinderGeometry(0.012, 0.012, 0.2, 6), std('#64748b')), 0, 2.07, 0); add(HG, sph(0.04, eyeMat('#ef4444')), 0, 2.19, 0);
+            [-1, 1].forEach(s => add(HG, new T3.Mesh(new T3.CylinderGeometry(0.06, 0.06, 0.08, 10), std('#475569')), s * 0.28, 1.74, 0));
+            break;
+          }
+          case 'dino': {
+            maskBase(hc);
+            add(HG, new T3.Mesh(new T3.BoxGeometry(0.2, 0.12, 0.16), std(hc)), 0, 1.68, 0.26);
+            [-1, 1].forEach(s => { add(HG, sph(0.05, std('#fde047')), s * 0.1, 1.82, 0.2); add(HG, sph(0.022, std('#18181b')), s * 0.1, 1.82, 0.245); });
+            for (let i = 0; i < 4; i++) { const sp = new T3.Mesh(new T3.ConeGeometry(0.05, 0.14 - i * 0.015, 8), std(D.spike)); add(HG, sp, 0, 2.0 - i * 0.04, 0.06 - i * 0.09); }
+            for (let i = 0; i < 3; i++) { const sp = new T3.Mesh(new T3.ConeGeometry(0.06, 0.16, 8), std(D.spike)); add(root, sp, 0, 1.4 - i * 0.2, -0.3); sp.rotation.x = -Math.PI / 2; }
+            break;
+          }
+          case 'pirate': {
+            const brim = new T3.Mesh(new T3.CylinderGeometry(0.36, 0.36, 0.04, 20), std('#18181b')); add(HG, brim, 0, 1.93, 0);
+            add(HG, new T3.Mesh(new T3.CylinderGeometry(0.2, 0.27, 0.17, 18), std('#18181b')), 0, 2.03, 0);
+            add(HG, new T3.Mesh(new T3.BoxGeometry(0.09, 0.09, 0.02), std('#f8fafc')), 0, 2.03, 0.26);
+            add(HG, sph(0.045, std('#18181b')), 0.085, 1.77, 0.225);
+            const strap = new T3.Mesh(new T3.BoxGeometry(0.5, 0.012, 0.012), std('#18181b')); strap.rotation.z = 0.35; add(HG, strap, 0, 1.8, 0.22);
+            break;
+          }
+          case 'wizard': {
+            add(HG, new T3.Mesh(new T3.CylinderGeometry(0.4, 0.4, 0.04, 22), std('#4c1d95')), 0, 1.94, 0);
+            const cone = new T3.Mesh(new T3.ConeGeometry(0.28, 0.72, 18), std('#6d28d9')); add(HG, cone, 0, 2.3, 0); cone.rotation.z = 0.12;
+            for (let i = 0; i < 5; i++) add(HG, sph(0.025, eyeMat('#fde047')), Math.cos(i * 1.3) * 0.18, 2.1 + i * 0.07, Math.sin(i * 1.3) * 0.18);
+            const beard = new T3.Mesh(new T3.ConeGeometry(0.17, 0.5, 12), std('#f1f5f9')); beard.rotation.x = Math.PI; add(HG, beard, 0, 1.38, 0.17);
+            break;
+          }
+          case 'nemes': {
+            const cap = sph(0.27, std('#fbbf24', { metalness: 0.3, roughness: 0.35, emissive: '#6b5200', emissiveIntensity: 0.4 }), 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55); add(HG, cap, 0, 1.76, 0);
+            [-1, 1].forEach(s => { add(HG, new T3.Mesh(new T3.BoxGeometry(0.1, 0.5, 0.2), std('#1d4ed8')), s * 0.24, 1.52, -0.02); add(HG, new T3.Mesh(new T3.BoxGeometry(0.102, 0.06, 0.202), std('#fbbf24')), s * 0.24, 1.6, -0.02); add(HG, new T3.Mesh(new T3.BoxGeometry(0.102, 0.06, 0.202), std('#fbbf24')), s * 0.24, 1.46, -0.02); });
+            add(HG, new T3.Mesh(new T3.BoxGeometry(0.44, 0.5, 0.08), std('#1d4ed8')), 0, 1.56, -0.2);
+            add(HG, new T3.Mesh(new T3.ConeGeometry(0.035, 0.14, 8), eyeMat('#fbbf24')), 0, 1.98, 0.22);
+            break;
+          }
+          case 'chef': {
+            add(HG, new T3.Mesh(new T3.CylinderGeometry(0.2, 0.22, 0.22, 16), std('#ffffff')), 0, 1.98, 0);
+            const puff = sph(0.27, std('#ffffff')); puff.scale.set(1, 0.7, 1); add(HG, puff, 0, 2.14, 0);
+            add(HG, new T3.Mesh(new T3.BoxGeometry(0.2, 0.04, 0.04), std('#18181b')), 0, 1.68, 0.235);
+            break;
+          }
+          case 'shark': {
+            maskBase('#64748b');
+            [-1, 1].forEach(s => add(HG, sph(0.03, std('#18181b')), s * 0.11, 1.78, 0.235));
+            const fin = new T3.Mesh(new T3.ConeGeometry(0.12, 0.34, 4), std('#475569')); fin.scale.z = 0.35; add(HG, fin, 0, 2.08, -0.04);
+            const fin2 = new T3.Mesh(new T3.ConeGeometry(0.1, 0.3, 4), std('#475569')); fin2.scale.z = 0.3; add(root, fin2, 0, 1.3, -0.3);
+            for (let i = 0; i < 5; i++) add(HG, new T3.Mesh(new T3.ConeGeometry(0.018, 0.05, 4), std('#ffffff')), -0.08 + i * 0.04, 1.65, 0.245).rotation.x = Math.PI;
+            break;
+          }
+          case 'ghost': {
+            add(HG, sph(0.27, std('#f8fafc', { emissive: '#cbd5e1', emissiveIntensity: 0.3 })), 0, 1.75, 0);
+            [-1, 1].forEach(s => { const e = sph(0.05, std('#18181b')); e.scale.set(0.8, 1.5, 0.4); add(HG, e, s * 0.09, 1.78, 0.235); });
+            const m = sph(0.045, std('#18181b')); m.scale.set(1, 1.4, 0.4); add(HG, m, 0, 1.66, 0.24);
+            break;
+          }
+          case 'alien': {
+            [-1, 1].forEach(s => { const e = sph(0.075, std('#09090b', { roughness: 0.15, metalness: 0.3 })); e.scale.set(0.8, 1.4, 0.4); e.rotation.z = s * 0.4; add(HG, e, s * 0.1, 1.76, 0.222); const a = new T3.Mesh(new T3.CylinderGeometry(0.01, 0.01, 0.22, 6), std('#86efac')); a.rotation.z = -s * 0.4; add(HG, a, s * 0.12, 2.03, 0); add(HG, sph(0.032, eyeMat('#f0abfc')), s * 0.17, 2.14, 0); });
+            break;
+          }
+          case 'knight': {
+            maskBase('#eab308');
+            add(HG, new T3.Mesh(new T3.BoxGeometry(0.3, 0.045, 0.03), std('#18181b')), 0, 1.77, 0.245);
+            add(HG, new T3.Mesh(new T3.BoxGeometry(0.03, 0.2, 0.03), std('#18181b')), 0, 1.7, 0.25);
+            const plume = new T3.Mesh(new T3.ConeGeometry(0.07, 0.34, 8), std('#dc2626')); plume.scale.z = 2.2; add(HG, plume, 0, 2.08, -0.08); plume.rotation.x = -0.4;
+            break;
+          }
+          case 'unicorn': {
+            maskBase('#fdf2f8');
+            const horn = new T3.Mesh(new T3.ConeGeometry(0.045, 0.3, 10), std('#fbbf24', { metalness: 0.3, roughness: 0.35 })); add(HG, horn, 0, 2.06, 0.12); horn.rotation.x = 0.35;
+            [-1, 1].forEach(s => { const ear = new T3.Mesh(new T3.ConeGeometry(0.05, 0.14, 8), std('#fbcfe8')); add(HG, ear, s * 0.14, 1.95, -0.02); add(HG, sph(0.032, std('#18181b')), s * 0.1, 1.78, 0.235); });
+            ['#f43f5e', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a78bfa'].forEach((col, i) => add(root, sph(0.075, std(col)), 0, 1.84 - i * 0.14, -0.27 - (i < 2 ? 0 : 0.02)));
+            break;
+          }
+          case 'crown': {
+            const band = new T3.Mesh(new T3.CylinderGeometry(0.25, 0.23, 0.12, 14), std('#fde047', { metalness: 0.3, roughness: 0.35, emissive: '#6b5200', emissiveIntensity: 0.4 })); add(HG, band, 0, 1.97, 0);
+            for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, sp = new T3.Mesh(new T3.ConeGeometry(0.04, 0.14, 6), std('#fde047', { metalness: 0.3, roughness: 0.35, emissive: '#6b5200', emissiveIntensity: 0.4 })); add(HG, sp, Math.cos(a) * 0.23, 2.1, Math.sin(a) * 0.23); }
+            if (D.halo) { const hl = new T3.Mesh(new T3.TorusGeometry(0.34, 0.018, 8, 30), eyeMat('#fff7cc')); hl.rotation.x = Math.PI / 2; add(HG, hl, 0, 2.34, 0); }
+            break;
+          }
+          case 'snowman': {
+            add(HG, new T3.Mesh(new T3.CylinderGeometry(0.34, 0.34, 0.03, 20), std('#18181b')), 0, 1.93, 0);
+            add(HG, new T3.Mesh(new T3.CylinderGeometry(0.2, 0.2, 0.3, 18), std('#18181b')), 0, 2.08, 0);
+            add(HG, new T3.Mesh(new T3.CylinderGeometry(0.205, 0.205, 0.05, 18), std('#dc2626')), 0, 1.98, 0);
+            const nose = new T3.Mesh(new T3.ConeGeometry(0.035, 0.2, 8), std('#f97316')); nose.rotation.x = Math.PI / 2; add(HG, nose, 0, 1.72, 0.32);
+            [-1, 1].forEach(s => add(HG, sph(0.025, std('#18181b')), s * 0.08, 1.78, 0.232));
+            const sc = new T3.Mesh(new T3.TorusGeometry(0.22, 0.05, 8, 20), std('#dc2626')); sc.rotation.x = Math.PI / 2; add(HG, sc, 0, 1.52, 0);
+            break;
+          }
+        }
+        return true;
+      }
+      const effHair = av => (av && av.costume && COSTUMES[av.costume] && (!window.ecoOwns || window.ecoOwns('costume', av.costume))) ? 'cos_' + av.costume : (av ? av.hairStyle : 'short');
+      const avForMesh = av => Object.assign({}, av, { hairStyle: effHair(av) });
+
       function createCharacterModel(appearance, includeLabel = false, name = '', isHuman = false, isCeleb = false) {
         const group = new THREE.Group();
         const bodyRoot = new THREE.Group();
@@ -3344,10 +3548,29 @@
           bodyRoot.position.y = 0;
         }
 
+        const costumeCtx = {
+          nodes: [], bodyRoot, torso, armL, armR, legLGroup, legRGroup, headGroup: headAccessoryGroup, bodyMat, legsMat, skinMat, shoeMat, costumeTorsoMat: null,
+          setSkin(hex) { skinMat.color.set(hex); faceDirty = true; if (faceMat.map) faceMat.map.dispose(); faceMat.map = buildFaceTexture(hex, appearance.faceStyle || 'confident', currentFaceMood); faceMat.needsUpdate = true; }
+        };
+        let faceDirty = false;
+        function resetCostume() {
+          costumeCtx.nodes.forEach(n => { if (n.parent) n.parent.remove(n); });
+          costumeCtx.nodes.length = 0;
+          if (costumeCtx.costumeTorsoMat) { torso.material = bodyMat; costumeCtx.costumeTorsoMat = null; }
+          armL.material = skinMat; armR.material = skinMat;
+          shoeMat.color.setHex(0xf8fafc);
+          bodyMat.metalness = 0; bodyMat.roughness = 0.6; legsMat.metalness = 0; legsMat.roughness = 0.75; bodyMat.emissive.setHex(0); legsMat.emissive.setHex(0);
+        }
         function applyHeadStyle(style, shirtColorHex) {
           while (headAccessoryGroup.children.length > 0) {
             headAccessoryGroup.remove(headAccessoryGroup.children[0]);
           }
+          resetCostume();
+          if (typeof style === 'string' && style.indexOf('cos_') === 0) {
+            if (costumeApply(style.slice(4), costumeCtx)) return;
+            style = 'short';
+          }
+          if (faceDirty) { faceDirty = false; if (faceMat.map) faceMat.map.dispose(); faceMat.map = buildFaceTexture(skinMat.color.getStyle(), appearance.faceStyle || 'confident', currentFaceMood); faceMat.needsUpdate = true; }
           if (style === 'shades') {
             const shades = new THREE.Mesh(
               new THREE.BoxGeometry(0.36, 0.09, 0.12),
@@ -3356,7 +3579,7 @@
             shades.position.set(0, 1.76, 0.20);
             const chain = new THREE.Mesh(
               new THREE.TorusGeometry(0.22, 0.025, 8, 20),
-              new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.8, roughness: 0.25 })
+              new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.3, roughness: 0.35, emissive: '#6b5200', emissiveIntensity: 0.45 })
             );
             chain.rotation.x = Math.PI * 0.42;
             chain.position.set(0, 1.47, 0.06);
@@ -3635,7 +3858,7 @@
       previewPedestal.position.y = -0.06;
       previewScene.add(previewPedestal);
 
-      const previewAvatarMesh = createCharacterModel(userSettings.avatar, false);
+      const previewAvatarMesh = createCharacterModel(avForMesh(userSettings.avatar), false);
       previewScene.add(previewAvatarMesh);
 
       let isDraggingPreview = false;
@@ -3710,7 +3933,7 @@
           emoteType: null,
           emoteTimer: 0,
           mesh: (() => {
-            const m = createCharacterModel(userSettings.avatar, true, userSettings.avatar.name, true, false);
+            const m = createCharacterModel(avForMesh(userSettings.avatar), true, userSettings.avatar.name, true, false);
             scene.add(m);
             return m;
           })(),
@@ -3834,7 +4057,7 @@
           ud.legsMat.color.set(av.pants);
           ud.skinMat.color.set(av.skin);
           ud.applyBodyShape(av.bodyType || 'standard', av.heightType || 'medium');
-          ud.applyHeadStyle(av.hairStyle || 'short', av.shirt);
+          ud.applyHeadStyle(effHair(av) || 'short', av.shirt);
           if (ud.updateFaceMood) ud.updateFaceMood('normal');
           if (idx === 0 && ud.sprite) {
             ud.sprite.position.y = av.heightType === 'tall' ? 2.46 : (av.heightType === 'short' ? 2.12 : 2.28);
@@ -7604,7 +7827,7 @@
           shirt: userSettings.avatar.shirt,
           pants: userSettings.avatar.pants,
           skin: userSettings.avatar.skin,
-          hairStyle: userSettings.avatar.hairStyle,
+          hairStyle: effHair(userSettings.avatar),
           bodyType: userSettings.avatar.bodyType,
           heightType: userSettings.avatar.heightType,
           isHost: true
@@ -7923,7 +8146,7 @@
             shirt: userSettings.avatar.shirt,
             pants: userSettings.avatar.pants,
             skin: userSettings.avatar.skin,
-            hairStyle: userSettings.avatar.hairStyle,
+            hairStyle: effHair(userSettings.avatar),
             bodyType: userSettings.avatar.bodyType,
             heightType: userSettings.avatar.heightType
           }
@@ -10540,8 +10763,10 @@ class StoryUI {
       function progAddXP(n) {
         const before = progLevelInfo(prog.xp).level;
         prog.xp += n;
+        if (window.ecoOnXP) window.ecoOnXP(n);
         const after = progLevelInfo(prog.xp).level;
         if (after > before) {
+          if (window.ecoAdd) window.ecoAdd(20 * (after - before));
           const rew = PROG_UNLOCKS.filter(u => u.lv > before && u.lv <= after).map(u => u.label);
           progPill(`⬆ NIVEL ${after}` + (rew.length ? ` · Nuevo: ${rew.join(', ')}` : ''));
           if (window.refreshAvatarLocks) window.refreshAvatarLocks();
@@ -10562,6 +10787,7 @@ class StoryUI {
               progPill(`🏆 ${name} (+${PROG_TIER[tier].xp} XP)`);
               progAddXP(PROG_TIER[tier].xp);
               progGainAch += PROG_TIER[tier].xp;
+              if (window.ecoAdd) window.ecoAdd(Math.round(PROG_TIER[tier].xp / 4));
             }
           }
         }
@@ -10578,7 +10804,7 @@ class StoryUI {
       function progFlush(o) {
         if (!PS.started || PS.flushed) return;
         PS.flushed = true;
-        const real = PS.t >= 30 || PS.elims || PS.saves || PS.hits >= 8;
+        const real = PS.t >= 30 || PS.elims || PS.saves || PS.hits >= 8 || (window.dcActive && window.dcActive());
         if (!real) return;
         const lines = [['Participación', 25]];
         if (PS.elims) lines.push([`Bajas ×${PS.elims}`, PS.elims * 12]);
@@ -10601,14 +10827,18 @@ class StoryUI {
         progGainAch = 0; progSummaryLevelUp = null;
         progAddXP(xp);
         progCheck();
-        progShowSummary(xp, lines);
+        let coins = Math.min(150, 8 + PS.elims * 2 + PS.saves * 4 + PS.c1 * 2 + (o && o.won ? 35 : 0));
+        if (window.ecoAdd) window.ecoAdd(coins);
+        let dcInfo = null;
+        try { if (window.dcOnMatchEnd) dcInfo = window.dcOnMatchEnd(PS, o); } catch (er) { console.warn('dc', er); }
+        progShowSummary(xp, lines, coins, dcInfo);
       }
 
-      function progShowSummary(xp, lines) {
+      function progShowSummary(xp, lines, coins, dcInfo) {
         let el = document.getElementById('prog-summary');
         if (el) el.remove();
         el = document.createElement('div'); el.id = 'prog-summary';
-        el.className = 'fixed bottom-3 left-1/2 -translate-x-1/2 z-[60] w-[min(17rem,92vw)] cursor-pointer';
+        el.className = 'fixed bottom-3 left-1/2 -translate-x-1/2 z-[60] w-[min(17rem,92vw)] cursor-pointer max-h-[92vh] overflow-y-auto';
         const li = progLevelInfo(prog.xp);
         const pct = li.max ? 100 : Math.round(li.cur / li.need * 100);
         const up = progSummaryLevelUp
@@ -10617,6 +10847,7 @@ class StoryUI {
         el.innerHTML = `<div class="chalk-card-sm p-2.5 text-center">
           <div class="font-mono-tech text-[9px] font-bold text-zinc-600 tracking-widest">RESUMEN DE PARTIDA</div>
           <div class="font-display text-3xl text-[#16a34a] leading-none">+${xp + progGainAch} XP</div>
+          <div class="font-display text-xl text-[#b45309] leading-none mt-0.5">+${coins || 0} 🪙</div>${dcInfo ? `<div class="border-2 border-[#18181b] bg-[#fee2e2] mt-1.5 px-1.5 py-1"><div class="font-mono-tech text-[9px] font-bold text-[#991b1b] tracking-widest">🎯 ${T('RETO DEL DÍA', 'DAILY CHALLENGE')}</div><div class="font-display text-lg leading-none">${dcInfo.score} pts${dcInfo.newBest ? ' · ' + T('¡RÉCORD!', 'NEW BEST!') : ''}</div>${dcInfo.got.length ? `<div class="font-sport font-bold text-sm">${dcInfo.got.map(i => ['🥉', '🥈', '🥇'][i]).join(' ')} +${dcInfo.coins} 🪙</div>` : `<div class="font-mono-tech text-[10px] text-zinc-700">${T('Mejor de hoy', 'Best today')}: ${dcInfo.best}</div>`}</div>` : ''}
           <div class="font-mono-tech text-[10px] text-left mt-1.5 text-zinc-800">${lines.map(l => `<div class="flex justify-between"><span>${l[0]}</span><span>+${l[1]}</span></div>`).join('')}${progGainAch ? `<div class="flex justify-between"><span>Logros</span><span>+${progGainAch}</span></div>` : ''}</div>
           <div class="h-2.5 bg-zinc-200 border-2 border-[#18181b] mt-1.5"><div class="h-full bg-[#16a34a]" style="width:${pct}%"></div></div>
           <div class="font-sport font-bold text-sm text-[#18181b]">NIVEL ${li.level}${li.max ? ' · MÁX' : ` · ${li.cur}/${li.need} XP`}</div>${up}</div>`;
@@ -10632,6 +10863,7 @@ class StoryUI {
         if (g('menu-xp-bar')) g('menu-xp-bar').style.width = (li.max ? 100 : Math.round(li.cur / li.need * 100)) + '%';
         if (g('menu-xp-text')) g('menu-xp-text').textContent = li.max ? 'Nivel máximo' : `${li.cur} / ${li.need} XP`;
         if (g('menu-ach-count')) g('menu-ach-count').textContent = `${Object.keys(prog.ach).length}/${PROG_ACH.length}`;
+        if (window.ecoRefreshMenu) window.ecoRefreshMenu();
       }
 
       window.progHook = function (name, d) {
@@ -10671,8 +10903,8 @@ class StoryUI {
               break;
             case 'matchEnd': progFlush({ won: !!d.won }); break;
             case 'menu': if (PS.started && !PS.flushed) progFlush({ won: false }); progRefreshMenu(); break;
-            case 'chapter': prog.c.chapters++; progAddXP(60); progPill('📖 Capítulo completado (+60 XP)'); progCheck(); break;
-            case 'storyDone': prog.c.storyDone = 1; progAddXP(300); progPill('🎬 Historia completada (+300 XP)'); progCheck(); break;
+            case 'chapter': prog.c.chapters++; if (window.ecoAdd) window.ecoAdd(25); progAddXP(60); progPill('📖 Capítulo completado (+60 XP)'); progCheck(); break;
+            case 'storyDone': prog.c.storyDone = 1; if (window.ecoAdd) window.ecoAdd(150); progAddXP(300); progPill('🎬 Historia completada (+300 XP)'); progCheck(); break;
           }
         } catch (e) { console.warn('progHook', name, e); }
       };
@@ -10883,7 +11115,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb12';
+      const APP_VER = 's2-fb14';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -11042,6 +11274,7 @@ class StoryUI {
         out.own = Object.assign({}, lo.own, out.own);
         out.vb = out.vb || {}; Object.keys(lo.vb || {}).forEach(k => { out.vb[k] = Math.max(out.vb[k] || 0, lo.vb[k] || 0); });
         out.ev = Object.assign({}, lo.ev, out.ev);
+        if (lo.eco || out.eco) { const A = out.eco || {}, B = lo.eco || {}; out.eco = Object.assign({}, B, A); out.eco.owned = Object.assign({}, B.owned, A.owned); out.eco.earned = Math.max(A.earned || 0, B.earned || 0); out.eco.coins = (A.earned || 0) >= (B.earned || 0) ? (A.coins || 0) : (B.coins || 0); }
         if (lo.streak && (!out.streak || (lo.streak.last || 0) > (out.streak.last || 0))) { const best = Math.max((out.streak && out.streak.best) || 0, lo.streak.best || 0); out.streak = Object.assign({}, lo.streak); out.streak.best = best; }
         return out;
       }
@@ -11612,6 +11845,7 @@ class StoryUI {
       function sanitizeStyle() {
         const s = style(), L = window.progLevel();
         ['ball', 'trail', 'celeb'].forEach(k => { if (lockOf(k, s[k]) > L) s[k] = STYLE_OPTS[k][0][0]; });
+        ['ball', 'trail', 'celeb'].forEach(k => { if (window.ecoIsShopItem && ecoIsShopItem(k, s[k]) && !ecoOwns(k, s[k])) s[k] = STYLE_OPTS[k][0][0]; });
         if (s.theme !== 'random' && lockOf('theme', s.theme) > L) s.theme = 'patio';
         if (s.title && !(prog.ach[s.title] || (prog.xtitles && prog.xtitles[s.title]))) s.title = '';
       }
@@ -11630,6 +11864,8 @@ class StoryUI {
       }
       let trailIdx = 0, trailTick = 0;
       function updateTrail(dt, t) {
+        const bk = style().ball;
+        if (bk === 'prisma') ballMat.color.setHSL((t * 0.6) % 1, 0.85, 0.6); else if (bk === 'aurora') ballMat.color.setHSL(0.42 + 0.25 * (0.5 + 0.5 * Math.sin(t * 1.5)), 0.8, 0.62); else if (bk === 'plasma') ballMat.color.setHSL(0.5 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2.2)), 0.9, 0.6);
         const kind = style().trail;
         if (kind !== 'none' && ballMesh.visible && game.screenState === 'PLAYING') {
           trailTick += dt;
@@ -11655,6 +11891,7 @@ class StoryUI {
         const me = players[0];
         if (!me || kind === 'none') return;
         if (kind === 'dance') { triggerPlayerEmote(me, 'dance', false); return; }
+        if (['lluvia', 'nevada', 'estrellas', 'espiral', 'boom', 'fuego', 'amor', 'rayos'].includes(kind)) { if (window.ecoCelebrate) window.ecoCelebrate(kind, me); return; }
         const cols = [0xf43f5e, 0xfacc15, 0x38bdf8, 0x4ade80, 0xa78bfa];
         const n = kind === 'fireworks' ? 14 : 12, r = kind === 'fireworks' ? 2.2 : 1.4;
         for (let i = 0; i < n; i++) {
@@ -11668,9 +11905,10 @@ class StoryUI {
         const o = progOverlay('style-overlay');
         const render = () => {
           const st = style(), L = window.progLevel();
-          const chip = (kind, id, label, lockLv, cur) => {
-            const locked = lockLv > L;
-            return `<button type="button" data-k="${kind}" data-v="${id}" data-lock="${lockLv}" class="border-2 border-[#18181b] ${cur === id ? 'bg-[#eab308]' : 'bg-white'} ${locked ? 'opacity-50' : ''} px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">${locked ? '🔒 ' : ''}${label}${locked ? ' · ' + (lockLv >= 999 ? (kind === 'title' ? T('Logro', 'Achv.') : T('Racha/Evento', 'Streak/Event')) : T('Nv.', 'Lv.') + lockLv) : ''}</button>`;
+          const chip = (kind, id, label, lockLv, cur, shop) => {
+            const so = !!shop && !(window.ecoOwns && ecoOwns(kind, id));
+            const locked = lockLv > L || so;
+            return `<button type="button" data-k="${kind}" data-v="${id}" data-lock="${lockLv}" data-shop="${so ? (shop === 'pass' ? 'p' : 1) : 0}" class="border-2 border-[#18181b] ${cur === id ? 'bg-[#eab308]' : 'bg-white'} ${locked ? 'opacity-50' : ''} px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">${locked ? (so ? '🪙 ' : '🔒 ') : ''}${label}${so ? ' · ' + (shop === 'pass' ? T('Pase', 'Pass') : T('Tienda', 'Shop')) : locked ? ' · ' + (lockLv >= 999 ? (kind === 'title' ? T('Logro', 'Achv.') : T('Racha/Evento', 'Streak/Event')) : T('Nv.', 'Lv.') + lockLv) : ''}</button>`;
           };
           const sec = (title, chips) => `<div class="mb-3"><div class="font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest mb-1">${title}</div><div class="flex flex-wrap gap-1.5">${chips}</div></div>`;
           const ballO = STYLE_OPTS.ball.find(b => b[0] === st.ball) || STYLE_OPTS.ball[0];
@@ -11687,11 +11925,11 @@ class StoryUI {
               <div style="width:54px;height:34px;border:3px solid #18181b;background:linear-gradient(${hex(th.sky)} 55%, ${hex(th.grass === 0xffffff ? 0x3f7d32 : th.grass)} 55%)"></div>
               <div class="font-sport font-bold text-sm">${esc(ballO[1][LANG === 'en' ? 1 : 0])} · ${esc(st.theme === 'random' ? T('Escenario aleatorio', 'Random arena') : th.n[LANG === 'en' ? 1 : 0])}</div>
             </div>
-            ${sec(T('PELOTA', 'BALL'), STYLE_OPTS.ball.map(b => chip('ball', b[0], T(b[1][0], b[1][1]), b[3], st.ball)).join(''))}
-            ${sec(T('ESTELA', 'TRAIL'), STYLE_OPTS.trail.map(b => chip('trail', b[0], T(b[1][0], b[1][1]), b[3], st.trail)).join(''))}
-            ${sec(T('CELEBRACIÓN AL ELIMINAR', 'ELIMINATION CELEBRATION'), STYLE_OPTS.celeb.map(b => chip('celeb', b[0], T(b[1][0], b[1][1]), b[3], st.celeb)).join(''))}
+            ${sec(T('PELOTA', 'BALL'), STYLE_OPTS.ball.map(b => chip('ball', b[0], T(b[1][0], b[1][1]), b[3], st.ball, b[4])).join(''))}
+            ${sec(T('ESTELA', 'TRAIL'), STYLE_OPTS.trail.map(b => chip('trail', b[0], T(b[1][0], b[1][1]), b[3], st.trail, b[4])).join(''))}
+            ${sec(T('CELEBRACIÓN AL ELIMINAR', 'ELIMINATION CELEBRATION'), STYLE_OPTS.celeb.map(b => chip('celeb', b[0], T(b[1][0], b[1][1]), b[3], st.celeb, b[4])).join(''))}
             ${sec(T('ESCENARIO', 'ARENA'), chip('theme', 'random', T('Aleatorio', 'Random'), 0, st.theme) + Object.keys(THEMES).map(k => chip('theme', k, T(THEMES[k].n[0], THEMES[k].n[1]), THEMES[k].lv, st.theme)).join(''))}
-            ${sec(T('TÍTULO (se gana con logros)', 'TITLE (earned with achievements)'), chip('title', '', T('Ninguno', 'None'), 0, st.title) + Object.keys(TITLES).map(id => chip('title', id, T(TITLES[id][0], TITLES[id][1]), (prog.ach[id] || (prog.xtitles && prog.xtitles[id])) ? 0 : 999, st.title)).join(''))}
+            ${sec(T('TÍTULO (se gana con logros)', 'TITLE (earned with achievements)'), chip('title', '', T('Ninguno', 'None'), 0, st.title) + Object.keys(TITLES).map(id => chip('title', id, T(TITLES[id][0], TITLES[id][1]), (prog.ach[id] || (prog.xtitles && prog.xtitles[id])) ? 0 : 999, st.title, !!(window.ecoIsShopItem && ecoIsShopItem('title', id)))).join(''))}
           </div>`;
         };
         o.addEventListener('click', e => {
@@ -11699,6 +11937,8 @@ class StoryUI {
           const b = e.target.closest('[data-k]');
           if (!b) return;
           const kind = b.dataset.k, id = b.dataset.v, lock = Number(b.dataset.lock);
+          if (b.dataset.shop === '1') { o.remove(); if (window.openShop) window.openShop(); return; }
+          if (b.dataset.shop === 'p') { o.remove(); if (window.openPass) window.openPass(); return; }
           if (kind === 'title' && lock === 999) { progPill(T('🔒 Desbloquea el logro para usar este título', '🔒 Earn the achievement to use this title')); return; }
           if (lock >= 999) { progPill(T('🔒 Se consigue con rachas y eventos', '🔒 Earned with streaks and events')); return; }
           if (lock > window.progLevel()) { progPill(T('🔒 Se desbloquea en el nivel ', '🔒 Unlocks at level ') + lock); return; }
@@ -11757,12 +11997,12 @@ class StoryUI {
           if (misVal(t.m) - ms.base >= ms.goal) {
             ms.done = true; gained = true;
             progPill('🎯 ' + T('Misión cumplida', 'Mission complete') + ': ' + T(t.es, t.en).replace('{n}', ms.goal) + ' (+' + ms.xp + ' XP)');
-            progAddXP(ms.xp);
+            progAddXP(ms.xp); if (window.ecoAdd) window.ecoAdd(15);
           }
         });
         run(M.daily, 'd'); run(M.weekly, 'w');
-        if (!M.bd && M.daily.every(x => x.done)) { M.bd = true; gained = true; progPill('🎁 ' + T('¡Misiones del día completas! +80 XP', 'Daily missions done! +80 XP')); progAddXP(80); }
-        if (!M.bw && M.weekly.every(x => x.done)) { M.bw = true; gained = true; progPill('🏆 ' + T('¡Misiones de la semana completas! +300 XP', 'Weekly missions done! +300 XP')); progAddXP(300); }
+        if (!M.bd && M.daily.every(x => x.done)) { M.bd = true; gained = true; progPill('🎁 ' + T('¡Misiones del día completas! +80 XP', 'Daily missions done! +80 XP')); progAddXP(80); if (window.ecoAdd) window.ecoAdd(30); }
+        if (!M.bw && M.weekly.every(x => x.done)) { M.bw = true; gained = true; progPill('🏆 ' + T('¡Misiones de la semana completas! +300 XP', 'Weekly missions done! +300 XP')); progAddXP(300); if (window.ecoAdd) window.ecoAdd(120); }
         if (gained) { progSave(); progRefreshMissionsBadge(); progCheck(); }
       }
       function progRefreshMissionsBadge() {
@@ -13110,6 +13350,500 @@ class StoryUI {
         };
       })();
       setTimeout(hubRefresh, 300);
+
+      // ======================================================================
+      // ECONOMÍA: MONEDAS · TIENDA · RETO DIARIO · PASE DE TEMPORADA
+      // ======================================================================
+      const pad2 = n => (n < 10 ? '0' : '') + n;
+      const dk = off => { const d = new Date(); d.setDate(d.getDate() + (off || 0)); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+      function eco() {
+        if (!prog.eco) prog.eco = {};
+        const e = prog.eco;
+        if (typeof e.coins !== 'number') e.coins = 0;
+        if (typeof e.earned !== 'number') e.earned = 0;
+        e.owned = e.owned || {};
+        e.dc = e.dc || { day: '', best: 0, claimed: {}, plays: 0, last: '', n: 0 };
+        e.pass = e.pass || { id: '', xp: 0, claimed: {} };
+        return e;
+      }
+      window.ecoAdd = n => { n = Math.round(n); if (!n) return; const e = eco(); e.coins = Math.max(0, e.coins + n); if (n > 0) e.earned += n; progSave(); ecoRefreshMenu(); };
+      const hexC = n => '#' + ('000000' + n.toString(16)).slice(-6);
+      const hoursLeft = () => { const d = new Date(); d.setHours(24, 0, 0, 0); const ms = d - Date.now(); return Math.floor(ms / 3600000) + 'h ' + pad2(Math.floor(ms % 3600000 / 60000)) + 'm'; };
+
+      // ---------- Catálogo ----------
+      const RAR = {
+        c: { n: ['COMÚN', 'COMMON'], col: '#52525b', bg: '#f4f4f5' },
+        r: { n: ['RARO', 'RARE'], col: '#1d4ed8', bg: '#dbeafe' },
+        e: { n: ['ÉPICO', 'EPIC'], col: '#6d28d9', bg: '#ede9fe' },
+        l: { n: ['LEGENDARIO', 'LEGENDARY'], col: '#b45309', bg: '#fef3c7' }
+      };
+      const KIND_LBL = { ball: ['Pelota', 'Ball'], trail: ['Estela', 'Trail'], celeb: ['Celebración', 'Celebration'], title: ['Título', 'Title'], costume: ['Traje completo', 'Full outfit'] };
+      const CAT_DEF = [
+        ['ball', 'chicle', 'Chicle', 'Bubblegum', 80, 'c', 0xf472b6],
+        ['ball', 'uva', 'Uva', 'Grape', 80, 'c', 0x7e22ce],
+        ['ball', 'lava', 'Lava', 'Lava', 150, 'r', 0xdc2626],
+        ['ball', 'jade', 'Jade', 'Jade', 150, 'r', 0x10b981],
+        ['ball', 'prisma', 'Prisma', 'Prism', 600, 'l', 0xffffff, 'prisma'],
+        ['trail', 'burbujas', 'Burbujas', 'Bubbles', 80, 'c', 0x67e8f9],
+        ['trail', 'toxico', 'Tóxica', 'Toxic', 150, 'r', 0x84cc16],
+        ['trail', 'chicle', 'Goma rosa', 'Pink gum', 150, 'r', 0xf9a8d4],
+        ['trail', 'vacio', 'Vacío', 'Void', 300, 'e', 0x7c3aed],
+        ['trail', 'oro', 'Polvo de oro', 'Gold dust', 300, 'e', 0xfacc15],
+        ['celeb', 'lluvia', 'Lluvia de confeti', 'Confetti rain', 150, 'r', 0],
+        ['celeb', 'estrellas', 'Lluvia de estrellas', 'Starfall', 150, 'r', 0],
+        ['celeb', 'espiral', 'Espiral mágica', 'Magic spiral', 300, 'e', 0],
+        ['celeb', 'boom', 'Explosión', 'Blast', 300, 'e', 0],
+        ['title', 'st_chispa', 'El Chispa', 'The Spark', 150, 'c', 0],
+        ['title', 'st_tiburon', 'Tiburón del Patio', 'Yard Shark', 250, 'r', 0],
+        ['title', 'st_dueno', 'Dueño de la Cancha', 'Court Owner', 400, 'e', 0],
+        ['title', 'st_leyenda', 'Leyenda Viva', 'Living Legend', 700, 'l', 0],
+        ['ball', 'sandia', 'Sandía', 'Watermelon', 80, 'c', 0x22c55e],
+        ['ball', 'rubi', 'Rubí', 'Ruby', 150, 'r', 0xbe123c],
+        ['ball', 'oceano', 'Océano', 'Ocean', 150, 'r', 0x0369a1],
+        ['ball', 'cosmos', 'Cosmos', 'Cosmos', 300, 'e', 0x4c1d95],
+        ['ball', 'sol', 'Sol', 'Sun', 300, 'e', 0xfde68a],
+        ['ball', 'plasma', 'Plasma', 'Plasma', 600, 'l', 0xffffff, 'plasma'],
+        ['trail', 'corazones', 'Corazones', 'Hearts', 80, 'c', 0xfb7185],
+        ['trail', 'cenizas', 'Cenizas', 'Ashes', 80, 'c', 0x78716c],
+        ['trail', 'neon', 'Neón azul', 'Blue neon', 150, 'r', 0x22d3ee],
+        ['trail', 'esmeralda', 'Esmeralda', 'Emerald', 150, 'r', 0x34d399],
+        ['trail', 'llamas', 'Llamas azules', 'Blue flames', 300, 'e', 0x3b82f6],
+        ['trail', 'galaxia', 'Polvo de galaxia', 'Galaxy dust', 300, 'e', 0xa78bfa],
+        ['celeb', 'fuego', 'Aro de fuego', 'Fire ring', 150, 'r', 0],
+        ['celeb', 'amor', 'Lluvia de amor', 'Love shower', 150, 'r', 0],
+        ['celeb', 'rayos', 'Tormenta de rayos', 'Lightning storm', 300, 'e', 0],
+        ['title', 'st_patron', 'El Patrón', 'The Boss', 250, 'r', 0],
+        ['title', 'st_terror', 'Terror del Cole', 'School Terror', 250, 'r', 0],
+        ['title', 'st_cerebro', 'Cerebro del Patio', 'Yard Brain', 400, 'e', 0],
+        ['title', 'st_mama', 'Mejor jugador (según mamá)', 'Best player (says mom)', 300, 'r', 0],
+        // trajes completos
+        ['costume', 'dino', '', '', 600, 'r', 0],
+        ['costume', 'chef', '', '', 600, 'r', 0],
+        ['costume', 'tiburon', '', '', 700, 'r', 0],
+        ['costume', 'alien', '', '', 700, 'r', 0],
+        ['costume', 'ninja', '', '', 800, 'e', 0],
+        ['costume', 'pirata', '', '', 800, 'e', 0],
+        ['costume', 'esmeralda', '', '', 900, 'e', 0],
+        ['costume', 'astro', '', '', 900, 'e', 0],
+        ['costume', 'mago', '', '', 900, 'e', 0],
+        ['costume', 'robot', '', '', 1000, 'e', 0],
+        ['costume', 'fantasma', '', '', 1000, 'e', 0],
+        ['costume', 'faraon', '', '', 1200, 'e', 0],
+        ['costume', 'caballero', '', '', 1400, 'e', 0],
+        ['costume', 'unicornio', '', '', 1800, 'l', 0],
+        ['costume', 'dorado', '', '', 3000, 'l', 0],
+        ['costume', 'muneco', '', '', 0, 'l', 0, '', 1],
+        // exclusivos del Pase de la Temporada 1
+        ['trail', 'escarcha', 'Escarcha', 'Frost', 0, 'r', 0x93c5fd, '', 1],
+        ['ball', 'copo', 'Bola de nieve', 'Snowball', 0, 'e', 0xe0f2fe, '', 1],
+        ['celeb', 'nevada', 'Nevada', 'Snowfall', 0, 'e', 0, '', 1],
+        ['title', 'st_invierno', 'Campeón de Invierno', 'Winter Champion', 0, 'e', 0, '', 1],
+        ['ball', 'aurora', 'Aurora', 'Aurora', 0, 'l', 0x34d399, 'aurora', 1]
+      ];
+      const ITEMS = CAT_DEF.map(a => ({ kind: a[0], id: a[1], es: a[0] === 'costume' ? COSTUMES[a[1]].es : a[2], en: a[0] === 'costume' ? COSTUMES[a[1]].en : a[3], price: a[4], rar: a[5], col: a[6], anim: a[7] || '', pass: !!a[8], key: a[0] + ':' + a[1] }));
+      const ITEM_BY_KEY = {}; ITEMS.forEach(it => { ITEM_BY_KEY[it.key] = it; });
+      ITEMS.forEach(it => {
+        if (it.kind === 'title') TITLES[it.id] = [it.es, it.en];
+        else if (it.kind === 'costume') { /* se maneja en la tienda y el avatar */ }
+        else STYLE_OPTS[it.kind].push([it.id, [it.es, it.en], it.col, 0, it.pass ? 'pass' : true]);
+      });
+      const iName = it => T(it.es, it.en);
+      window.ecoOwns = (kind, id) => { const e = eco(); return !!e.owned[kind + ':' + id] || (kind === 'title' && !!(prog.xtitles && prog.xtitles[id])); };
+      window.ecoIsShopItem = (kind, id) => !!ITEM_BY_KEY[kind + ':' + id];
+      function ecoGrantItem(it) {
+        const e = eco(); e.owned[it.key] = Date.now();
+        if (it.kind === 'title') { prog.xtitles = prog.xtitles || {}; prog.xtitles[it.id] = Date.now(); }
+        progSave();
+      }
+      function equipItem(it) {
+        if (it.kind === 'costume') { userSettings.avatar.costume = it.id; saveSettings(); try { syncAvatarAppearance(); } catch (er) {} ecoRefreshMenu(); return; }
+        style()[it.kind] = it.id;
+        if (it.kind === 'ball') applyBallSkin();
+        saveSettings(); progRefreshMenu();
+      }
+      const isEquipped = it => it.kind === 'costume' ? userSettings.avatar.costume === it.id : style()[it.kind] === it.id;
+
+      // ---------- Vistas previas dibujadas con CSS ----------
+      function prev(it, sz) {
+        sz = sz || 46;
+        if (it.kind === 'costume') {
+          const D = COSTUMES[it.id];
+          return `<div style="position:relative;width:${sz * 1.4}px;height:${sz * 1.35}px;display:flex;align-items:center;justify-content:center">${charFigure({ skin: D.skin || '#f5c29b', shirt: D.shirt, pants: D.pants, hairStyle: 'cos', hairColor: D.hc || D.shirt }, Math.round(sz / 5.2))}<span style="position:absolute;top:-4px;right:-6px;font-size:${Math.round(sz * 0.5)}px;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.3))">${D.ico}</span></div>`;
+        }
+        if (it.kind === 'ball') {
+          const bg = it.anim === 'prisma' ? 'conic-gradient(#f43f5e,#facc15,#4ade80,#38bdf8,#a78bfa,#f43f5e)'
+            : it.anim === 'aurora' ? 'linear-gradient(135deg,#34d399,#38bdf8,#a78bfa)' : it.anim === 'plasma' ? 'linear-gradient(135deg,#22d3ee,#d946ef)'
+            : `radial-gradient(circle at 35% 30%, #fff 0, ${hexC(it.col)} 42%, ${hexC(it.col)} 100%)`;
+          return `<div style="width:${sz}px;height:${sz}px;border-radius:50%;border:3px solid #18181b;background:${bg};box-shadow:inset -4px -5px 0 rgba(0,0,0,.18), 2px 3px 0 rgba(0,0,0,.25)"></div>`;
+        }
+        if (it.kind === 'trail') {
+          const dots = [0.18, 0.3, 0.45, 0.62, 0.82, 1].map((k, i) => `<div style="width:${Math.round(sz * 0.42 * (0.45 + k * 0.55))}px;height:${Math.round(sz * 0.42 * (0.45 + k * 0.55))}px;border-radius:50%;background:${hexC(it.col)};opacity:${0.25 + k * 0.75};margin-left:${i ? -3 : 0}px;border:2px solid #18181b"></div>`).join('');
+          return `<div style="display:flex;align-items:center">${dots}</div>`;
+        }
+        if (it.kind === 'celeb') {
+          const em = { lluvia: '🎊', estrellas: '🌟', espiral: '🌀', boom: '💥', nevada: '❄️', fuego: '🔥', amor: '💖', rayos: '⚡' }[it.id] || '🎉';
+          return `<div style="font-size:${Math.round(sz * 0.85)}px;line-height:1;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.25))">${em}</div>`;
+        }
+        const R = RAR[it.rar];
+        return `<div class="font-display text-center leading-tight px-2 py-1" style="font-size:${Math.round(sz * 0.38)}px;background:#fff;border:3px solid #18181b;color:${R.col};transform:rotate(-3deg);box-shadow:2px 2px 0 #18181b">${esc(iName(it))}</div>`;
+      }
+
+      // ---------- Regalo diario / racha ----------
+      const giftReady = () => eco().gift !== dk();
+      const giftAmount = () => 15 + 5 * Math.min(5, Math.max(0, (streakState().n || 1) - 1));
+      function claimGift() {
+        if (!giftReady()) return 0;
+        const e = eco(), n = giftAmount(); e.gift = dk(); ecoAdd(n);
+        progPill('🎁 ' + T('Regalo diario', 'Daily gift') + ': +' + n + ' 🪙');
+        return n;
+      }
+
+      // ---------- Tienda ----------
+      function rotPick(pool, salt, per) {
+        const N = pool.length, d = new Date(), dayN = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000), out = [];
+        const orderOf = cyc => { const r = seedRand(salt + cyc), o = pool.map((_, i) => i); for (let i = N - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+        for (let k = 0; k < per; k++) {
+          const pos = dayN * per + k, cyc = Math.floor(pos / N);
+          let idx = orderOf(cyc)[pos % N], it = pool[idx];
+          while (out.includes(it)) { idx = (idx + 1) % N; it = pool[idx]; }
+          out.push(it);
+        }
+        return out;
+      }
+      const dailyOffers = () => rotPick(ITEMS.filter(i => !i.pass && i.kind !== 'costume'), 'shop', 4);
+      const featuredCostume = () => rotPick(ITEMS.filter(i => !i.pass && i.kind === 'costume'), 'cos', 1)[0];
+      const offerPrice = it => it.kind === 'costume' ? Math.round(it.price * 0.8 / 10) * 10 : Math.max(5, Math.round(it.price * 0.75 / 5) * 5);
+      function openShop(tab0) {
+        const o = progOverlay('shop-overlay');
+        let tab = tab0 || 'day', armed = null, armT = 0;
+        const render = () => {
+          const e = eco();
+          const card = (it, price, tag) => {
+            const own = ecoOwns(it.kind, it.id), eq = own && isEquipped(it), R = RAR[it.rar], key = it.key;
+            let act;
+            if (own) act = eq ? `<div class="w-full text-center py-1 font-sport font-extrabold text-xs bg-[#dcfce7] border-2 border-[#16a34a] text-[#166534]">✓ ${T('EQUIPADO', 'EQUIPPED')}</div>`
+              : `<button data-eq="${key}" class="arcade-btn w-full bg-[#eab308] text-[#18181b] py-1 font-sport font-extrabold text-xs uppercase cursor-pointer">${T('EQUIPAR', 'EQUIP')}</button>`;
+            else if (it.pass) act = `<button data-pass="1" class="arcade-btn w-full bg-[#db2777] text-white py-1 font-sport font-extrabold text-[11px] uppercase cursor-pointer">🔒 ${T('SOLO EN EL PASE', 'PASS ONLY')}</button>`;
+            else {
+              const can = e.coins >= price;
+              act = `<button data-buy="${key}" data-price="${price}" class="arcade-btn w-full ${armed === key ? 'bg-[#ea580c] text-white' : can ? 'bg-[#16a34a] text-white' : 'bg-zinc-300 text-zinc-600'} py-1 font-sport font-extrabold text-xs uppercase cursor-pointer">${armed === key ? T('¿COMPRAR?', 'BUY?') : (price !== it.price ? `<s class="opacity-60 mr-1">${it.price}</s>` : '') + '🪙 ' + price}</button>`;
+            }
+            return `<div class="border-[3px] border-[#18181b] bg-white relative" style="box-shadow:3px 3px 0 #18181b">
+              <div class="h-[78px] flex items-center justify-center relative" style="background:${R.bg};border-bottom:3px solid #18181b">${prev(it, 46)}
+                ${tag ? `<span class="absolute top-1 left-1 bg-[#dc2626] text-white font-mono-tech font-bold text-[9px] px-1 border border-[#18181b]">${tag}</span>` : ''}
+                <span class="absolute top-1 right-1 font-mono-tech font-bold text-[9px]" style="color:${R.col}">${T(R.n[0], R.n[1])}</span></div>
+              <div class="p-1.5"><div class="font-sport font-extrabold text-sm leading-tight truncate">${esc(iName(it))}</div>
+                <div class="font-mono-tech text-[9px] text-zinc-500 mb-1">${T(KIND_LBL[it.kind][0], KIND_LBL[it.kind][1])}</div>${act}</div></div>`;
+          };
+          const sect = (title, arr) => arr.length ? `<div class="font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest mt-3 mb-1.5">${title}</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${arr.map(it => card(it, it.price)).join('')}</div>` : '';
+          let body;
+          if (tab === 'cos') {
+            const cos = ITEMS.filter(i => i.kind === 'costume');
+            const wearing = userSettings.avatar.costume && COSTUMES[userSettings.avatar.costume];
+            body = `<div class="font-mono-tech text-[10px] text-zinc-600 mb-1.5">${T('Trajes completos: se ven en tu jugador, en la partida y en multijugador. ¡Son rarísimos!', 'Full outfits: shown on your player, in matches and in multiplayer. Super rare!')}</div>
+              ${wearing ? `<button data-a="nocos" class="w-full arcade-btn bg-zinc-200 text-[#18181b] py-1.5 mb-2 font-sport font-extrabold text-sm uppercase cursor-pointer">↺ ${T('QUITAR TRAJE', 'REMOVE OUTFIT')}</button>` : ''}
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${cos.map(it => card(it, it.price)).join('')}</div>`;
+          } else if (tab === 'day') {
+            body = `<div class="flex items-center justify-between mb-1.5"><div class="font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest">${T('OFERTAS DEL DÍA · −25%', 'TODAY\'S DEALS · −25%')}</div><div class="font-mono-tech text-[10px] text-zinc-500">⏳ ${hoursLeft()}</div></div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">${dailyOffers().map(it => card(it, offerPrice(it), '−25%')).join('')}</div>
+              <div class="font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest mt-3 mb-1.5">⭐ ${T('TRAJE DESTACADO · −20%', 'FEATURED OUTFIT · −20%')}</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">${(f => card(f, offerPrice(f), '−20%'))(featuredCostume())}</div>
+              <div class="font-mono-tech text-[10px] text-zinc-500 mt-3 text-center">${T('Las ofertas cambian cada día. Mira la pestaña TODO para ver el catálogo completo.', 'Deals change every day. See ALL for the full catalog.')}</div>`;
+          } else {
+            const by = k => ITEMS.filter(i => i.kind === k && !i.pass);
+            const passOnly = ITEMS.filter(i => i.pass);
+            body = sect(T('PELOTAS', 'BALLS'), by('ball')) + sect(T('ESTELAS', 'TRAILS'), by('trail')) + sect(T('CELEBRACIONES', 'CELEBRATIONS'), by('celeb')) + sect(T('TÍTULOS', 'TITLES'), by('title')) + sect(T('EXCLUSIVOS DEL PASE', 'PASS EXCLUSIVES'), passOnly);
+          }
+          const gift = giftReady();
+          o.innerHTML = `<div class="chalk-card max-w-2xl mx-auto p-3 sm:p-4">
+            <div class="flex items-center justify-between gap-2 border-b-2 border-[#18181b] pb-2 mb-2.5">
+              <div><div class="font-display text-2xl sm:text-4xl leading-none">🪙 ${T('TIENDA DEL PATIO', 'YARD SHOP')}</div><div class="font-mono-tech text-[10px] text-zinc-600">${T('Gana monedas jugando, misiones y retos', 'Earn coins by playing, missions and challenges')}</div></div>
+              <div class="flex items-center gap-2"><div class="font-display text-2xl leading-none bg-[#fef3c7] border-[3px] border-[#18181b] px-2.5 py-1" style="box-shadow:2px 2px 0 #18181b">🪙 ${e.coins}</div>
+              <button data-a="close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕</button></div>
+            </div>
+            <button data-a="gift" class="w-full arcade-btn ${gift ? 'bg-[#16a34a] text-white' : 'bg-zinc-200 text-zinc-500'} px-3 py-2 mb-2.5 text-left cursor-pointer flex items-center justify-between">
+              <span class="font-display text-xl leading-none">🎁 ${T('REGALO DIARIO', 'DAILY GIFT')}</span>
+              <span class="font-mono-tech text-xs font-bold">${gift ? T('RECLAMAR +', 'CLAIM +') + giftAmount() + ' 🪙' : T('Vuelve mañana', 'Come back tomorrow')}</span></button>
+            <div class="grid grid-cols-3 gap-1.5 mb-1">
+              ${[['day', T('OFERTAS', 'DEALS')], ['cos', '👔 ' + T('TRAJES', 'OUTFITS')], ['all', T('TODO', 'ALL')]].map(t => `<button data-tab="${t[0]}" class="border-2 border-[#18181b] py-1.5 font-sport font-extrabold text-sm uppercase cursor-pointer ${tab === t[0] ? 'bg-[#eab308]' : 'bg-white'}">${t[1]}</button>`).join('')}
+            </div>${body}</div>`;
+        };
+        o.addEventListener('click', ev => {
+          const b = ev.target.closest('button'); if (!b) return;
+          const d = b.dataset;
+          if (d.a === 'close') { o.remove(); ecoRefreshMenu(); return; }
+          if (d.a === 'gift') { claimGift(); render(); return; }
+          if (d.a === 'nocos') { userSettings.avatar.costume = ''; saveSettings(); try { syncAvatarAppearance(); } catch (er) {} ecoRefreshMenu(); render(); return; }
+          if (d.tab) { tab = d.tab; armed = null; render(); return; }
+          if (d.pass) { o.remove(); openPass(); return; }
+          if (d.eq) { const it = ITEM_BY_KEY[d.eq]; if (it) { equipItem(it); progPill('✓ ' + iName(it)); } render(); return; }
+          if (d.buy) {
+            const it = ITEM_BY_KEY[d.buy], price = Number(d.price), e = eco();
+            if (!it || ecoOwns(it.kind, it.id)) return;
+            if (e.coins < price) { progPill('🪙 ' + T('Te faltan ', 'You need ') + (price - e.coins) + T(' monedas', ' more coins')); return; }
+            if (armed !== d.buy) { armed = d.buy; clearTimeout(armT); armT = setTimeout(() => { if (armed === d.buy) { armed = null; if (o.isConnected) render(); } }, 3500); render(); return; }
+            armed = null; ecoAdd(-price); ecoGrantItem(it); equipItem(it);
+            progPill('🛍 ' + T('¡Comprado y equipado!', 'Bought and equipped!') + ' ' + iName(it));
+            if (window.sfx && sfx.playPowerUp) { try { sfx.playPowerUp(); } catch (er) {} }
+            render();
+          }
+        });
+        render();
+      }
+
+      // ---------- Pase de temporada ----------
+      const PASS_XP = 200, PASS_LV = 30;
+      const SEASONS = [
+        ['Patio de Invierno', 'Winter Yard', '#0ea5e9'], ['Recreo de Verano', 'Summer Break', '#f59e0b'], ['Copa del Cole', 'School Cup', '#16a34a'],
+        ['Noche de Campeones', 'Champions Night', '#7c3aed'], ['Primavera Loca', 'Crazy Spring', '#ec4899'], ['Otoño Épico', 'Epic Autumn', '#ea580c']
+      ];
+      function seasonNow() {
+        const d = new Date(), m = (d.getFullYear() - 2026) * 12 + d.getMonth() - 11, idx = Math.max(0, Math.floor(m / 2));
+        const nm = SEASONS[idx % SEASONS.length];
+        return { id: 's' + (idx + 1), n: idx + 1, name: T(nm[0], nm[1]), color: nm[2], end: new Date(2026, 11 + idx * 2 + 2, 1) };
+      }
+      const S1_ITEMS = { 5: 'trail:escarcha', 10: 'ball:copo', 15: 'celeb:nevada', 20: 'title:st_invierno', 30: 'ball:aurora' };
+      function passReward(s, lv) {
+        let coins = Math.round((15 + lv * 3) / 5) * 5, item = null;
+        if (s.n === 1) { if (S1_ITEMS[lv]) { item = S1_ITEMS[lv]; coins = lv === 30 ? 300 : 50; } else if (lv === 25) { item = 'costume:muneco'; coins = 100; } }
+        else if (lv % 10 === 0) {
+          const r = seedRand('pass' + s.id + lv), pool = ITEMS.filter(i => !i.pass && !ecoOwns(i.kind, i.id));
+          if (pool.length) { item = pool[Math.floor(r() * pool.length)].key; coins = 50; } else coins = 150;
+        } else if (lv % 5 === 0) coins = 100;
+        return { coins, item };
+      }
+      function passState() {
+        const e = eco(), s = seasonNow();
+        if (e.pass.id !== s.id) { e.pass = { id: s.id, xp: 0, claimed: {} }; progSave(); }
+        return e.pass;
+      }
+      const passLevel = () => Math.min(PASS_LV, Math.floor(passState().xp / PASS_XP));
+      function passClaimable() { const p = passState(), L = passLevel(); let n = 0; for (let i = 1; i <= L; i++) if (!p.claimed[i]) n++; return n; }
+      window.ecoOnXP = n => {
+        try {
+          const p = passState(), b = passLevel();
+          p.xp = Math.min(PASS_XP * PASS_LV, p.xp + n);
+          const a = passLevel();
+          if (a > b) progPill('⭐ ' + T('Pase de temporada: nivel ', 'Season pass: level ') + a);
+          ecoRefreshMenu();
+        } catch (er) {}
+      };
+      function claimPass(lv) {
+        const p = passState(), s = seasonNow();
+        if (lv > passLevel() || p.claimed[lv]) return null;
+        const r = passReward(s, lv); p.claimed[lv] = 1;
+        if (r.coins) ecoAdd(r.coins);
+        let it = null;
+        if (r.item) { it = ITEM_BY_KEY[r.item]; if (it) ecoGrantItem(it); }
+        progSave();
+        return { r, it };
+      }
+      function openPass() {
+        const o = progOverlay('pass-overlay');
+        const render = () => {
+          const s = seasonNow(), p = passState(), L = passLevel(), maxed = L >= PASS_LV;
+          const cur = maxed ? PASS_XP : p.xp - L * PASS_XP, pct = Math.round(cur / PASS_XP * 100);
+          const days = Math.max(0, Math.ceil((s.end - Date.now()) / 86400000)), cl = passClaimable();
+          let tiles = '';
+          for (let lv = 1; lv <= PASS_LV; lv++) {
+            const r = passReward(s, lv), it = r.item ? ITEM_BY_KEY[r.item] : null, got = !!p.claimed[lv], can = lv <= L && !got, big = !!it;
+            tiles += `<button type="button" ${can ? `data-cl="${lv}"` : ''} class="relative border-[3px] ${can ? 'border-[#eab308] animate-pulse' : 'border-[#18181b]'} ${got ? 'bg-[#dcfce7]' : can ? 'bg-[#fef9c3]' : 'bg-white'} ${big ? 'col-span-1' : ''} text-center ${can ? 'cursor-pointer' : 'cursor-default'}" style="box-shadow:3px 3px 0 #18181b;${lv > L ? 'opacity:.72' : ''}">
+              <div class="absolute top-0 left-0 bg-[#18181b] text-white font-display text-xs leading-none px-1.5 py-0.5">${lv}</div>
+              <div class="h-[66px] flex items-center justify-center pt-2">${it ? prev(it, 38) : '<span style="font-size:30px;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.25))">🪙</span>'}</div>
+              <div class="font-mono-tech font-bold text-[10px] leading-tight pb-1 px-0.5 truncate">${it ? esc(iName(it)) : '+' + r.coins}${it && r.coins ? ' · +' + r.coins : ''}</div>
+              ${got ? '<div class="absolute top-0 right-0 bg-[#16a34a] text-white font-bold text-xs px-1.5">✓</div>' : lv > L ? '<div class="absolute top-0 right-0 text-xs px-1">🔒</div>' : '<div class="absolute top-0 right-0 bg-[#eab308] text-[#18181b] font-sport font-extrabold text-[9px] px-1">' + T('RECLAMAR', 'CLAIM') + '</div>'}
+            </button>`;
+          }
+          o.innerHTML = `<div class="chalk-card max-w-2xl mx-auto p-3 sm:p-4">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div class="flex-1 text-white p-3 border-[3px] border-[#18181b]" style="background:linear-gradient(135deg,${s.color},#18181b 140%);box-shadow:3px 3px 0 #18181b">
+                <div class="font-mono-tech text-[10px] font-bold tracking-widest opacity-90">⭐ ${T('PASE DE TEMPORADA ' + s.n, 'SEASON PASS ' + s.n)} · ${T('GRATIS', 'FREE')}</div>
+                <div class="font-display text-3xl sm:text-4xl leading-none mt-0.5" style="text-shadow:2px 2px 0 rgba(0,0,0,.35)">${esc(s.name.toUpperCase())}</div>
+                <div class="font-mono-tech text-[10px] mt-1 opacity-90">⏳ ${T('Termina en ', 'Ends in ')}${days} ${T('días', 'days')}</div>
+              </div>
+              <button data-a="close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕</button>
+            </div>
+            <div class="border-2 border-[#18181b] bg-white p-2 mb-2.5">
+              <div class="flex items-center justify-between"><span class="font-display text-xl leading-none">${T('NIVEL', 'LEVEL')} ${L}<span class="text-zinc-400"> / ${PASS_LV}</span></span><span class="font-mono-tech text-[10px] text-zinc-600">${maxed ? T('¡PASE COMPLETO!', 'PASS COMPLETE!') : cur + ' / ' + PASS_XP + ' XP'}</span></div>
+              <div class="h-3 bg-zinc-200 border-2 border-[#18181b] mt-1"><div class="h-full" style="width:${pct}%;background:${s.color}"></div></div>
+              <div class="font-mono-tech text-[10px] text-zinc-500 mt-1">${T('Todo el XP que ganas jugando también llena el pase.', 'All XP you earn also fills the pass.')}</div>
+            </div>
+            ${cl ? `<button data-a="all" class="w-full arcade-btn bg-[#16a34a] text-white py-2 mb-2.5 font-display text-xl cursor-pointer">🎁 ${T('RECLAMAR TODO', 'CLAIM ALL')} (${cl})</button>` : ''}
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2.5">${tiles}</div>
+          </div>`;
+        };
+        o.addEventListener('click', ev => {
+          const b = ev.target.closest('button'); if (!b) return;
+          if (b.dataset.a === 'close') { o.remove(); ecoRefreshMenu(); return; }
+          const show = res => { if (!res) return; progPill('🎁 ' + (res.it ? iName(res.it) + ' · ' : '') + '+' + res.r.coins + ' 🪙'); };
+          if (b.dataset.a === 'all') { const L = passLevel(); for (let i = 1; i <= L; i++) { const r = claimPass(i); if (r && r.it) progPill('🎁 ' + iName(r.it)); } progPill('🪙 ' + T('Recompensas reclamadas', 'Rewards claimed')); render(); return; }
+          if (b.dataset.cl) { show(claimPass(Number(b.dataset.cl))); render(); }
+        });
+        render();
+      }
+
+      // ---------- Reto diario ----------
+      const DC = { pending: null, active: null };
+      const DC_CFG = [
+        { id: 'unavida', ico: '☝️', es: 'UNA VIDA', en: 'ONE LIFE', ds: 'Una sola vida y sin poderes. Cada error cuenta.', dn: 'One life, no powers. Every mistake counts.', mode: 'classic', lives: 1, powers: false, tiers: [250, 450, 700] },
+        { id: 'poderes', ico: '⚡', es: 'LLUVIA DE PODERES', en: 'POWER STORM', ds: '3 vidas con superpoderes. Encadena rachas.', dn: '3 lives with superpowers. Chain streaks.', mode: 'classic', lives: 3, powers: true, tiers: [500, 900, 1400] },
+        { id: 'superv', ico: '🛡️', es: 'SUPERVIVENCIA', en: 'SURVIVAL', ds: 'Aguanta lo máximo que puedas en el modo Supervivencia.', dn: 'Last as long as you can in Survival mode.', mode: 'surv', lives: 0, powers: false, tiers: [200, 400, 650] },
+        { id: 'supervp', ico: '🔥', es: 'SUPERVIVENCIA + PODERES', en: 'SURVIVAL + POWERS', ds: 'Supervivencia con superpoderes activados.', dn: 'Survival with superpowers on.', mode: 'surv', lives: 0, powers: true, tiers: [250, 500, 800] },
+        { id: 'maraton', ico: '🏃', es: 'MARATÓN', en: 'MARATHON', ds: '5 vidas, partida larga. Gana por constancia.', dn: '5 lives, long match. Win by consistency.', mode: 'classic', lives: 5, powers: false, tiers: [700, 1200, 1900] },
+        { id: 'sinred', ico: '💀', es: 'SIN RED', en: 'NO NET', ds: 'Una vida pero con superpoderes. ¡Todo o nada!', dn: 'One life but with superpowers. All or nothing!', mode: 'classic', lives: 1, powers: true, tiers: [300, 550, 850] },
+        { id: 'cazador', ico: '🎯', es: 'CAZADOR', en: 'HUNTER', ds: '2 vidas con poderes. Elimina a todos los que puedas.', dn: '2 lives with powers. Take out as many as you can.', mode: 'classic', lives: 2, powers: true, tiers: [400, 750, 1150] }
+      ];
+      const DC_COINS = [30, 60, 120], DC_MEDAL = ['🥉', '🥈', '🥇'], DC_NAME = [['BRONCE', 'BRONZE'], ['PLATA', 'SILVER'], ['ORO', 'GOLD']];
+      function dcToday() { const r = seedRand('dc' + dk()); return DC_CFG[Math.floor(r() * DC_CFG.length)]; }
+      function dcState() {
+        const e = eco(), d = e.dc;
+        if (d.day !== dk()) { d.day = dk(); d.best = 0; d.claimed = {}; d.plays = 0; }
+        return d;
+      }
+      const dcScore = (S, o) => Math.round(S.elims * 100 + S.saves * 60 + S.c1 * 30 + Math.min(180, S.t) + (o && o.won ? 400 : 0));
+      function dcSubmit(score) {
+        try {
+          if (!FB.user || !FB.db) return;
+          const name = cleanNick((userSettings.avatar && userSettings.avatar.name) || '') || 'Jugador';
+          FB.db.ref('daily/' + dk() + '/' + FB.user.uid).set({ name, score: Math.min(5000, score), ts: Date.now() }).catch(() => {});
+        } catch (er) {}
+      }
+      window.dcActive = () => !!DC.active;
+      window.dcOnMatchEnd = (S, o) => {
+        const cfg = DC.active; DC.active = null;
+        if (!cfg || S.mp || S.story) return null;
+        const d = dcState(), score = dcScore(S, o), prevBest = d.best;
+        d.plays++;
+        if (score > d.best) { d.best = score; dcSubmit(score); }
+        let coins = 0; const got = [];
+        for (let i = 0; i < 3; i++) if (d.best >= cfg.tiers[i] && !d.claimed[i + 1]) { d.claimed[i + 1] = 1; coins += DC_COINS[i]; got.push(i); }
+        if (got.length && d.sd !== dk()) {
+          d.sd = dk();
+          d.n = (d.last === dk(-1)) ? (d.n || 0) + 1 : 1; d.last = dk();
+          const bonus = 10 * Math.min(7, d.n); coins += bonus;
+        }
+        if (coins) ecoAdd(coins); else progSave();
+        return { cfg, score, best: d.best, newBest: score > prevBest, got, coins };
+      };
+      function dcLaunch(cfg) {
+        const prevS = { variant: userSettings.variant, livesConfig: userSettings.livesConfig, soloPowers: userSettings.soloPowers };
+        userSettings.variant = cfg.mode === 'classic' ? 'std' : cfg.mode;
+        if (cfg.mode === 'classic') userSettings.livesConfig = cfg.lives;
+        userSettings.soloPowers = cfg.powers;
+        DC.pending = cfg;
+        try { startSoloGame(cfg.powers ? 'superpowers' : 'classic'); }
+        finally { userSettings.variant = prevS.variant; userSettings.livesConfig = prevS.livesConfig; userSettings.soloPowers = prevS.soloPowers; }
+      }
+      function openDaily() {
+        const o = progOverlay('daily-overlay'), cfg = dcToday();
+        let board = null, boardErr = false;
+        const render = () => {
+          const d = dcState(), medals = cfg.tiers.map((t, i) => {
+            const ok = d.best >= t;
+            return `<div class="flex-1 text-center border-2 border-[#18181b] ${ok ? 'bg-[#dcfce7]' : 'bg-white'} py-1.5 px-1"><div class="text-2xl leading-none ${ok ? '' : 'grayscale opacity-60'}">${DC_MEDAL[i]}</div><div class="font-display text-lg leading-none">${t}+</div><div class="font-mono-tech text-[9px] text-zinc-600">${ok ? '✓ ' : ''}+${DC_COINS[i]} 🪙</div></div>`;
+          }).join('');
+          const chips = [cfg.mode === 'surv' ? '🛡 ' + T('SUPERVIVENCIA', 'SURVIVAL') : cfg.lives + ' ' + (cfg.lives === 1 ? T('VIDA', 'LIFE') : T('VIDAS', 'LIVES')), cfg.powers ? '⚡ ' + T('PODERES', 'POWERS') : T('SIN PODERES', 'NO POWERS')]
+            .map(c => `<span class="font-mono-tech font-bold text-[10px] bg-[#18181b] text-white px-2 py-0.5">${c}</span>`).join(' ');
+          let rank = '';
+          if (!FB.user) rank = `<div class="font-mono-tech text-[11px] text-zinc-500 text-center py-2">${T('Inicia sesión con Google (en Opciones) para aparecer en el ranking del día.', 'Sign in with Google (in Options) to appear in today\'s ranking.')}</div>`;
+          else if (boardErr) rank = `<div class="font-mono-tech text-[11px] text-zinc-500 text-center py-2">${T('El ranking no está disponible por ahora.', 'Ranking not available right now.')}</div>`;
+          else if (!board) rank = `<div class="font-mono-tech text-[11px] text-zinc-500 text-center py-2">${T('Cargando ranking…', 'Loading ranking…')}</div>`;
+          else if (!board.length) rank = `<div class="font-mono-tech text-[11px] text-zinc-500 text-center py-2">${T('Aún nadie ha jugado hoy. ¡Sé el primero!', 'Nobody has played yet today. Be the first!')}</div>`;
+          else rank = board.map((r, i) => `<div class="flex items-center justify-between px-2 py-1 border-b border-zinc-300 ${FB.user && r.id === FB.user.uid ? 'bg-[#fef9c3]' : ''}"><span class="font-sport font-bold text-sm"><span class="inline-block w-6 font-display">${i + 1}</span>${esc(r.name)}</span><span class="font-display text-lg leading-none">${r.score}</span></div>`).join('');
+          const done = d.plays > 0;
+          o.innerHTML = `<div class="chalk-card max-w-md mx-auto p-3 sm:p-4 mt-3">
+            <div class="flex items-center justify-between gap-2 border-b-2 border-[#18181b] pb-2 mb-2.5">
+              <div><div class="font-display text-3xl leading-none">🎯 ${T('RETO DEL DÍA', 'DAILY CHALLENGE')}</div><div class="font-mono-tech text-[10px] text-zinc-600">${dk()} · ${T('Igual para todos', 'Same for everyone')} · ⏳ ${hoursLeft()}</div></div>
+              <button data-a="close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕</button>
+            </div>
+            <div class="border-[3px] border-[#18181b] text-white p-3 mb-2.5" style="background:linear-gradient(135deg,#dc2626,#7f1d1d);box-shadow:3px 3px 0 #18181b">
+              <div class="flex items-center gap-3"><div style="font-size:46px;line-height:1">${cfg.ico}</div>
+                <div><div class="font-display text-2xl leading-none" style="text-shadow:2px 2px 0 rgba(0,0,0,.35)">${T(cfg.es, cfg.en)}</div><div class="font-mono-tech text-[11px] mt-1 opacity-95">${T(cfg.ds, cfg.dn)}</div></div></div>
+              <div class="mt-2 flex gap-1.5 flex-wrap">${chips}</div>
+            </div>
+            <div class="font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest mb-1">${T('MEDALLAS (puntos)', 'MEDALS (points)')}</div>
+            <div class="flex gap-1.5 mb-2">${medals}</div>
+            <div class="flex items-center justify-between bg-white border-2 border-[#18181b] px-2.5 py-1.5 mb-2.5">
+              <div><div class="font-mono-tech text-[10px] text-zinc-600">${T('TU MEJOR DE HOY', 'YOUR BEST TODAY')}</div><div class="font-display text-2xl leading-none">${d.best} <span class="text-sm text-zinc-500">pts</span></div></div>
+              <div class="text-right"><div class="font-mono-tech text-[10px] text-zinc-600">${T('RACHA DE RETOS', 'CHALLENGE STREAK')}</div><div class="font-display text-2xl leading-none">🔥 ${d.last === dk() || d.last === dk(-1) ? d.n || 0 : 0}</div></div>
+            </div>
+            <button data-a="play" class="w-full arcade-btn bg-[#16a34a] hover:bg-green-500 text-white py-2.5 font-display text-2xl cursor-pointer mb-1">${done ? T('↻ MEJORAR MI PUNTAJE', '↻ BEAT MY SCORE') : T('▶ ¡JUGAR RETO!', '▶ PLAY CHALLENGE!')}</button>
+            <div class="font-mono-tech text-[10px] text-zinc-500 mb-2.5 text-center">${T('Puntos: baja 100 · rescate 60 · llegar al #1 30 · tiempo 1/seg (máx. 180) · victoria 400', 'Points: elimination 100 · rescue 60 · reach #1 30 · time 1/sec (max 180) · win 400')}</div>
+            <div class="font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest mb-1">🏆 ${T('RANKING DE HOY', 'TODAY\'S RANKING')}</div>
+            <div class="bg-white border-2 border-[#18181b] max-h-52 overflow-y-auto">${rank}</div>
+          </div>`;
+        };
+        o.addEventListener('click', ev => {
+          const b = ev.target.closest('button'); if (!b) return;
+          if (b.dataset.a === 'close') { o.remove(); ecoRefreshMenu(); return; }
+          if (b.dataset.a === 'play') { o.remove(); dcLaunch(cfg); }
+        });
+        render();
+        try {
+          if (FB.user && FB.db) FB.db.ref('daily/' + dk()).orderByChild('score').limitToLast(10).once('value').then(s => {
+            const v = s.val() || {}; board = Object.keys(v).map(k => ({ id: k, name: v[k].name || '?', score: v[k].score || 0 })).sort((a, b) => b.score - a.score);
+            if (o.isConnected) render();
+          }).catch(() => { boardErr = true; if (o.isConnected) render(); });
+        } catch (er) { boardErr = true; }
+      }
+
+      // ---------- Efectos de las nuevas celebraciones / bolas ----------
+      window.ecoCelebrate = (kind, me) => {
+        const cols = [0xf43f5e, 0xfacc15, 0x38bdf8, 0x4ade80, 0xa78bfa];
+        if (kind === 'lluvia' || kind === 'nevada') {
+          for (let i = 0; i < 16; i++) setTimeout(() => spawnFlash(me.x + (Math.random() - 0.5) * 3.2, 3.6 + Math.random() * 0.8, me.z + (Math.random() - 0.5) * 3.2, kind === 'nevada' ? 0xf0f9ff : cols[i % cols.length], 0.09, 1.2, 'ball'), i * 70);
+        } else if (kind === 'estrellas') {
+          for (let i = 0; i < 12; i++) setTimeout(() => spawnFlash(me.x + (Math.random() - 0.5) * 2.6, 1 + Math.random() * 2.6, me.z + (Math.random() - 0.5) * 2.6, 0xfde047, 0.11, 1.0, 'ball'), i * 60);
+        } else if (kind === 'espiral') {
+          for (let i = 0; i < 20; i++) setTimeout(() => { const a = i * 0.7, r = 0.5 + i * 0.07; spawnFlash(me.x + Math.cos(a) * r, 0.6 + i * 0.12, me.z + Math.sin(a) * r, cols[i % cols.length], 0.1, 0.9, 'ball'); }, i * 45);
+        } else if (kind === 'fuego') {
+          for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; setTimeout(() => spawnFlash(me.x + Math.cos(a) * 1.5, 0.5 + (i % 4) * 0.45, me.z + Math.sin(a) * 1.5, i % 2 ? 0xf97316 : 0xfacc15, 0.12, 0.9, 'ball'), i * 35); }
+        } else if (kind === 'amor') {
+          for (let i = 0; i < 14; i++) setTimeout(() => spawnFlash(me.x + (Math.random() - 0.5) * 2.4, 0.6 + i * 0.18, me.z + (Math.random() - 0.5) * 2.4, i % 2 ? 0xf472b6 : 0xfb7185, 0.1, 1.1, 'ball'), i * 70);
+        } else if (kind === 'rayos') {
+          for (let i = 0; i < 6; i++) setTimeout(() => spawnFlash(me.x + (Math.random() - 0.5) * 4, 0, me.z + (Math.random() - 0.5) * 4, 0xfde047, 0.45, 0.35, 'spot'), i * 120);
+        } else if (kind === 'boom') {
+          for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, r = 1.2 + ring * 1.3; setTimeout(() => spawnFlash(me.x + Math.cos(a) * r, 1.4 + ring * 0.4, me.z + Math.sin(a) * r, ring ? 0xfacc15 : 0xf97316, 0.13, 0.8, 'ball'), ring * 140); }
+          spawnFlash(me.x, 1.6, me.z, 0xffffff, 0.25, 0.4, 'ball');
+        }
+      };
+
+      // ---------- Menú: monedas, badges ----------
+      function ecoRefreshMenu() {
+        try {
+          const e = eco(), g = id => document.getElementById(id);
+          const set = (id, txt) => { const el = g(id); if (el) el.textContent = txt; };
+          const badge = (id, on) => { const el = g(id); if (el) el.classList.toggle('hidden', !on); };
+          set('menu-coins', '🪙 ' + e.coins);
+          { const cs = userSettings.avatar.costume && COSTUMES[userSettings.avatar.costume]; set('avatar-costume-name', cs ? T(cs.es, cs.en) : T('Ninguno', 'None')); }
+          const gr = giftReady();
+          set('menu-shop-sub', gr ? '🎁 ' + T('Regalo listo', 'Gift ready') : e.coins + ' ' + T('monedas', 'coins'));
+          badge('menu-shop-badge', gr);
+          const s = seasonNow(), L = passLevel(), cl = passClaimable();
+          set('menu-pass-sub', T('Nivel ', 'Level ') + L + '/' + PASS_LV + ' · ' + Math.max(0, Math.ceil((s.end - Date.now()) / 86400000)) + 'd');
+          badge('menu-pass-badge', cl > 0);
+          const d = dcState();
+          set('menu-daily-sub', d.plays ? '✓ ' + d.best + ' pts' : T('¡Nuevo reto!', 'New challenge!'));
+          badge('menu-daily-badge', !d.plays);
+        } catch (er) {}
+      }
+      window.ecoRefreshMenu = ecoRefreshMenu;
+      const hookOnce = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', () => fn()); };
+      hookOnce('menu-btn-costume', () => {}); hookOnce('avatar-costume-btn', () => openShop('cos')); hookOnce('menu-btn-shop', openShop); hookOnce('menu-btn-pass', openPass); hookOnce('menu-btn-daily', openDaily);
+      window.openShop = openShop; window.openPass = openPass; window.openDaily = openDaily;
+      (function () {
+        const prevHook = window.progHook;
+        window.progHook = function (name, d) {
+          if (prevHook) prevHook(name, d);
+          try {
+            if (name === 'matchStart') { DC.active = DC.pending; DC.pending = null; }
+            if (name === 'menu' || name === 'matchEnd') setTimeout(ecoRefreshMenu, 80);
+          } catch (er) {}
+        };
+      })();
+      try { const av = userSettings.avatar; if (av.costume && !ecoOwns('costume', av.costume)) { av.costume = ''; saveSettings(); syncAvatarAppearance(); } } catch (er) {}
+      setTimeout(ecoRefreshMenu, 400);
+      setInterval(ecoRefreshMenu, 60000);
 
       window.onload = function () {
         resizeAvatarPreview();
