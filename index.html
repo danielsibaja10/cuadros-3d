@@ -852,6 +852,16 @@
               <button type="button" data-mpvar="king" class="mp-var-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">👑 Rey</button>
               <button type="button" data-mpvar="surv" class="mp-var-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">🛡 Superv. Coop</button>
             </div>
+            <div id="mp-king-time" class="hidden mt-1.5">
+              <div class="font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1">Duración de Rey</div>
+              <div class="grid grid-cols-5 gap-1">
+                <button type="button" data-mpkmin="1" class="mp-kmin-btn border-2 border-[#18181b] py-1 font-sport font-extrabold text-xs cursor-pointer">1 min</button>
+                <button type="button" data-mpkmin="2" class="mp-kmin-btn border-2 border-[#18181b] py-1 font-sport font-extrabold text-xs cursor-pointer">2 min</button>
+                <button type="button" data-mpkmin="3" class="mp-kmin-btn border-2 border-[#18181b] py-1 font-sport font-extrabold text-xs cursor-pointer">3 min</button>
+                <button type="button" data-mpkmin="5" class="mp-kmin-btn border-2 border-[#18181b] py-1 font-sport font-extrabold text-xs cursor-pointer">5 min</button>
+                <button type="button" data-mpkmin="10" class="mp-kmin-btn border-2 border-[#18181b] py-1 font-sport font-extrabold text-xs cursor-pointer">10 min</button>
+              </div>
+            </div>
             <div id="mp-var-desc" class="font-mono-tech text-[10px] text-zinc-600 mt-1"></div>
           </div>
 
@@ -3662,6 +3672,7 @@
         selectedMode: 'classic',
         selectedLives: 0,
         selectedVariant: 'std',
+        selectedKingMin: 3,
         localPeerId: 'local-' + Math.random().toString(36).slice(2, 7),
         peer: null,
         hostConn: null,
@@ -4967,7 +4978,7 @@
           if (matchChampion && game.screenState === 'PLAYING') {
             if (window.progHook) window.progHook('matchEnd', { won: !!matchChampion.isHuman });
             sfx.playSecretFanfare();
-            document.getElementById('champion-name-text').textContent = matchChampion.name;
+            document.getElementById('champion-name-text').textContent = (window.pName ? window.pName(matchChampion) : matchChampion.name);
             document.getElementById('champion-stats-text').textContent =
               `Veces en #1: ${matchChampion.c1Count} · Eliminaciones: ${matchChampion.eliminations}`;
             if (window.showMatchSummary) window.showMatchSummary(matchChampion);
@@ -7551,11 +7562,12 @@
           cBtn.className = 'border-2 border-[#18181b] bg-[#eab308] text-[#18181b] py-1.5 px-3 font-sport uppercase font-extrabold text-sm cursor-pointer';
           pBtn.className = 'border-2 border-[#18181b] bg-white text-[#18181b] hover:bg-zinc-100 py-1.5 px-3 font-sport uppercase font-extrabold text-sm cursor-pointer';
         }
-        const _vi = { std: 'Reglas normales (vidas e eliminación)', king: '3 min · gana quien más tiempo sea REY (cuadro 1). Sin vidas.', surv: 'Todos juntos contra bots cada vez más duros. Corazones compartidos: si cae un humano, pierde el equipo un corazón.' };
+        const _vi = { std: 'Reglas normales (vidas e eliminación)', king: 'Gana quien más tiempo sea REY (cuadro 1), con la duración que elijas. Sin vidas.', surv: 'Todos juntos contra bots cada vez más duros. Corazones compartidos: si cae un humano, pierde el equipo un corazón.' };
         document.querySelectorAll('.mp-var-btn').forEach(b => {
           const on = b.getAttribute('data-mpvar') === (mp.selectedVariant || 'std');
           b.className = 'mp-var-btn border-2 border-[#18181b] ' + (on ? 'bg-[#eab308]' : 'bg-white') + ' text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer';
         });
+        const _kt = document.getElementById('mp-king-time'); if (_kt) { _kt.classList.toggle('hidden', mp.selectedVariant !== 'king'); _kt.querySelectorAll('.mp-kmin-btn').forEach(b => { const on = Number(b.getAttribute('data-mpkmin')) === (mp.selectedKingMin || 3); b.className = 'mp-kmin-btn border-2 border-[#18181b] py-1 font-sport font-extrabold text-xs cursor-pointer ' + (on ? 'bg-[#eab308]' : 'bg-white'); b.style.pointerEvents = (mp.isHost || !mp.active) ? '' : 'none'; }); }
         const _vd = document.getElementById('mp-var-desc'); if (_vd) _vd.textContent = _vi[mp.selectedVariant || 'std'];
         document.getElementById('mp-lobby-mode-label').textContent =
           (mp.selectedMode === 'superpowers' ? 'SUPERPODERES' : 'CLÁSICO') + (mp.selectedVariant === 'king' ? ' · 👑 REY' : mp.selectedVariant === 'surv' ? ' · 🛡 SUPERV. COOP' : '');
@@ -7692,7 +7704,8 @@
             roster,
             mode: mp.selectedMode,
             lives: mp.selectedLives,
-            variant: mp.selectedVariant
+            variant: mp.selectedVariant,
+            kmin: mp.selectedKingMin
           });
           setMpStatus(`¡${msg.profile?.name || 'Un amigo'} entró a la sala!`);
         } else if (msg.type === 'CLIENT_INPUT') {
@@ -7735,14 +7748,14 @@
           mp.remoteLobbyRoster = msg.roster;
           if (msg.mode) mp.selectedMode = msg.mode;
           if (typeof msg.lives === 'number') mp.selectedLives = msg.lives;
-          mp.selectedVariant = msg.variant || 'std';
+          mp.selectedVariant = msg.variant || 'std'; mp.selectedKingMin = msg.kmin || 3;
           syncMpModeAndLivesButtonsUI();
           renderMpLobbyList();
           setMpStatus('Conectado al anfitrión.');
         } else if (msg.type === 'START_MATCH') {
           if (msg.mode) mp.selectedMode = msg.mode;
           if (typeof msg.lives === 'number') mp.selectedLives = msg.lives;
-          mp.selectedVariant = msg.variant || 'std';
+          mp.selectedVariant = msg.variant || 'std'; mp.selectedKingMin = msg.kmin || 3;
           if (window.mpClientMatchReset) window.mpClientMatchReset();
           mp.lastSnapSeq = 0; mp.ballBuf = [];
           document.getElementById('mp-modal').classList.add('hidden');
@@ -7827,7 +7840,8 @@
                   roster: getCurrentLobbyRoster(),
                   mode: mp.selectedMode,
                   lives: mp.selectedLives,
-            variant: mp.selectedVariant
+            variant: mp.selectedVariant,
+            kmin: mp.selectedKingMin
                 });
               });
             });
@@ -8328,6 +8342,10 @@
         syncMpModeAndLivesButtonsUI();
       });
 
+      document.querySelectorAll('.mp-kmin-btn').forEach(btn => btn.addEventListener('click', () => {
+        mp.selectedKingMin = Number(btn.getAttribute('data-mpkmin')) || 3;
+        syncMpModeAndLivesButtonsUI();
+      }));
       document.querySelectorAll('.mp-var-btn').forEach(btn => btn.addEventListener('click', () => {
         mp.selectedVariant = btn.getAttribute('data-mpvar') || 'std';
         syncMpModeAndLivesButtonsUI();
@@ -8402,7 +8420,8 @@
           slots,
           mode: mp.selectedMode,
           lives: mp.selectedLives,
-            variant: mp.selectedVariant
+            variant: mp.selectedVariant,
+            kmin: mp.selectedKingMin
         });
         document.getElementById('mp-modal').classList.add('hidden');
         document.getElementById('options-modal').classList.add('hidden');
@@ -8410,7 +8429,7 @@
         applyOnlineRosterToScene(slots, mp.selectedMode, mp.selectedLives);
         setScreenState('PLAYING');
         orientCameraToCenter();
-        if (window.variantBeginMP) window.variantBeginMP(mp.selectedVariant || 'std', slots.filter(x => x.peerId).length);
+        if (window.variantBeginMP) window.variantBeginMP(mp.selectedVariant || 'std', slots.filter(x => x.peerId).length, mp.selectedKingMin || 3);
         game.serverSquare = 1;
         prepareServe(true);
         requestGamePointerLock();
@@ -10864,7 +10883,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb11';
+      const APP_VER = 's2-fb12';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -11798,15 +11817,28 @@ class StoryUI {
         const ov = document.getElementById('champion-overlay'), box = ov.querySelector('.chalk-card');
         let el = document.getElementById('champion-summary');
         if (!el) { el = document.createElement('div'); el.id = 'champion-summary'; box.insertBefore(el, box.querySelector('.mt-6')); }
+        if (window.__kingRows && window.__kingRows.length) {
+          const kr = window.__kingRows;
+          el.innerHTML = `<div class="mt-3 text-left">
+            <div class="text-center font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest">${T('REY DE LA CANCHA', 'KING OF THE COURT')}</div><div class="text-center font-display text-2xl text-[#7c3aed] leading-none mb-2">👑 ${esc(kr[0].n)}</div>
+            <div class="border-2 border-[#18181b] bg-white">
+              <div class="grid grid-cols-12 gap-1 px-2 py-1 bg-[#18181b] text-[#fde047] font-mono-tech text-[9px] font-bold"><div class="col-span-5">${T('JUGADOR', 'PLAYER')}</div><div class="col-span-3 text-center">${T('TIEMPO #1', 'TIME #1')}</div><div class="col-span-2 text-center">${T('RONDAS', 'ROUNDS')}</div><div class="col-span-2 text-center">${T('BAJAS', 'KILLS')}</div></div>
+              ${kr.map((r, i) => `<div class="grid grid-cols-12 gap-1 px-2 py-1 border-t border-zinc-200 font-sport font-bold text-sm ${i === 0 ? 'bg-[#fef9c3]' : ''}"><div class="col-span-5 truncate">${i === 0 ? '🏆 ' : ''}${esc(r.n)}</div><div class="col-span-3 text-center">${r.t}s</div><div class="col-span-2 text-center">${r.r}</div><div class="col-span-2 text-center">${r.k}</div></div>`).join('')}
+            </div>
+            <div class="font-mono-tech text-[9px] text-zinc-500 mt-1 text-center">${T('Desempate: tiempo en #1 → rondas en #1 → bajas', 'Tiebreak: time at #1 → rounds at #1 → kills')}</div>
+          </div>`;
+          el.onclick = null;
+          return;
+        }
         const rows = players.filter(p => p.mesh && (p.isHuman || p.outOfMatch || p.square >= 1))
           .map(p => ({ p, score: (p.eliminations || 0) * 3 + (p.saves || 0) * 2 + (p.c1Count || 0) + (p === champ ? 5 : 0) }))
           .sort((a, b) => b.score - a.score).slice(0, 5);
         const mvp = rows[0];
         el.innerHTML = `<div class="mt-3 text-left">
-          ${mvp ? `<div class="text-center font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest">MVP</div><div class="text-center font-display text-2xl text-[#7c3aed] leading-none mb-2">👑 ${esc(mvp.p.isHuman ? T('TÚ', 'YOU') : mvp.p.name)}</div>` : ''}
+          ${mvp ? `<div class="text-center font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest">MVP</div><div class="text-center font-display text-2xl text-[#7c3aed] leading-none mb-2">👑 ${esc(window.pName(mvp.p))}</div>` : ''}
           <div class="border-2 border-[#18181b] bg-white">
             <div class="grid grid-cols-12 gap-1 px-2 py-1 bg-[#18181b] text-[#fde047] font-mono-tech text-[9px] font-bold"><div class="col-span-5">${T('JUGADOR', 'PLAYER')}</div><div class="col-span-2 text-center">${T('BAJAS', 'KILLS')}</div><div class="col-span-3 text-center">${T('RESCATES', 'SAVES')}</div><div class="col-span-2 text-center">#1</div></div>
-            ${rows.map(r => `<div class="grid grid-cols-12 gap-1 px-2 py-1 border-t border-zinc-200 font-sport font-bold text-sm ${r.p === champ ? 'bg-[#fef9c3]' : ''}"><div class="col-span-5 truncate">${r.p === champ ? '🏆 ' : ''}${esc(r.p.isHuman ? T('Tú', 'You') : r.p.name)}</div><div class="col-span-2 text-center">${r.p.eliminations || 0}</div><div class="col-span-3 text-center">${r.p.saves || 0}</div><div class="col-span-2 text-center">${r.p.c1Count || 0}</div></div>`).join('')}
+            ${rows.map(r => `<div class="grid grid-cols-12 gap-1 px-2 py-1 border-t border-zinc-200 font-sport font-bold text-sm ${r.p === champ ? 'bg-[#fef9c3]' : ''}"><div class="col-span-5 truncate">${r.p === champ ? '🏆 ' : ''}${esc(window.pName(r.p))}</div><div class="col-span-2 text-center">${r.p.eliminations || 0}</div><div class="col-span-3 text-center">${r.p.saves || 0}</div><div class="col-span-2 text-center">${r.p.c1Count || 0}</div></div>`).join('')}
           </div>
           ${(!mp.active && HL.length) ? `<div class="mt-2 font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest">${T('MEJORES JUGADAS', 'BEST PLAYS')}</div>` + HL.slice(0, 3).map((h, i) => `<button type="button" data-hl="${i}" class="block w-full text-left mt-1 border-2 border-[#18181b] bg-[#f5f2eb] px-2 py-1 font-sport font-bold text-sm cursor-pointer">▶ ${esc(h.title)}</button>`).join('') : ''}
         </div>`;
@@ -11945,13 +11977,16 @@ class StoryUI {
         try {
           const ch = storyEngine.getCurrentChapter();
           if (!ch) return false;
+          const _arr = (typeof STORY_CHAPTERS_S2 !== 'undefined' && STORY_CHAPTERS_S2.some(c => c === ch || (c.title === ch.title && c.id === ch.id))) ? STORY_CHAPTERS_S2 : STORY_CHAPTERS;
+          const _last = _arr[_arr.length - 1];
+          if (!_last || !(_last === ch || (_last.title === ch.title && _last.id === ch.id))) return false;
           for (let i = storyEngine.stepIndex + 1; i < ch.steps.length; i++) {
             let st = ch.steps[i];
             if (typeof st === 'function') st = st(storyEngine.flags);
             if (st && st.type === 'match') return false;
           }
           return true;
-        } catch (e) { return true; }
+        } catch (e) { return false; }
       }
       document.addEventListener('visibilitychange', () => {
         if (!epicAudio || !sfx.epicActive) return;
@@ -12417,7 +12452,7 @@ class StoryUI {
       // ---- VARIANTES: Rey de la cancha y Supervivencia ----
       const VARIANT_INFO = {
         std: ['Reglas normales', 'Normal rules'],
-        king: ['3 min · gana quien más tiempo sea REY (cuadro 1)', '3 min · most time as KING (square 1) wins'],
+        king: ['Gana quien más tiempo sea REY (cuadro 1)', 'Most time as KING (square 1) wins'],
         surv: ['3 corazones · +1 cada 3 min · los rivales te acorralan', '3 hearts · +1 every 3 min · rivals corner you']
       };
       function variantSel() { return userSettings.variant || 'std'; }
@@ -12435,20 +12470,29 @@ class StoryUI {
       variantSyncUI();
 
       const VK = { dur: 180 };
+      window.pName = p => (p && p.isHuman) ? (cleanNick((userSettings.avatar && userSettings.avatar.name) || p.name) || p.name) : (p ? p.name : '');
+      function cleanNick(n) { return String(n || '').replace(/[<>]/g, '').trim().slice(0, 16); }
+      function kingRank() {
+        const V = game.vr;
+        return players.filter(q => !q.outOfMatch && q.mesh).map(q => ({ p: q, t: Math.floor(V.king[q.id] || 0), r: (V.kr && V.kr[q.id]) || 0, k: q.eliminations || 0 }))
+          .sort((a, b) => b.t - a.t || b.r - a.r || b.k - a.k);
+      }
       function vOn() { return !!(game.vr && game.vr.v !== 'std' && !game.story.active && (!mp.active || (game.vr.mp && mp.isHost))); }
       const isHumanP = p => !!(p && (p.isHuman || p.isRemoteHuman));
       function vToast(a, b, c, d, e) {
         try { showEventToast(a, b, c, d, e); } catch (x) {}
         if (mp.active && mp.isHost) broadcastFromHost({ type: 'VAR_EVT', a, b, c, d, e });
       }
-      window.variantBeginMP = (v, nHumans) => {
+      window.variantBeginMP = (v, nHumans, kmin) => {
         if (window.variantOverlayRestore) window.variantOverlayRestore();
-        game.vr = { v, mp: v !== 'std', t: 0, over: false, king: {}, hearts: 3, maxHearts: 3, wave: 1, nextHeart: 180, hudT: 0, holdId: null, holdT: 0 };
+        window.__kingRows = null;
+        game.vr = { v, mp: v !== 'std', dur: Math.max(1, Math.min(10, kmin || 3)) * 60, kr: {}, krRound: {}, t: 0, over: false, king: {}, hearts: 3, maxHearts: 3, wave: 1, nextHeart: 180, hudT: 0, holdId: null, holdT: 0 };
         if (v === 'surv') { game.vr.maxHearts = game.vr.hearts = Math.min(6, 2 + Math.max(1, nHumans)); }
         if (v !== 'std') game.maxLives = 0;
         mp.vhud = undefined; vHud(false);
       };
       window.mpClientMatchReset = () => {
+        window.__kingRows = null;
         const ov = document.getElementById('champion-overlay'); if (ov) ov.classList.add('hidden');
         const rb = document.getElementById('btn-champion-rematch'); if (rb) rb.classList.add('hidden');
         game.vr = { v: 'std', t: 0, over: false, king: {}, hearts: 3, wave: 1, nextHeart: 180, hudT: 0, holdId: null, holdT: 0 };
@@ -12461,6 +12505,7 @@ class StoryUI {
         if (m.title) { if (pill && !pill.dataset.orig) pill.dataset.orig = pill.textContent; if (h2 && !h2.dataset.orig) h2.dataset.orig = h2.textContent; if (pill) pill.textContent = m.pill || ''; if (h2) h2.textContent = m.title; }
         document.getElementById('champion-name-text').textContent = m.name || '';
         document.getElementById('champion-stats-text').textContent = m.stats || '';
+        window.__kingRows = m.krows || null;
         const champ = players.find(p => p.name === m.champ) || players[0];
         try { if (window.showMatchSummary) window.showMatchSummary(champ); } catch (e) {}
         const rb = document.getElementById('btn-champion-rematch'); if (rb) rb.classList.toggle('hidden', !mp.isHost);
@@ -12493,7 +12538,8 @@ class StoryUI {
       };
       window.variantBegin = () => {
         const v = variantSel();
-        game.vr = { v, t: 0, over: false, king: {}, hearts: 3, wave: 1, nextHeart: 180, hudT: 0, holdId: null, holdT: 0 };
+        window.__kingRows = null;
+        game.vr = { v, dur: Math.max(1, Math.min(10, userSettings.kingMin || 3)) * 60, kr: {}, krRound: {}, t: 0, over: false, king: {}, hearts: 3, wave: 1, nextHeart: 180, hudT: 0, holdId: null, holdT: 0 };
         if (v !== 'std') game.maxLives = 0;
         vHud(false);
       };
@@ -12519,8 +12565,9 @@ class StoryUI {
         return el;
       }
       const fmtT = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
-      function vFinish(title, pillTxt, name, stats, won, champName) {
+      function vFinish(title, pillTxt, name, stats, won, champName, krows) {
         game.vr.over = true;
+        window.__kingRows = krows || null;
         const ov = document.getElementById('champion-overlay');
         const pill = ov.querySelector('.inline-block'), h2 = ov.querySelector('h2');
         if (pill && !pill.dataset.orig) pill.dataset.orig = pill.textContent;
@@ -12532,7 +12579,7 @@ class StoryUI {
         try { sfx.playSecretFanfare(); } catch (e) {}
         if (window.showMatchSummary) { try { window.showMatchSummary(players[0]); } catch (e) {} }
         const _rb = document.getElementById('btn-champion-rematch'); if (_rb) _rb.classList.remove('hidden');
-        if (mp.active && mp.isHost) broadcastFromHost({ type: 'MATCH_END', title, pill: pillTxt, name, stats, champ: champName || '' });
+        if (mp.active && mp.isHost) broadcastFromHost({ type: 'MATCH_END', title, pill: pillTxt, name, stats, champ: champName || '', krows: krows || null });
         ov.classList.remove('hidden');
         try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
         vHud(false);
@@ -12549,7 +12596,7 @@ class StoryUI {
         if (!vOn() || game.vr.over) return;
         if (game.vr.v === 'surv' && (loser.isHuman || (game.vr.mp && loser.isRemoteHuman))) {
           game.vr.hearts -= 1;
-          if (game.vr.mp) vToast('💔 -1 CORAZÓN', loser.name + ' cayó · quedan ' + Math.max(0, game.vr.hearts), '', '#7f1d1d', '#fecaca');
+          if (game.vr.mp) vToast('💔 -1 CORAZÓN', window.pName(loser) + ' cayó · quedan ' + Math.max(0, game.vr.hearts), '', '#7f1d1d', '#fecaca');
           else vToast('💔 -1 CORAZÓN', game.vr.hearts > 0 ? `Te quedan ${game.vr.hearts}` : 'Sin corazones…', '', '#7f1d1d', '#fecaca');
         }
       };
@@ -12567,24 +12614,20 @@ class StoryUI {
         }
         const me = players[0], t = Math.floor(game.vr.t), elims = me.eliminations || 0, score = t + elims * 10;
         const b = vBest('surv', score);
-        vFinish(b.isNew ? T('¡NUEVO RÉCORD!', 'NEW RECORD!') : T('¡BUEN INTENTO!', 'NICE TRY!'), T('FIN DE LA SUPERVIVENCIA', 'SURVIVAL OVER'), T('TÚ', 'YOU'),
+        vFinish(b.isNew ? T('¡NUEVO RÉCORD!', 'NEW RECORD!') : T('¡BUEN INTENTO!', 'NICE TRY!'), T('FIN DE LA SUPERVIVENCIA', 'SURVIVAL OVER'), window.pName(me),
           `${T('Sobreviviste', 'Survived')} ${fmtT(t)} · ${T('Eliminaciones', 'Eliminations')}: ${elims} · ${T('Puntos', 'Score')}: ${score}` + (b.old ? ` · ${T('Récord', 'Best')}: ${Math.max(b.old, score)}` : ''), false);
         evCheck();
       }
       function kingEnd() {
-        if (game.vr.mp) {
-          const arr = players.filter(q => !q.outOfMatch && q.mesh).map(q => [q, Math.floor(game.vr.king[q.id] || 0)]).sort((a, b) => b[1] - a[1]);
-          const w = arr[0] ? arr[0][0] : null;
-          vFinish(w ? T(`¡${w.name} ES EL REY!`, `${w.name} IS THE KING!`) : T('¡SE ACABÓ EL TIEMPO!', 'TIME\'S UP!'), T('REY DE LA CANCHA', 'KING OF THE COURT'), w ? w.name : '—',
-            arr.slice(0, 3).map((x, i) => `${i + 1}. ${x[0].name} ${x[1]}s`).join(' · '), !!(w && w.isHuman), w ? w.name : '');
-          return;
-        }
-        let best = null, bt = -1;
-        players.forEach(p => { if (p.outOfMatch || !p.mesh) return; const k = game.vr.king[p.id] || 0; if (k > bt) { bt = k; best = p; } });
-        const me = players[0], mine = Math.floor(game.vr.king[me.id] || 0), won = best === me;
-        const b = vBest('king', mine);
-        vFinish(won ? T('¡ERES EL REY!', 'YOU ARE THE KING!') : T('¡SE ACABÓ EL TIEMPO!', 'TIME\'S UP!'), T('REY DE LA CANCHA', 'KING OF THE COURT'), best ? best.name : '—',
-          `${T('Tiempo como rey', 'Time as king')}: ${Math.floor(bt)}s · ${T('Tú', 'You')}: ${mine}s` + (b.old ? ` · ${T('Tu récord', 'Your best')}: ${Math.max(b.old, mine)}s` : ''), won);
+        const rk = kingRank(), w = rk[0] ? rk[0].p : null;
+        const rows = rk.map(x => ({ n: window.pName(x.p), t: x.t, r: x.r, k: x.k }));
+        const meRow = rk.find(x => x.p === players[0]);
+        const won = !!(w && w.isHuman);
+        let extra = '';
+        if (!game.vr.mp) { const b = vBest('king', meRow ? meRow.t : 0); if (b.old) extra = ` · ${T('Tu récord', 'Your best')}: ${Math.max(b.old, meRow ? meRow.t : 0)}s`; }
+        const stats = rk.slice(0, 3).map((x, i) => `${i + 1}. ${window.pName(x.p)} ${x.t}s`).join(' · ') + extra;
+        const title = w ? (game.vr.mp ? T(`¡${window.pName(w)} ES EL REY!`, `${window.pName(w)} IS THE KING!`) : (won ? T('¡ERES EL REY!', 'YOU ARE THE KING!') : T('¡SE ACABÓ EL TIEMPO!', 'TIME\'S UP!'))) : T('¡SE ACABÓ EL TIEMPO!', 'TIME\'S UP!');
+        vFinish(title, T('REY DE LA CANCHA', 'KING OF THE COURT'), w ? window.pName(w) : '—', stats, won, w ? w.name : '', rows);
         evCheck();
       }
       window.variantTick = (dt) => {
@@ -12597,8 +12640,11 @@ class StoryUI {
         if (V.v === 'king') {
           const k = players.find(p => !p.outOfMatch && p.square === 1);
           if (!k || k.id !== V.holdId) { V.holdId = k ? k.id : null; V.holdT = 0; }
-          if (game.roundActive && !game.servePending && game.screenState === 'PLAYING' && k && (game.ball.vel.lengthSq() > 0.25 || game.ball.pos.y > 0.4)) { V.king[k.id] = (V.king[k.id] || 0) + dt; V.holdT += dt; }
-          if (V.t >= VK.dur) { kingEnd(); return; }
+          if (game.roundActive && !game.servePending && game.screenState === 'PLAYING' && k && (game.ball.vel.lengthSq() > 0.25 || game.ball.pos.y > 0.4)) {
+            V.king[k.id] = (V.king[k.id] || 0) + dt; V.holdT += dt;
+            if (V.krRound[k.id] !== game.roundNumber) { V.krRound[k.id] = game.roundNumber; V.kr[k.id] = (V.kr[k.id] || 0) + 1; }
+          }
+          if (V.t >= (V.dur || VK.dur)) { kingEnd(); return; }
         } else if (V.v === 'surv') {
           const w = 1 + Math.floor(V.t / 30);
           if (w > V.wave) {
@@ -12614,17 +12660,12 @@ class StoryUI {
         if (V.hudT <= 0) {
           V.hudT = 0.25;
           const el = vHud(true);
-          if (V.mp && V.v === 'king') {
-            const arr = players.filter(q => !q.outOfMatch && q.mesh).map(q => [q, Math.floor(V.king[q.id] || 0)]).sort((a, b) => b[1] - a[1]);
-            const cur = players.find(q => !q.outOfMatch && q.square === 1);
-            el.textContent = `👑 ${cur ? cur.name : '—'} · ⏱ ${fmtT(VK.dur - V.t)}` + arr.slice(0, 2).map((x, i) => ` · ${i ? '🥈' : '🥇'} ${x[0].name} ${x[1]}s`).join('');
+          if (V.v === 'king') {
+            const medals = ['🥇', '🥈', '🥉'];
+            el.textContent = kingRank().slice(0, 3).map((x, i) => `${medals[i]} ${window.pName(x.p)} ${x.t}s`).join('  ·  ') + `  ·  ⏱ ${fmtT((V.dur || VK.dur) - V.t)}`;
           } else if (V.mp) {
             const mh = V.maxHearts || 3, elims = players.filter(isHumanP).reduce((a, q) => a + (q.eliminations || 0), 0);
             el.textContent = `${'❤'.repeat(Math.max(0, V.hearts))}${'🖤'.repeat(Math.max(0, mh - V.hearts))} · ⏱ ${fmtT(V.t)} · ${T('OLEADA', 'WAVE')} ${V.wave} · ${T('PTS', 'PTS')} ${Math.floor(V.t) + elims * 10}`;
-          } else if (V.v === 'king') {
-            let top = null, tt = -1; players.forEach(p => { const k = V.king[p.id] || 0; if (!p.outOfMatch && p.mesh && k > tt) { tt = k; top = p; } });
-            const cur = players.find(p => !p.outOfMatch && p.square === 1);
-            el.textContent = `👑 ${cur ? (cur.isHuman ? T('TÚ', 'YOU') : cur.name) : '—'} · ⏱ ${fmtT(VK.dur - V.t)} · ${T('TÚ', 'YOU')} ${Math.floor(V.king[players[0].id] || 0)}s` + (top && !top.isHuman && tt > 0 ? ` · 🥇 ${top.name} ${Math.floor(tt)}s` : '');
           } else {
             const me = players[0];
             el.textContent = `${'❤'.repeat(Math.max(0, V.hearts))}${'🖤'.repeat(Math.max(0, 3 - V.hearts))} · ⏱ ${fmtT(V.t)} · ${T('OLEADA', 'WAVE')} ${V.wave} · ${T('PTS', 'PTS')} ${Math.floor(V.t) + (me.eliminations || 0) * 10}`;
@@ -12998,7 +13039,7 @@ class StoryUI {
               <div class="flex items-center justify-between border-b-2 border-[#18181b] pb-2 mb-3"><div class="font-display text-3xl leading-none">${T('UN JUGADOR', 'SINGLE PLAYER')}</div><button data-a="close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕</button></div>
               <button data-mode="classic" class="w-full arcade-btn bg-[#eab308] text-[#18181b] p-3 mb-2.5 text-left cursor-pointer"><div class="font-display text-2xl leading-none">${T('PARTIDA CLÁSICA', 'CLASSIC MATCH')}</div><div class="font-sport font-bold text-xs uppercase mt-1">${T('Reglas tradicionales · tú eliges las vidas', 'Traditional rules · you choose the lives')}</div></button>
               <button data-mode="surv" class="w-full arcade-btn bg-[#b91c1c] text-white p-3 mb-2.5 text-left cursor-pointer"><div class="font-display text-2xl leading-none">🛡 ${T('SUPERVIVENCIA', 'SURVIVAL')}</div><div class="font-sport font-bold text-xs uppercase mt-1 text-red-100">${T('Aguanta lo que puedas: los rivales te acorralan cada vez más', 'Hold on as long as you can: rivals corner you more and more')}</div>${rec('surv') ? `<div class="font-mono-tech text-[10px] text-red-100 mt-1">🏅 ${T('Récord', 'Best')}: ${rec('surv')} ${T('pts', 'pts')}</div>` : ''}</button>
-              <button data-mode="king" class="w-full arcade-btn bg-[#7c3aed] text-white p-3 text-left cursor-pointer"><div class="font-display text-2xl leading-none">👑 ${T('REY DE LA CANCHA', 'KING OF THE COURT')}</div><div class="font-sport font-bold text-xs uppercase mt-1 text-violet-100">${T('3 minutos · gana quien más tiempo esté en el cuadro 1', '3 minutes · most time in square 1 wins')}</div>${rec('king') ? `<div class="font-mono-tech text-[10px] text-violet-100 mt-1">🏅 ${T('Tu récord', 'Your best')}: ${rec('king')}s</div>` : ''}</button></div>`;
+              <button data-mode="king" class="w-full arcade-btn bg-[#7c3aed] text-white p-3 text-left cursor-pointer"><div class="font-display text-2xl leading-none">👑 ${T('REY DE LA CANCHA', 'KING OF THE COURT')}</div><div class="font-sport font-bold text-xs uppercase mt-1 text-violet-100">${T('Tú eliges la duración · gana quien más tiempo esté en el cuadro 1', 'You pick the length · most time in square 1 wins')}</div>${rec('king') ? `<div class="font-mono-tech text-[10px] text-violet-100 mt-1">🏅 ${T('Tu récord', 'Your best')}: ${rec('king')}s</div>` : ''}</button></div>`;
             return;
           }
           const m = SOLO.mode, names = { classic: T('PARTIDA CLÁSICA', 'CLASSIC MATCH'), surv: '🛡 ' + T('SUPERVIVENCIA', 'SURVIVAL'), king: '👑 ' + T('REY DE LA CANCHA', 'KING OF THE COURT') };
@@ -13007,6 +13048,7 @@ class StoryUI {
           o.innerHTML = `<div class="chalk-card max-w-md mx-auto p-4 mt-6">
             <div class="flex items-center gap-2 border-b-2 border-[#18181b] pb-2 mb-3"><button data-a="back" class="arcade-btn bg-white px-2 py-1 font-sport font-extrabold text-sm cursor-pointer">←</button><div class="font-display text-2xl leading-none flex-1">${names[m]}</div><button data-a="close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕</button></div>
             <p class="font-sport font-semibold text-sm mb-3">${desc[m]}</p>
+            ${m === 'king' ? `<div class="font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1">${T('Duración de la partida', 'Match length')}</div><div class="grid grid-cols-5 gap-1.5 mb-3">${[1, 2, 3, 5, 10].map(n => `<button data-kmin="${n}" class="border-2 border-[#18181b] py-1.5 font-sport font-extrabold text-sm uppercase cursor-pointer ${SOLO.kingMin === n ? 'bg-[#eab308]' : 'bg-white'}">${n} min</button>`).join('')}</div>` : ''}
             ${m === 'classic' ? `<div class="font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1">${T('Vidas', 'Lives')}</div><div class="grid grid-cols-4 gap-1.5 mb-3">${lv(0, '∞')}${lv(1, '1')}${lv(3, '3')}${lv(5, '5')}</div><div class="font-mono-tech text-[10px] text-zinc-500 -mt-2 mb-3">${SOLO.lives === 0 ? T('Rotación infinita, sin eliminaciones.', 'Infinite rotation, no eliminations.') : T('Quien se queda sin vidas sale y los cuadros se van cerrando.', 'Whoever runs out of lives is out and the squares close up.')}</div>` : ''}
             <div class="font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1">${T('Superpoderes', 'Superpowers')}</div>
             <div class="grid grid-cols-2 gap-1.5 mb-4"><button data-pw="0" class="border-2 border-[#18181b] py-2 px-1 font-sport font-extrabold text-sm cursor-pointer ${!SOLO.powers ? 'bg-[#eab308]' : 'bg-white'}">${T('SIN PODERES', 'NO POWERS')}</button><button data-pw="1" class="border-2 border-[#18181b] py-2 px-1 font-sport font-extrabold text-sm cursor-pointer ${SOLO.powers ? 'bg-[#ea580c] text-white' : 'bg-white'}">⚡ ${T('CON PODERES', 'WITH POWERS')}</button></div>
@@ -13017,13 +13059,15 @@ class StoryUI {
           const b = e.target.closest('button'); if (!b) return;
           if (b.dataset.a === 'close') { o.remove(); return; }
           if (b.dataset.a === 'back') { SOLO.mode = null; render(); return; }
-          if (b.dataset.mode) { SOLO.mode = b.dataset.mode; SOLO.lives = 3; SOLO.powers = !!userSettings.soloPowers; render(); return; }
+          if (b.dataset.kmin) { SOLO.kingMin = Number(b.dataset.kmin); render(); return; }
+          if (b.dataset.mode) { SOLO.mode = b.dataset.mode; SOLO.lives = 3; SOLO.kingMin = userSettings.kingMin || 3; SOLO.powers = !!userSettings.soloPowers; render(); return; }
           if (b.dataset.lives != null) { SOLO.lives = Number(b.dataset.lives); render(); return; }
           if (b.dataset.pw != null) { SOLO.powers = b.dataset.pw === '1'; render(); return; }
           if (b.dataset.a === 'go') {
             userSettings.variant = SOLO.mode === 'classic' ? 'std' : SOLO.mode;
             if (SOLO.mode === 'classic') userSettings.livesConfig = SOLO.lives;
             userSettings.soloPowers = SOLO.powers;
+            if (SOLO.mode === 'king') userSettings.kingMin = SOLO.kingMin || 3;
             saveSettings(); o.remove();
             startSoloGame(SOLO.powers ? 'superpowers' : 'classic');
           }
