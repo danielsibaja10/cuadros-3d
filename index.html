@@ -325,7 +325,7 @@
   </div>
 
   <!-- Overlay de Campeón en Modo Vidas -->
-  <div id="champion-overlay" class="hidden fixed inset-0 z-35 bg-zinc-950/75 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 overflow-y-auto">
+  <div id="champion-overlay" class="hidden fixed inset-0 bg-zinc-950/95 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 overflow-y-auto">
     <div class="chalk-card max-w-lg w-full p-4 sm:p-6 text-center my-auto">
       <div class="inline-block bg-[#eab308] text-[#18181b] border-2 border-[#18181b] font-mono-tech text-xs font-bold px-3 py-0.5 uppercase">
         ÚLTIMO EN PIE
@@ -4699,6 +4699,8 @@
         if (!loser) return;
 
         // Si el jugador tiene activo el Escudo Inmortal por racha de 2 kills, no muere
+        const _kingVar = !!(game.vr && game.vr.v === 'king' && !mp.active && !game.story.active);
+        if (_kingVar && loserSq === 1 && game.powers.shieldPlayerId === loser.id) { game.powers.shieldPlayerId = null; syncForcefieldVisual(); }
         if (game.gameMode === 'superpowers' && game.powers.shieldPlayerId === loser.id) {
           game.powers.shieldPlayerId = null;
           loser.killStreak = 0;
@@ -4754,7 +4756,7 @@
             killerName = killer.name;
             killerIsHuman = killer.isHuman;
 
-            if (game.gameMode === 'superpowers' && killer.killStreak >= 2) {
+            if (game.gameMode === 'superpowers' && killer.killStreak >= 2 && !(_kingVar && killer.square === 1)) {
               game.powers.shieldPlayerId = killer.id;
               shieldJustUnlockedBy = killer;
             }
@@ -10672,7 +10674,23 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb6';
+      const APP_VER = 's2-fb7';
+      (function endScreenFix() {
+        const st = document.createElement('style');
+        st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
+          + 'body.end-screen #mobile-controls-layer,body.end-screen [id^="hud-"],body.end-screen #variant-hud,body.end-screen #story-tactics{display:none!important}';
+        document.head.appendChild(st);
+        const ov = document.getElementById('champion-overlay'); if (!ov) return;
+        const sync = () => {
+          const open = !ov.classList.contains('hidden');
+          const dlg = document.getElementById('story-dialogue');
+          const storyBusy = dlg && !dlg.classList.contains('story-hidden');
+          if (open && storyBusy) { ov.classList.add('hidden'); document.body.classList.remove('end-screen'); return; }
+          document.body.classList.toggle('end-screen', open);
+        };
+        new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['class'] });
+        setInterval(sync, 500);
+      })();
       try { const vt = document.getElementById('app-ver-tag'); if (vt) vt.textContent = 'Versión ' + APP_VER; } catch (e) {}
       const FB = { ready: false, user: null, db: null, auth: null, err: '', syncing: false, lastSync: 0 };
       const fbConfigured = () => !!(FBCFG && FBCFG.apiKey && FBCFG.authDomain && FBCFG.databaseURL && FBCFG.appId);
@@ -12331,7 +12349,7 @@ class StoryUI {
         if (V.v === 'king') {
           const k = players.find(p => !p.outOfMatch && p.square === 1);
           if (!k || k.id !== V.holdId) { V.holdId = k ? k.id : null; V.holdT = 0; }
-          if (game.roundActive && k) { V.king[k.id] = (V.king[k.id] || 0) + dt; V.holdT += dt; }
+          if (game.roundActive && !game.servePending && game.screenState === 'PLAYING' && k && (game.ball.vel.lengthSq() > 0.25 || game.ball.pos.y > 0.4)) { V.king[k.id] = (V.king[k.id] || 0) + dt; V.holdT += dt; }
           if (V.t >= VK.dur) { kingEnd(); return; }
         } else if (V.v === 'surv') {
           const w = 1 + Math.floor(V.t / 30);
