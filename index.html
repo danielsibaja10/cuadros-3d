@@ -576,6 +576,7 @@
             <span>OPCIONES</span>
             <span class="font-mono-tech text-xs text-[#eab308]">FOV <strong id="menu-fov-badge">82°</strong></span>
           </button>
+          <div id="app-ver-tag" class="sm:col-span-4 text-center font-mono-tech text-[10px] text-zinc-500">&nbsp;</div>
           <button id="menu-btn-tutorial" type="button" class="sm:col-span-4 arcade-btn bg-white hover:bg-zinc-200 text-[#18181b] font-sport uppercase font-extrabold text-base py-2 px-3 flex items-center justify-center cursor-pointer">
             TUTORIAL
           </button>
@@ -10672,6 +10673,7 @@ class StoryUI {
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
       const APP_VER = 's2-fb6';
+      try { const vt = document.getElementById('app-ver-tag'); if (vt) vt.textContent = 'Versión ' + APP_VER; } catch (e) {}
       const FB = { ready: false, user: null, db: null, auth: null, err: '', syncing: false, lastSync: 0 };
       const fbConfigured = () => !!(FBCFG && FBCFG.apiKey && FBCFG.authDomain && FBCFG.databaseURL && FBCFG.appId);
       const fbLoadScript = (src) => new Promise((res, rej) => {
