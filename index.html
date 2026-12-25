@@ -515,8 +515,21 @@
             CUADROS
           </h1>
 
-          <!-- Selector rápido de Regla de Vidas -->
+          <!-- Selector de variante -->
           <div class="mt-4 bg-white border-2 border-[#18181b] p-2.5">
+            <div class="flex items-center justify-between font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1.5">
+              <span id="menu-variant-title">VARIANTE</span>
+              <span id="menu-variant-desc" class="text-[#ea580c]">Reglas normales</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5" id="menu-variant-selector">
+              <button type="button" data-variant="std" class="variant-opt-btn border-2 border-[#18181b] bg-[#eab308] text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">Normal</button>
+              <button type="button" data-variant="king" class="variant-opt-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">👑 Rey</button>
+              <button type="button" data-variant="surv" class="variant-opt-btn border-2 border-[#18181b] bg-white text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer">🛡 Superv.</button>
+            </div>
+          </div>
+
+          <!-- Selector rápido de Regla de Vidas -->
+          <div id="menu-lives-box" class="mt-2 bg-white border-2 border-[#18181b] p-2.5">
             <div class="flex items-center justify-between font-mono-tech text-[10px] font-bold uppercase text-zinc-700 mb-1.5">
               <span>SISTEMA DE PARTIDA</span>
               <span id="menu-lives-desc" class="text-[#ea580c]">Rotación infinita</span>
@@ -572,6 +585,27 @@
           <button id="menu-btn-stats" type="button" class="arcade-btn bg-[#0ea5e9] hover:bg-sky-400 text-white py-2 px-2 text-left cursor-pointer">
             <div class="font-display text-base sm:text-lg leading-none">STATS</div>
             <div class="font-mono-tech text-[9px] text-sky-100 mt-0.5">Resumen y ranking</div>
+          </button>
+        </div>
+        <div id="menu-live-strip" class="mt-2.5 grid grid-cols-2 gap-2.5">
+          <button id="menu-btn-streak" type="button" class="arcade-btn bg-[#dc2626] hover:bg-red-500 text-white py-2 px-2 text-left cursor-pointer">
+            <div class="font-display text-base sm:text-lg leading-none">🔥 RACHA</div>
+            <div class="font-mono-tech text-[9px] text-red-100 mt-0.5"><strong id="menu-streak-n">0</strong> días seguidos</div>
+          </button>
+          <button id="menu-btn-event" type="button" class="hidden arcade-btn bg-[#0f766e] hover:bg-teal-500 text-white py-2 px-2 text-left cursor-pointer">
+            <div id="menu-event-title" class="font-display text-base sm:text-lg leading-none">EVENTO</div>
+            <div id="menu-event-sub" class="font-mono-tech text-[9px] text-teal-100 mt-0.5"></div>
+          </button>
+        </div>
+        <div class="mt-2.5 grid grid-cols-2 gap-2.5">
+          <button id="menu-btn-social" type="button" class="arcade-btn bg-[#1d4ed8] hover:bg-blue-600 text-white py-2 px-2 text-left cursor-pointer relative">
+            <div class="font-display text-base sm:text-lg leading-none">👥 AMIGOS</div>
+            <div id="menu-social-sub" class="font-mono-tech text-[9px] text-blue-100 mt-0.5">Chat · estado en línea</div>
+            <span id="menu-social-badge" class="hidden absolute -top-2 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#dc2626] text-white border-2 border-[#18181b] font-mono-tech text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+          <button id="menu-btn-clan" type="button" class="arcade-btn bg-[#7c3aed] hover:bg-violet-500 text-white py-2 px-2 text-left cursor-pointer">
+            <div class="font-display text-base sm:text-lg leading-none">🛡 CLAN</div>
+            <div id="menu-clan-sub" class="font-mono-tech text-[9px] text-violet-100 mt-0.5">Crea o únete a un equipo</div>
           </button>
         </div>
         <div class="mt-2.5 grid grid-cols-2 gap-2.5">
@@ -4216,6 +4250,7 @@
       // I. CINEMÁTICA DE SORTEO INICIAL DE CUADROS
       // ----------------------------------------------------------------------
       function startCourtDrawIntro() {
+        if (window.variantOverlayRestore) window.variantOverlayRestore();
         clearPendingServeTimer();
         game.roundToken += 1;
         game.roundActive = false;
@@ -4434,6 +4469,7 @@
         let shieldJustUnlockedBy = null;
 
         loser.killStreak = 0;
+        if (window.variantOnElim) window.variantOnElim(loser, killerId);
 
         if (killerId && killerId !== loser.id) {
           const killer = players.find(p => p.id === killerId && !p.outOfMatch);
@@ -4601,6 +4637,7 @@
               return;
             }
           }
+          if (window.variantOnPointEnd && window.variantOnPointEnd()) return;
           if (matchChampion && game.screenState === 'PLAYING') {
             if (window.progHook) window.progHook('matchEnd', { won: !!matchChampion.isHuman });
             sfx.playSecretFanfare();
@@ -6081,7 +6118,7 @@
         const storyBallMult = game.story.active ? (game.story.ballSpeedMultiplier || 1.0) : 1.0;
         const flightTime = (isSmash
           ? Math.max(0.56, Math.min(0.95, dist / (12.2 + power * 5.2)))
-          : Math.max(0.88, Math.min(1.52, dist / (7.2 + power * 3.8)))) / storyBallMult;
+          : Math.max(0.88, Math.min(1.52, dist / (7.2 + power * 3.8)))) / storyBallMult / ((hitter && !hitter.isHuman && window.variantBallMult) ? window.variantBallMult() : 1);
 
         const g = 11.4;
         const vy = isSmash
@@ -6232,7 +6269,7 @@
             targetZ = Math.max(sq.cz - HALF_SQ + 0.65, Math.min(sq.cz + HALF_SQ - 0.65, intercept.z - (dirToCenterZ / dLen) * 0.72));
           }
 
-          const moveSpeed = 4.35 * (game.story.active ? (game.story.opponentSpeedMult || 1.0) : 1.0);
+          const moveSpeed = 4.35 * (game.story.active ? (game.story.opponentSpeedMult || 1.0) : 1.0) * (window.variantBotMult ? window.variantBotMult() : 1);
           const dx = targetX - bot.x;
           const dz = targetZ - bot.z;
           const distToTarget = Math.hypot(dx, dz);
@@ -7677,6 +7714,7 @@
         cleanupMultiplayer();
         game.gameMode = mode;
         game.maxLives = userSettings.livesConfig || 0;
+        if (window.variantBegin) window.variantBegin();
         resetSuperpowerState();
         startCourtDrawIntro();
       }
@@ -9957,7 +9995,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb2';
+      const APP_VER = 's2-fb3';
       const FB = { ready: false, user: null, db: null, auth: null, err: '', syncing: false, lastSync: 0 };
       const fbConfigured = () => !!(FBCFG && FBCFG.apiKey && FBCFG.authDomain && FBCFG.databaseURL && FBCFG.appId);
       const fbLoadScript = (src) => new Promise((res, rej) => {
@@ -9980,7 +10018,7 @@ class StoryUI {
               FB.user = u;
               try { localStorage.setItem('cuadros3d_fb_signed', u ? '1' : ''); } catch (e) {}
               if (window.__acctDraw) window.__acctDraw();
-              if (u) { ensureWeek(); cloudSync(false).catch(() => {}); }
+              if (u) { ensureWeek(); cloudSync(false).catch(() => {}); if (window.socStart) window.socStart(); } else if (window.socStop) window.socStop();
               if (first) { first = false; resolve(); }
             });
           }))
@@ -10096,6 +10134,10 @@ class StoryUI {
         Object.keys(lo.ach || {}).forEach(k => { out.ach[k] = Math.min(out.ach[k] || Infinity, lo.ach[k]); });
         out.xtitles = Object.assign({}, lo.xtitles, out.xtitles); out.wkr = Object.assign({}, lo.wkr, out.wkr);
         out.share = a.share || b.share; out.pid = out.pid || lo.pid;
+        out.own = Object.assign({}, lo.own, out.own);
+        out.vb = out.vb || {}; Object.keys(lo.vb || {}).forEach(k => { out.vb[k] = Math.max(out.vb[k] || 0, lo.vb[k] || 0); });
+        out.ev = Object.assign({}, lo.ev, out.ev);
+        if (lo.streak && (!out.streak || (lo.streak.last || 0) > (out.streak.last || 0))) { const best = Math.max((out.streak && out.streak.best) || 0, lo.streak.best || 0); out.streak = Object.assign({}, lo.streak); out.streak.best = best; }
         return out;
       }
       function applyCloudData(cd, cloudTs) {
@@ -10177,6 +10219,7 @@ class StoryUI {
             else if (e.target.closest('#acct-out')) { await fbSignOut(); }
             else if (e.target.closest('#acct-del')) {
               if (!confirmDel) { confirmDel = true; draw(); return; }
+              if (window.socWipe) { try { await window.socWipe(); } catch (e) {} }
               await FB.db.ref('users/' + FB.user.uid).remove(); await progLeave(); prog.cloud = null; prog.share = false; progSave();
               confirmDel = false; msg = T('Datos de la nube borrados.', 'Cloud data deleted.');
             }
@@ -10186,7 +10229,7 @@ class StoryUI {
         draw();
         if (fbConfigured() && !FB.ready) fbInit().then(draw).catch(err => { msg = fbErrText(err); draw(); });
       }
-      const fbSignOut = () => (FB.auth ? FB.auth.signOut() : Promise.resolve());
+      const fbSignOut = async () => { try { if (window.socBeforeSignOut) await window.socBeforeSignOut(); } catch (e) {} return FB.auth ? FB.auth.signOut() : Promise.resolve(); };
 
       // ---------- Reportes e ideas ----------
       function openFeedback() {
@@ -10722,7 +10765,7 @@ class StoryUI {
           const st = style(), L = window.progLevel();
           const chip = (kind, id, label, lockLv, cur) => {
             const locked = lockLv > L;
-            return `<button type="button" data-k="${kind}" data-v="${id}" data-lock="${lockLv}" class="border-2 border-[#18181b] ${cur === id ? 'bg-[#eab308]' : 'bg-white'} ${locked ? 'opacity-50' : ''} px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">${locked ? '🔒 ' : ''}${label}${locked ? ' · ' + T('Nv.', 'Lv.') + lockLv : ''}</button>`;
+            return `<button type="button" data-k="${kind}" data-v="${id}" data-lock="${lockLv}" class="border-2 border-[#18181b] ${cur === id ? 'bg-[#eab308]' : 'bg-white'} ${locked ? 'opacity-50' : ''} px-2.5 py-1 font-sport font-extrabold text-xs cursor-pointer">${locked ? '🔒 ' : ''}${label}${locked ? ' · ' + (lockLv >= 999 ? (kind === 'title' ? T('Logro', 'Achv.') : T('Racha/Evento', 'Streak/Event')) : T('Nv.', 'Lv.') + lockLv) : ''}</button>`;
           };
           const sec = (title, chips) => `<div class="mb-3"><div class="font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest mb-1">${title}</div><div class="flex flex-wrap gap-1.5">${chips}</div></div>`;
           const ballO = STYLE_OPTS.ball.find(b => b[0] === st.ball) || STYLE_OPTS.ball[0];
@@ -10752,6 +10795,7 @@ class StoryUI {
           if (!b) return;
           const kind = b.dataset.k, id = b.dataset.v, lock = Number(b.dataset.lock);
           if (kind === 'title' && lock === 999) { progPill(T('🔒 Desbloquea el logro para usar este título', '🔒 Earn the achievement to use this title')); return; }
+          if (lock >= 999) { progPill(T('🔒 Se consigue con rachas y eventos', '🔒 Earned with streaks and events')); return; }
           if (lock > window.progLevel()) { progPill(T('🔒 Se desbloquea en el nivel ', '🔒 Unlocks at level ') + lock); return; }
           style()[kind] = id; saveSettings();
           if (kind === 'ball') applyBallSkin();
@@ -11114,6 +11158,7 @@ class StoryUI {
           }
 
           if (!mp.active || mp.isHost) {
+            if (window.variantTick) window.variantTick(dt);
             updateSuperpowerRandomEvents(dt, timeSec);
             updateCharacterSecretAbilities(dt, timeSec);
             updateBots(dt);
@@ -11243,6 +11288,730 @@ class StoryUI {
         draw();
         if (fbConfigured()) fbInit().then(() => { if (step === 1 && document.getElementById('onboard-overlay')) { draw(); } }).catch(() => { step = 2; draw(); });
       };
+
+
+      // =====================================================================
+      // LOTE 3: RACHA DIARIA · EVENTOS · VARIANTES (Rey de la cancha / Supervivencia)
+      // =====================================================================
+      const dayIdx = (d) => { d = d || new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
+      const isOwned = (kind, id) => !!(prog.own && prog.own[kind + ':' + id]);
+      function ownItem(kind, id) { prog.own = prog.own || {}; prog.own[kind + ':' + id] = 1; progSave(); }
+      function ownTitle(id) { prog.xtitles = prog.xtitles || {}; if (!prog.xtitles[id]) { prog.xtitles[id] = 1; progSave(); } }
+      function regItem(kind, id, names, hex) {
+        if (STYLE_OPTS[kind].some(o => o[0] === id)) return;
+        const e = [id, names, hex, 0];
+        Object.defineProperty(e, 3, { get: () => (isOwned(kind, id) ? 0 : 999), enumerable: true });
+        STYLE_OPTS[kind].push(e);
+      }
+      function regTheme(id, th) {
+        if (THEMES[id]) return;
+        THEMES[id] = th;
+        Object.defineProperty(th, 'lv', { get: () => (isOwned('theme', id) ? 0 : 999), enumerable: true });
+      }
+      function grantItem(kind, id) {
+        if (kind === 'title') ownTitle(id); else ownItem(kind, id);
+      }
+      const itemName = (kind, id) => {
+        if (kind === 'title') return TITLES[id] ? T(TITLES[id][0], TITLES[id][1]) : id;
+        if (kind === 'theme') return THEMES[id] ? T(THEMES[id].n[0], THEMES[id].n[1]) : id;
+        const o = STYLE_OPTS[kind].find(x => x[0] === id); return o ? T(o[1][0], o[1][1]) : id;
+      };
+      const kindName = { ball: ['Pelota', 'Ball'], trail: ['Estela', 'Trail'], celeb: ['Celebración', 'Celebration'], theme: ['Escenario', 'Arena'], title: ['Título', 'Title'] };
+      const itemLabel = (kind, id) => T(kindName[kind][0], kindName[kind][1]) + ': ' + itemName(kind, id);
+
+      // ---- Artículos de racha y eventos ----
+      regItem('trail', 'spark', ['Chispa', 'Spark'], 0xfde68a);
+      regItem('ball', 'ember', ['Brasa', 'Ember'], 0xdc2626);
+      TITLES.streak7 = ['Constante', 'Steady'];
+      TITLES.streak30 = ['Leyenda de la Constancia', 'Legend of Consistency'];
+      regItem('ball', 'xmas', ['Bola Navideña', 'Christmas Ball'], 0xdc2626);
+      regItem('ball', 'xmasgold', ['Esfera Dorada', 'Golden Bauble'], 0xfacc15);
+      regItem('trail', 'snow', ['Copos de nieve', 'Snowflakes'], 0xe0f2fe);
+      TITLES.xmas = ['Espíritu Navideño', 'Christmas Spirit'];
+      regTheme('navidad', { n: ['Navidad', 'Christmas'], sky: 0x16233f, fog: 0x24365e, fogD: 0.011, hemi: 0.75, hemiSky: 0xbfdbfe, hemiGround: 0x14532d, sun: 0.9, sunCol: 0xffe4c4, grass: 0xdbeafe, court: 0xfecaca, fx: { type: 'snow', col: 0xffffff, n: 300 } });
+      regItem('ball', 'pumpkin', ['Calabaza', 'Pumpkin'], 0xea580c);
+      regItem('trail', 'witch', ['Hechizo', 'Witchcraft'], 0xa855f7);
+      TITLES.hallo = ['Cazafantasmas', 'Ghost Hunter'];
+      regTheme('halloween', { n: ['Noche de brujas', 'Halloween night'], sky: 0x1b1030, fog: 0x2a1745, fogD: 0.012, hemi: 0.6, hemiSky: 0xc4b5fd, hemiGround: 0x3b0764, sun: 0.7, sunCol: 0xfdba74, grass: 0x6d5a8a, court: 0xd8b4fe, fx: { type: 'leaves', col: 0xf97316, n: 90 } });
+
+      // ---- RACHA ----
+      const STREAK_MILES = {
+        3: { xp: 100 },
+        7: { xp: 250, freeze: 1, item: ['trail', 'spark'] },
+        14: { xp: 400, item: ['ball', 'ember'] },
+        21: { xp: 500, freeze: 1 },
+        30: { xp: 1000, item: ['title', 'streak30'], title30: true }
+      };
+      const streakXP = n => Math.min(30 + n * 10, 150);
+      function streakState() { if (!prog.streak) prog.streak = { last: 0, n: 0, best: 0, freeze: 0 }; return prog.streak; }
+      function streakCheck() {
+        const S = streakState(), today = dayIdx();
+        if (S.last === today) return null;
+        const gap = S.last ? today - S.last : 0;
+        if (gap < 0) return null;
+        const prevN = S.n;
+        let usedFreeze = false, broke = false;
+        if (!S.last) S.n = 1;
+        else if (gap === 1) S.n += 1;
+        else if (gap === 2 && S.freeze > 0) { S.freeze -= 1; S.n += 1; usedFreeze = true; }
+        else { broke = prevN >= 3; S.n = 1; }
+        S.last = today; S.best = Math.max(S.best || 0, S.n);
+        const out = { n: S.n, xp: streakXP(S.n), usedFreeze, broke, prevN, items: [] };
+        let bonus = 0;
+        const m = STREAK_MILES[S.n] || (S.n > 30 && S.n % 30 === 0 ? { xp: 600 } : null);
+        if (m) {
+          bonus = m.xp; out.mile = true;
+          if (m.freeze) { S.freeze = Math.min(2, (S.freeze || 0) + m.freeze); out.freezeGain = true; }
+          if (m.item) { grantItem(m.item[0], m.item[1]); out.items.push(itemLabel(m.item[0], m.item[1])); }
+          if (S.n === 7) { grantItem('title', 'streak7'); out.items.push(itemLabel('title', 'streak7')); }
+        }
+        out.xp += bonus;
+        progAddXP(out.xp);
+        progSave();
+        evCheck();
+        return out;
+      }
+      function streakRender() {
+        const S = streakState(), el = document.getElementById('menu-streak-n');
+        if (el) el.textContent = S.n || 0;
+      }
+      function streakPanel(res) {
+        const o = progOverlay('streak-overlay'), S = streakState();
+        const n = S.n || 0, cyc = ((Math.max(1, n) - 1) % 7) + 1;
+        const dots = [1, 2, 3, 4, 5, 6, 7].map(d => `<div class="flex-1 text-center"><div class="mx-auto w-8 h-8 rounded-full border-2 border-[#18181b] flex items-center justify-center font-display text-lg ${d <= cyc ? 'bg-[#dc2626] text-white' : 'bg-white text-zinc-400'}">${d === 7 ? '🎁' : d}</div></div>`).join('');
+        const nexts = Object.keys(STREAK_MILES).map(Number).filter(k => k > n).sort((a, b) => a - b)[0];
+        const nm = nexts ? STREAK_MILES[nexts] : null;
+        const nmTxt = nm ? `${T('Día', 'Day')} ${nexts}: +${nm.xp} XP` + (nm.item ? ' · ' + itemLabel(nm.item[0], nm.item[1]) : '') + (nm.freeze ? ' · 🧊' : '') : T('¡Ya superaste todos los hitos!', 'You passed every milestone!');
+        let head = '';
+        if (res) {
+          head = `<div class="text-center mb-2"><div class="font-display text-5xl leading-none text-[#dc2626]">🔥 ${res.n} ${res.n === 1 ? T('DÍA', 'DAY') : T('DÍAS', 'DAYS')}</div>
+            <div class="font-sport font-extrabold text-lg mt-1">+${res.xp} XP</div>
+            ${res.usedFreeze ? `<div class="font-mono-tech text-[11px] text-sky-700 mt-1">🧊 ${T('Usaste un escudo de racha: no perdiste tu racha.', 'You used a streak shield: your streak survived.')}</div>` : ''}
+            ${res.broke ? `<div class="font-mono-tech text-[11px] text-zinc-600 mt-1">${T('Tu racha anterior era de ' + res.prevN + ' días. ¡Empieza una nueva!', 'Your previous streak was ' + res.prevN + ' days. Start a new one!')}</div>` : ''}
+            ${res.items.length ? `<div class="mt-2 border-2 border-[#18181b] bg-[#fde047] px-2 py-1 font-sport font-extrabold text-sm">🎁 ${res.items.map(esc).join(' · ')}</div>` : ''}
+            ${res.freezeGain ? `<div class="font-mono-tech text-[11px] text-sky-700 mt-1">🧊 ${T('+1 escudo de racha', '+1 streak shield')}</div>` : ''}</div>`;
+        } else {
+          head = `<div class="text-center mb-2"><div class="font-display text-5xl leading-none text-[#dc2626]">🔥 ${n} ${n === 1 ? T('DÍA', 'DAY') : T('DÍAS', 'DAYS')}</div><div class="font-mono-tech text-[11px] text-zinc-600 mt-1">${T('Mejor racha', 'Best streak')}: ${S.best || n}</div></div>`;
+        }
+        o.innerHTML = `<div class="chalk-card max-w-md mx-auto p-4 mt-6">
+          <div class="flex items-center justify-between border-b-2 border-[#18181b] pb-2 mb-3"><div class="font-display text-3xl leading-none">${T('RACHA DIARIA', 'DAILY STREAK')}</div><button id="stk-close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕</button></div>
+          ${head}
+          <div class="flex gap-1 mb-3">${dots}</div>
+          <div class="border-2 border-[#18181b] bg-white px-2.5 py-1.5 font-sport font-bold text-sm mb-2">${T('Siguiente hito', 'Next milestone')}: ${nmTxt}</div>
+          <div class="font-mono-tech text-[10px] text-zinc-600 leading-snug">🧊 ${T('Escudos de racha', 'Streak shields')}: <strong>${S.freeze || 0}</strong> — ${T('te perdonan UN día sin jugar. Se ganan en los días 7 y 21.', 'forgive ONE missed day. Earned on days 7 and 21.')}<br>${T('Entra cada día para mantener la racha: cada día da más XP, y los días 3, 7, 14, 21 y 30 dan premios especiales.', 'Log in every day to keep it going: each day gives more XP, and days 3, 7, 14, 21 and 30 give special rewards.')}</div>
+          <button id="stk-ok" class="arcade-btn bg-[#16a34a] text-white w-full mt-3 py-2 font-sport font-extrabold cursor-pointer">${res ? T('¡A JUGAR!', 'LET\'S PLAY!') : T('CERRAR', 'CLOSE')}</button></div>`;
+        o.addEventListener('click', e => { if (e.target.closest('#stk-close') || e.target.closest('#stk-ok')) o.remove(); });
+      }
+
+      // ---- EVENTOS TEMPORALES ----
+      const EVENTS = [
+        { id: 'xmas', icon: '🎄', n: ['Navidad en el Patio', 'Christmas at the Yard'], from: [12, 15], to: [1, 6], theme: 'navidad', color: '#0f766e',
+          desc: ['El patio se llenó de nieve. Completa los retos para llevarte la decoración.', 'The yard is full of snow. Finish the challenges to take the decorations home.'],
+          tasks: [
+            { id: 'm', m: 'matches', g: 4, es: 'Termina {n} partidas', en: 'Finish {n} matches', xp: 80, item: ['ball', 'xmas'] },
+            { id: 'e', m: 'elims', g: 20, es: 'Elimina a {n} rivales', en: 'Eliminate {n} opponents', xp: 120, item: ['trail', 'snow'] },
+            { id: 'w', m: 'wins', g: 3, es: 'Gana {n} partidas', en: 'Win {n} matches', xp: 150, item: ['title', 'xmas'] },
+            { id: 'd', days: 4, es: 'Entra {n} días distintos durante el evento', en: 'Log in on {n} different days during the event', xp: 200, item: ['ball', 'xmasgold'] }
+          ], finalXP: 300 },
+        { id: 'hallo', icon: '🎃', n: ['Noche de Brujas', 'Halloween Night'], from: [10, 24], to: [11, 2], theme: 'halloween', color: '#7c3aed',
+          desc: ['El patio se pone tenebroso. Completa los retos de la temporada.', 'The yard turns spooky. Finish the season challenges.'],
+          tasks: [
+            { id: 'm', m: 'matches', g: 3, es: 'Termina {n} partidas', en: 'Finish {n} matches', xp: 80, item: ['ball', 'pumpkin'] },
+            { id: 'e', m: 'elims', g: 15, es: 'Elimina a {n} rivales', en: 'Eliminate {n} opponents', xp: 120, item: ['trail', 'witch'] },
+            { id: 'w', m: 'wins', g: 2, es: 'Gana {n} partidas', en: 'Win {n} matches', xp: 150, item: ['title', 'hallo'] }
+          ], finalXP: 250 }
+      ];
+      function evActive(now) {
+        now = now || new Date();
+        for (const ev of EVENTS) {
+          for (const y of [now.getFullYear() - 1, now.getFullYear()]) {
+            const st = new Date(y, ev.from[0] - 1, ev.from[1]);
+            const en = new Date(y + (ev.to[0] < ev.from[0] ? 1 : 0), ev.to[0] - 1, ev.to[1], 23, 59, 59);
+            if (now >= st && now <= en) return { ev, key: ev.id + '-' + y, end: en };
+          }
+        }
+        return null;
+      }
+      function evState(a) {
+        prog.ev = prog.ev || {};
+        let st = prog.ev[a.key];
+        if (!st) {
+          st = prog.ev[a.key] = { base: { matches: prog.c.matches || 0, elims: prog.c.elims || 0, wins: prog.c.wins || 0 }, days: {}, claimed: {} };
+          grantItem('theme', a.ev.theme); // el escenario del evento es regalo para todos los que entran
+          progSave();
+        }
+        return st;
+      }
+      function evTaskVal(a, st, t) {
+        if (t.days) return Object.keys(st.days).length;
+        return Math.max(0, (PROG_METRIC[t.m](prog)) - (st.base[t.m] || 0));
+      }
+      function evCheck() {
+        const a = evActive(); if (!a) return;
+        const st = evState(a);
+        st.days[dayIdx()] = 1;
+        let changed = false;
+        a.ev.tasks.forEach(t => {
+          if (st.claimed[t.id]) return;
+          if (evTaskVal(a, st, t) >= (t.g || t.days)) {
+            st.claimed[t.id] = 1; changed = true;
+            progAddXP(t.xp);
+            grantItem(t.item[0], t.item[1]);
+            progPill(`${a.ev.icon} ${T('Reto completado', 'Challenge done')} · +${t.xp} XP · ${itemLabel(t.item[0], t.item[1])}`);
+          }
+        });
+        if (!st.final && a.ev.tasks.every(t => st.claimed[t.id])) {
+          st.final = 1; changed = true; progAddXP(a.ev.finalXP);
+          progPill(`${a.ev.icon} ${T('¡Evento completado!', 'Event complete!')} +${a.ev.finalXP} XP`);
+        }
+        if (changed) progSave(); else if (!st.seenDay || st.seenDay !== dayIdx()) { st.seenDay = dayIdx(); progSave(); }
+        evRender();
+      }
+      function evRender() {
+        const b = document.getElementById('menu-btn-event'), a = evActive();
+        if (!b) return;
+        if (!a) { b.classList.add('hidden'); return; }
+        const st = evState(a), done = a.ev.tasks.filter(t => st.claimed[t.id]).length;
+        b.classList.remove('hidden');
+        b.style.background = a.ev.color;
+        document.getElementById('menu-event-title').textContent = a.ev.icon + ' ' + T(a.ev.n[0], a.ev.n[1]).toUpperCase();
+        document.getElementById('menu-event-sub').textContent = `${done}/${a.ev.tasks.length} ${T('retos', 'challenges')} · ${T('termina en', 'ends in')} ${Math.max(0, Math.ceil((a.end - Date.now()) / 86400000))}${T('d', 'd')}`;
+      }
+      function openEvent() {
+        const a = evActive(); if (!a) return;
+        const st = evState(a), o = progOverlay('event-overlay');
+        const rows = a.ev.tasks.map(t => {
+          const goal = t.g || t.days, v = Math.min(goal, evTaskVal(a, st, t)), ok = !!st.claimed[t.id], pc = Math.round(v / goal * 100);
+          return `<div class="border-2 border-[#18181b] bg-white p-2 mb-1.5 ${ok ? 'opacity-70' : ''}"><div class="flex items-center justify-between gap-2"><div class="font-sport font-extrabold text-sm">${ok ? '✅ ' : ''}${esc(T(t.es, t.en).replace('{n}', goal))}</div><div class="font-mono-tech text-[10px] font-bold">${v}/${goal}</div></div>
+            <div class="h-2 bg-zinc-200 border border-[#18181b] mt-1"><div class="h-full" style="width:${pc}%;background:${a.ev.color}"></div></div>
+            <div class="font-mono-tech text-[10px] text-zinc-600 mt-1">🎁 +${t.xp} XP · ${esc(itemLabel(t.item[0], t.item[1]))}</div></div>`;
+        }).join('');
+        o.innerHTML = `<div class="chalk-card max-w-md mx-auto p-4 mt-6">
+          <div class="flex items-center justify-between border-b-2 border-[#18181b] pb-2 mb-2"><div class="font-display text-3xl leading-none">${a.ev.icon} ${esc(T(a.ev.n[0], a.ev.n[1]).toUpperCase())}</div><button id="evt-close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕</button></div>
+          <p class="font-sport font-semibold text-sm mb-2">${esc(T(a.ev.desc[0], a.ev.desc[1]))}</p>
+          <div class="font-mono-tech text-[10px] text-zinc-600 mb-2">${T('Termina el', 'Ends')} ${a.end.toLocaleDateString(LANG === 'en' ? 'en-US' : 'es-CR', { day: 'numeric', month: 'long' })} · 🏟 ${T('Escenario del evento desbloqueado: ya puedes elegirlo en ESTILO.', 'Event arena unlocked: pick it in STYLE.')}</div>
+          ${rows}
+          <div class="border-2 border-dashed border-[#18181b] p-2 mt-2 font-sport font-bold text-sm ${st.final ? 'bg-[#fde047]' : ''}">${st.final ? '🏆 ' : '🔒 '}${T('Completa los 4 retos', 'Finish every challenge')}: +${a.ev.finalXP} XP</div>
+          <div class="font-mono-tech text-[9px] text-zinc-500 mt-2">${T('Los premios son tuyos para siempre, aunque el evento termine.', 'Rewards are yours forever, even after the event ends.')}</div></div>`;
+        o.addEventListener('click', e => { if (e.target.closest('#evt-close')) o.remove(); });
+      }
+
+      document.getElementById('menu-btn-streak').addEventListener('click', () => streakPanel(null));
+      document.getElementById('menu-btn-event').addEventListener('click', openEvent);
+      let streakShownSession = false;
+      (function () {
+        const prevHook = window.progHook;
+        window.progHook = function (name, d) {
+          if (prevHook) prevHook(name, d);
+          try {
+            if (name === 'menu') {
+              vHud(false); variantSyncUI();
+              streakRender(); evRender();
+              if (!streakShownSession && !(window.onboardNeeded && window.onboardNeeded() && !userSettings.onboardDone && document.getElementById('onboard-overlay'))) {
+                streakShownSession = true;
+                const r = streakCheck();
+                streakRender(); evRender();
+                if (r) setTimeout(() => streakPanel(r), 500);
+              }
+            } else if (name === 'matchEnd' || name === 'storyDone' || name === 'chapter') { evCheck(); }
+          } catch (e) { console.error(e); }
+        };
+      })();
+      streakRender();
+
+      // ---- VARIANTES: Rey de la cancha y Supervivencia ----
+      const VARIANT_INFO = {
+        std: ['Reglas normales', 'Normal rules'],
+        king: ['3 min · gana quien más tiempo sea REY (cuadro 1)', '3 min · most time as KING (square 1) wins'],
+        surv: ['3 corazones · los rivales se aceleran cada 30 s', '3 hearts · rivals speed up every 30 s']
+      };
+      function variantSel() { return userSettings.variant || 'std'; }
+      function variantSyncUI() {
+        const v = variantSel();
+        document.querySelectorAll('.variant-opt-btn').forEach(b => {
+          const on = b.getAttribute('data-variant') === v;
+          b.className = 'variant-opt-btn border-2 border-[#18181b] ' + (on ? 'bg-[#eab308]' : 'bg-white') + ' text-[#18181b] py-1 font-sport font-extrabold text-xs sm:text-sm uppercase cursor-pointer';
+        });
+        const d = document.getElementById('menu-variant-desc'); if (d) d.textContent = T(VARIANT_INFO[v][0], VARIANT_INFO[v][1]);
+        const t = document.getElementById('menu-variant-title'); if (t) t.textContent = T('VARIANTE', 'VARIANT');
+        const lb = document.getElementById('menu-lives-box'); if (lb) { lb.style.opacity = v === 'std' ? '1' : '0.4'; lb.style.pointerEvents = v === 'std' ? '' : 'none'; }
+      }
+      document.querySelectorAll('.variant-opt-btn').forEach(b => b.addEventListener('click', () => { userSettings.variant = b.getAttribute('data-variant'); saveSettings(); variantSyncUI(); }));
+      variantSyncUI();
+
+      const VK = { dur: 180 };
+      function vOn() { return !!(game.vr && game.vr.v !== 'std' && !mp.active && !game.story.active); }
+      window.variantBotMult = () => (vOn() && game.vr.v === 'surv') ? Math.min(1.7, 1 + 0.06 * (game.vr.wave - 1)) : 1;
+      window.variantBallMult = () => (vOn() && game.vr.v === 'surv') ? Math.min(1.55, 1 + 0.05 * (game.vr.wave - 1)) : 1;
+      window.variantBegin = () => {
+        const v = variantSel();
+        game.vr = { v, t: 0, over: false, king: {}, hearts: 3, wave: 1, nextHeart: 60, hudT: 0 };
+        if (v !== 'std') game.maxLives = 0;
+        vHud(false);
+      };
+      window.variantOverlayRestore = () => {
+        const ov = document.getElementById('champion-overlay'); if (!ov) return;
+        const pill = ov.querySelector('.inline-block'), h2 = ov.querySelector('h2');
+        if (pill && pill.dataset.orig) { pill.textContent = pill.dataset.orig; }
+        if (h2 && h2.dataset.orig) { h2.textContent = h2.dataset.orig; }
+        if (game.vr && game.vr.over) game.vr.over = false;
+        if (game.vr && game.vr.v !== 'std' && !mp.active && !game.story.active) vHud(true); else vHud(false);
+      };
+      function vHud(show) {
+        let el = document.getElementById('variant-hud');
+        if (!el) {
+          el = document.createElement('div'); el.id = 'variant-hud';
+          el.className = 'hidden fixed left-1/2 -translate-x-1/2 z-[19] pointer-events-none px-3 py-1 border-2 border-[#18181b] bg-[#18181b]/90 text-[#fde047] font-mono-tech text-[11px] font-bold whitespace-nowrap max-w-[94vw] overflow-hidden';
+          document.body.appendChild(el);
+        }
+        if (!show) { el.classList.add('hidden'); return el; }
+        el.classList.remove('hidden');
+        const ht = document.getElementById('hud-top');
+        if (ht && !ht.classList.contains('hidden')) { const r = ht.getBoundingClientRect(); el.style.top = Math.round(r.bottom + 4) + 'px'; } else el.style.top = '6px';
+        return el;
+      }
+      const fmtT = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
+      function vFinish(title, pillTxt, name, stats, won) {
+        game.vr.over = true;
+        const ov = document.getElementById('champion-overlay');
+        const pill = ov.querySelector('.inline-block'), h2 = ov.querySelector('h2');
+        if (pill && !pill.dataset.orig) pill.dataset.orig = pill.textContent;
+        if (h2 && !h2.dataset.orig) h2.dataset.orig = h2.textContent;
+        if (pill) pill.textContent = pillTxt; if (h2) h2.textContent = title;
+        document.getElementById('champion-name-text').textContent = name;
+        document.getElementById('champion-stats-text').textContent = stats;
+        if (window.progHook) window.progHook('matchEnd', { won: !!won });
+        try { sfx.playSecretFanfare(); } catch (e) {}
+        if (window.showMatchSummary) { try { window.showMatchSummary(players[0]); } catch (e) {} }
+        ov.classList.remove('hidden');
+        try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
+        vHud(false);
+      }
+      function vBest(key, val) {
+        prog.vb = prog.vb || {};
+        const old = prog.vb[key] || 0, isNew = val > old;
+        if (isNew) { prog.vb[key] = val; progSave(); }
+        return { old, isNew };
+      }
+      window.variantOnElim = (loser, killerId) => {
+        if (!vOn() || game.vr.over) return;
+        if (game.vr.v === 'surv' && loser.isHuman) {
+          game.vr.hearts -= 1;
+          try { showEventToast('💔 -1 CORAZÓN', game.vr.hearts > 0 ? `Te quedan ${game.vr.hearts}` : 'Sin corazones…', '', '#7f1d1d', '#fecaca'); } catch (e) {}
+        }
+      };
+      window.variantOnPointEnd = () => {
+        if (!vOn()) return false;
+        if (game.vr.over) return true;
+        if (game.vr.v === 'surv' && game.vr.hearts <= 0) { survivalEnd(); return true; }
+        return false;
+      };
+      function survivalEnd() {
+        const me = players[0], t = Math.floor(game.vr.t), elims = me.eliminations || 0, score = t + elims * 10;
+        const b = vBest('surv', score);
+        vFinish(b.isNew ? T('¡NUEVO RÉCORD!', 'NEW RECORD!') : T('¡BUEN INTENTO!', 'NICE TRY!'), T('FIN DE LA SUPERVIVENCIA', 'SURVIVAL OVER'), T('TÚ', 'YOU'),
+          `${T('Sobreviviste', 'Survived')} ${fmtT(t)} · ${T('Eliminaciones', 'Eliminations')}: ${elims} · ${T('Puntos', 'Score')}: ${score}` + (b.old ? ` · ${T('Récord', 'Best')}: ${Math.max(b.old, score)}` : ''), false);
+        evCheck();
+      }
+      function kingEnd() {
+        let best = null, bt = -1;
+        players.forEach(p => { if (p.outOfMatch || !p.mesh) return; const k = game.vr.king[p.id] || 0; if (k > bt) { bt = k; best = p; } });
+        const me = players[0], mine = Math.floor(game.vr.king[me.id] || 0), won = best === me;
+        const b = vBest('king', mine);
+        vFinish(won ? T('¡ERES EL REY!', 'YOU ARE THE KING!') : T('¡SE ACABÓ EL TIEMPO!', 'TIME\'S UP!'), T('REY DE LA CANCHA', 'KING OF THE COURT'), best ? best.name : '—',
+          `${T('Tiempo como rey', 'Time as king')}: ${Math.floor(bt)}s · ${T('Tú', 'You')}: ${mine}s` + (b.old ? ` · ${T('Tu récord', 'Your best')}: ${Math.max(b.old, mine)}s` : ''), won);
+        evCheck();
+      }
+      window.variantTick = (dt) => {
+        if (game.screenState !== 'PLAYING') { const h = document.getElementById('variant-hud'); if (h && !h.classList.contains('hidden')) h.classList.add('hidden'); return; }
+        if (!vOn() || game.vr.over || !dt) return;
+        const om = document.getElementById('options-modal');
+        if (om && !om.classList.contains('hidden')) return;
+        const V = game.vr;
+        V.t += dt;
+        if (V.v === 'king') {
+          if (game.roundActive) {
+            const k = players.find(p => !p.outOfMatch && p.square === 1);
+            if (k) V.king[k.id] = (V.king[k.id] || 0) + dt;
+          }
+          if (V.t >= VK.dur) { kingEnd(); return; }
+        } else if (V.v === 'surv') {
+          const w = 1 + Math.floor(V.t / 30);
+          if (w > V.wave) {
+            V.wave = w;
+            try { showEventToast('⚠ OLEADA ' + w, 'Los rivales se aceleran', '', '#7c2d12', '#fed7aa'); } catch (e) {}
+          }
+          if (V.t >= V.nextHeart) {
+            V.nextHeart += 60;
+            if (V.hearts < 3) { V.hearts += 1; try { showEventToast('❤ +1 CORAZÓN', 'Por resistir 1 minuto', '', '#14532d', '#bbf7d0'); } catch (e) {} }
+          }
+        }
+        V.hudT -= dt;
+        if (V.hudT <= 0) {
+          V.hudT = 0.25;
+          const el = vHud(true);
+          if (V.v === 'king') {
+            let top = null, tt = -1; players.forEach(p => { const k = V.king[p.id] || 0; if (!p.outOfMatch && p.mesh && k > tt) { tt = k; top = p; } });
+            const cur = players.find(p => !p.outOfMatch && p.square === 1);
+            el.textContent = `👑 ${cur ? (cur.isHuman ? T('TÚ', 'YOU') : cur.name) : '—'} · ⏱ ${fmtT(VK.dur - V.t)} · ${T('TÚ', 'YOU')} ${Math.floor(V.king[players[0].id] || 0)}s` + (top && !top.isHuman && tt > 0 ? ` · 🥇 ${top.name} ${Math.floor(tt)}s` : '');
+          } else {
+            const me = players[0];
+            el.textContent = `${'❤'.repeat(Math.max(0, V.hearts))}${'🖤'.repeat(Math.max(0, 3 - V.hearts))} · ⏱ ${fmtT(V.t)} · ${T('OLEADA', 'WAVE')} ${V.wave} · ${T('PTS', 'PTS')} ${Math.floor(V.t) + (me.eliminations || 0) * 10}`;
+          }
+        }
+      };
+
+
+      // =====================================================================
+      // SOCIAL: amigos, estado en línea, chat, invitaciones y clanes (Firebase)
+      // =====================================================================
+      const SOC = { friends: {}, prof: {}, pres: {}, reqs: {}, inbox: {}, clan: null, clanTag: '', code: '', off: 0, refs: [], watched: {}, tab: 'friends', chat: null, msgs: [], cmsgs: [], chatRef: null, ccRef: null, top: null, ready: false, msg: '', invSeen: {}, inboxInit: false, lastSend: 0, lastPub: 0, confirm: '' };
+      const SV = () => firebase.database.ServerValue.TIMESTAMP;
+      const socOn = () => !!(FB.user && FB.ready && FB.db);
+      const sref = p => FB.db.ref(p);
+      const BAD = /(puta|mierda|verga|carajo|idiota|estupid|pendej|fuck|shit|bitch|nazi|hitler|cabr[oó]n)/gi;
+      const cleanTxt = (t, max) => String(t == null ? '' : t).replace(/[<>]/g, '').replace(BAD, '***').replace(/\s+/g, ' ').trim().slice(0, max);
+      const pairId = (a, b) => (a < b ? a + '_' + b : b + '_' + a);
+      const myName = () => cleanTxt((userSettings.avatar && userSettings.avatar.name) || 'JUGADOR', 16) || 'JUGADOR';
+      const genCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 6; i++) c += A[Math.floor(Math.random() * A.length)]; return c; };
+      const srvNow = () => Date.now() + (SOC.off || 0);
+      function socListen(ref, ev, fn) { ref.on(ev, fn, err => console.warn('social:', err && err.message)); SOC.refs.push([ref, ev, fn]); }
+      function socDetachChat() { if (SOC.chatRef) { try { SOC.chatRef.off(); } catch (e) {} SOC.chatRef = null; } if (SOC.ccRef) { try { SOC.ccRef.off(); } catch (e) {} SOC.ccRef = null; } }
+      window.socStop = () => {
+        SOC.refs.forEach(([r, e, f]) => { try { r.off(e, f); } catch (x) {} }); SOC.refs = []; SOC.watched = {}; socDetachChat();
+        clearInterval(SOC.hb); SOC.ready = false; SOC.inboxInit = false; SOC.friends = {}; SOC.reqs = {}; SOC.clan = null; SOC.clanTag = ''; SOC.code = '';
+        socBadge(); socRedraw();
+      };
+      window.socBeforeSignOut = async () => { if (socOn()) { try { await sref('presence/' + FB.user.uid).set({ on: false, ts: SV() }); } catch (e) {} } window.socStop(); };
+      window.socWipe = async () => {
+        const uid = FB.user.uid;
+        if (SOC.clanTag && SOC.clan && SOC.clan.m && SOC.clan.m[uid] && SOC.clan.own !== uid) await sref('clans/' + SOC.clanTag + '/m/' + uid).remove().catch(() => {});
+        if (SOC.code) await sref('codes/' + SOC.code).remove().catch(() => {});
+        await sref('profiles/' + uid).remove().catch(() => {});
+        await sref('presence/' + uid).remove().catch(() => {});
+        window.socStop();
+      };
+
+      function presState() { if (document.hidden) return 'away'; if (game.screenState === 'PLAYING') return 'play'; if (mp.active) return 'room'; return 'menu'; }
+      function presenceSet() {
+        if (!socOn()) return;
+        const o = { on: true, ts: SV(), st: presState() };
+        if (mp.active && mp.roomCode) o.rm = mp.roomCode;
+        sref('presence/' + FB.user.uid).set(o).catch(() => {});
+      }
+      function profilePublish(force) {
+        if (!socOn() || !SOC.ready) return Promise.resolve();
+        if (!force && Date.now() - SOC.lastPub < 30000) return Promise.resolve();
+        SOC.lastPub = Date.now();
+        const a = userSettings.avatar || {};
+        const o = { n: myName(), lv: Math.max(1, Math.min(30, progLevelInfo(prog.xp).level)), xp: Math.max(0, Math.min(100000, Math.floor(prog.xp))), ts: Date.now(), av: { s: String(a.shirt || '').slice(0, 9), k: String(a.skin || '').slice(0, 9), p: String(a.pants || '').slice(0, 9) } };
+        if (SOC.code) o.c = SOC.code;
+        if (SOC.clanTag) o.cl = SOC.clanTag;
+        return sref('profiles/' + FB.user.uid).set(o).catch(() => {});
+      }
+      function clanPublishSelf() {
+        if (!socOn() || !SOC.ready || !SOC.clanTag || !SOC.clan || !SOC.clan.m || !SOC.clan.m[FB.user.uid]) return Promise.resolve();
+        const w = ensureWeek();
+        return sref('clans/' + SOC.clanTag + '/m/' + FB.user.uid).set({ n: myName(), x: Math.max(0, Math.min(100000, Math.floor(prog.xp - w.xp0))), w: weekKey(), lv: Math.max(1, Math.min(30, progLevelInfo(prog.xp).level)), ts: (SOC.clan.m[FB.user.uid].ts || Date.now()) }).catch(() => {});
+      }
+
+      async function socStart() {
+        if (SOC.ready || !socOn()) return;
+        SOC.ready = true;
+        const uid = FB.user.uid;
+        socListen(sref('.info/serverTimeOffset'), 'value', s => { SOC.off = s.val() || 0; });
+        socListen(sref('.info/connected'), 'value', s => { if (s.val()) { sref('presence/' + uid).onDisconnect().set({ on: false, ts: SV() }); presenceSet(); } });
+        clearInterval(SOC.hb); SOC.hb = setInterval(presenceSet, 60000);
+        try {
+          const p = (await sref('profiles/' + uid).once('value')).val();
+          let code = p && p.c;
+          for (let i = 0; i < 6 && !code; i++) { const c = genCode(); try { await sref('codes/' + c).set(uid); code = c; } catch (e) {} }
+          SOC.code = code || ''; SOC.clanTag = (p && p.cl) || '';
+          await profilePublish(true);
+        } catch (e) { console.warn('social profile', e && e.message); }
+        socListen(sref('friends/' + uid), 'value', s => { SOC.friends = s.val() || {}; socWatchFriends(); socBadge(); socRedraw(); });
+        socListen(sref('requests/' + uid), 'value', s => { SOC.reqs = s.val() || {}; socBadge(); socRedraw(); });
+        socListen(sref('inbox/' + uid), 'value', s => {
+          const v = s.val() || {}, prev = SOC.inbox; SOC.inbox = v;
+          if (SOC.inboxInit) Object.keys(v).forEach(f => { if ((!prev[f] || prev[f].ts < v[f].ts) && !(SOC.chat === f && document.getElementById('social-overlay'))) progPill('💬 ' + v[f].n + ': ' + v[f].t); });
+          SOC.inboxInit = true; socBadge(); socRedraw();
+        });
+        socListen(sref('invites/' + uid), 'value', s => {
+          const v = s.val() || {};
+          Object.keys(v).forEach(f => { const iv = v[f], k = f + iv.ts; if (!SOC.invSeen[k] && srvNow() - iv.ts < 120000) { SOC.invSeen[k] = 1; socShowInvite(f, iv); } });
+        });
+        if (SOC.clanTag) socWatchClan();
+      }
+      window.socStart = socStart;
+      function socWatchFriends() {
+        Object.keys(SOC.friends).forEach(fid => {
+          if (SOC.watched[fid]) return; SOC.watched[fid] = 1;
+          socListen(sref('profiles/' + fid), 'value', s => { SOC.prof[fid] = s.val() || {}; socRedraw(); });
+          socListen(sref('presence/' + fid), 'value', s => { SOC.pres[fid] = s.val() || null; socBadge(); socRedraw(); });
+        });
+      }
+      function socWatchClan() {
+        const tag = SOC.clanTag; if (!tag) return;
+        socListen(sref('clans/' + tag), 'value', s => {
+          const v = s.val();
+          if (!v || !v.m || !v.m[FB.user.uid]) {
+            if (SOC.clanTag === tag) { SOC.clan = null; SOC.clanTag = ''; profilePublish(true); }
+          } else {
+            SOC.clan = v;
+            Object.keys(v.m).forEach(u => {
+              if (u === FB.user.uid || SOC.watched['p' + u]) return; SOC.watched['p' + u] = 1;
+              socListen(sref('presence/' + u), 'value', ss => { SOC.pres[u] = ss.val() || null; socRedraw(); });
+            });
+          }
+          socBadge(); socRedraw();
+        });
+      }
+      const isOnline = (u) => { const p = SOC.pres[u]; return !!(p && p.on && srvNow() - (p.ts || 0) < 180000); };
+      const presText = (u) => {
+        const p = SOC.pres[u];
+        if (!p) return T('Desconectado', 'Offline');
+        if (!isOnline(u)) { const m = Math.max(1, Math.round((srvNow() - (p.ts || 0)) / 60000)); return T('Desconectado · hace ', 'Offline · ') + (m >= 1440 ? Math.floor(m / 1440) + 'd' : m >= 60 ? Math.floor(m / 60) + 'h' : m + 'min') + (LANG === 'en' ? ' ago' : ''); }
+        if (p.st === 'play') return T('🎮 Jugando', '🎮 Playing');
+        if (p.st === 'room') return T('🚪 En una sala', '🚪 In a room') + (p.rm ? ' · ' + p.rm : '');
+        if (p.st === 'away') return T('🌙 Ausente', '🌙 Away');
+        return T('🟢 En el menú', '🟢 In the menu');
+      };
+      const dotColor = (u) => { const p = SOC.pres[u]; if (!isOnline(u)) return '#a1a1aa'; return p.st === 'away' ? '#f59e0b' : '#16a34a'; };
+      const chatReadAt = () => { try { return JSON.parse(localStorage.getItem('cuadros3d_chatread') || '{}'); } catch (e) { return {}; } };
+      const unreadOf = (f) => { const i = SOC.inbox[f]; return !!(i && i.ts > (chatReadAt()[f] || 0)); };
+      function socBadge() {
+        const b = document.getElementById('menu-social-badge'), sub = document.getElementById('menu-social-sub'), cs = document.getElementById('menu-clan-sub');
+        if (!b) return;
+        const n = Object.keys(SOC.reqs).length + Object.keys(SOC.inbox).filter(unreadOf).length;
+        b.textContent = n; b.classList.toggle('hidden', !n);
+        if (sub) { if (!socOn()) sub.textContent = T('Chat · estado en línea', 'Chat · online status'); else { const on = Object.keys(SOC.friends).filter(isOnline).length; sub.textContent = on ? `🟢 ${on} ${T('en línea', 'online')}` : T(Object.keys(SOC.friends).length + ' amigos', Object.keys(SOC.friends).length + ' friends'); } }
+        if (cs) cs.textContent = SOC.clan ? `[${SOC.clanTag}] ${SOC.clan.n}` : T('Crea o únete a un equipo', 'Create or join a team');
+      }
+      function socShowInvite(f, iv) {
+        const old = document.getElementById('soc-invite'); if (old) old.remove();
+        const d = document.createElement('div'); d.id = 'soc-invite';
+        d.className = 'fixed left-1/2 -translate-x-1/2 bottom-24 z-[65] chalk-card p-3 max-w-[92vw] text-center';
+        d.innerHTML = `<div class="font-sport font-extrabold text-sm mb-2">🎮 ${esc(iv.n)} ${T('te invita a su sala', 'invites you to their room')} <span class="font-mono-tech">${esc(iv.rm || '')}</span></div>
+          <div class="flex gap-2"><button id="inv-yes" class="arcade-btn bg-[#16a34a] text-white flex-1 py-1.5 font-sport font-extrabold text-sm cursor-pointer">${T('UNIRME', 'JOIN')}</button><button id="inv-no" class="arcade-btn bg-white flex-1 py-1.5 font-sport font-extrabold text-sm cursor-pointer">${T('Ahora no', 'Not now')}</button></div>`;
+        document.body.appendChild(d);
+        const done = () => { d.remove(); if (socOn()) sref('invites/' + FB.user.uid + '/' + f).remove().catch(() => {}); };
+        d.querySelector('#inv-yes').onclick = () => { done(); if (game.screenState !== 'MAIN_MENU') { progPill(T('Vuelve al menú para unirte.', 'Go back to the menu to join.')); return; } const so = document.getElementById('social-overlay'); if (so) so.remove(); document.getElementById('menu-btn-multiplayer').click(); joinOnlineRoom(iv.rm); };
+        d.querySelector('#inv-no').onclick = done;
+        setTimeout(() => { if (document.body.contains(d)) d.remove(); }, 30000);
+      }
+
+      // ---- acciones de amigos ----
+      async function socAddByCode(raw) {
+        const code = String(raw || '').trim().toUpperCase();
+        if (!/^[A-Z0-9]{6}$/.test(code)) { SOC.msg = T('Código inválido (6 letras/números).', 'Invalid code (6 letters/numbers).'); return; }
+        const them = (await sref('codes/' + code).once('value')).val();
+        const me = FB.user.uid;
+        if (!them) { SOC.msg = T('No existe ese código.', 'That code does not exist.'); return; }
+        if (them === me) { SOC.msg = T('Ese es tu propio código 😄', 'That is your own code 😄'); return; }
+        if (SOC.friends[them]) { SOC.msg = T('Ya son amigos.', 'You are already friends.'); return; }
+        if (SOC.reqs[them]) { await socAccept(them); SOC.msg = T('¡Ahora son amigos!', 'You are friends now!'); return; }
+        await sref('requests/' + them + '/' + me).set({ n: myName(), ts: Date.now() });
+        SOC.msg = T('Solicitud enviada ✔', 'Request sent ✔');
+      }
+      async function socAccept(fid) {
+        const me = FB.user.uid, u = {};
+        u['friends/' + me + '/' + fid] = { ts: SV() }; u['friends/' + fid + '/' + me] = { ts: SV() }; u['requests/' + me + '/' + fid] = null;
+        await FB.db.ref().update(u);
+      }
+      const socDecline = fid => sref('requests/' + FB.user.uid + '/' + fid).remove();
+      async function socUnfriend(fid) { const me = FB.user.uid, u = {}; u['friends/' + me + '/' + fid] = null; u['friends/' + fid + '/' + me] = null; await FB.db.ref().update(u); }
+      function socInvite(fid) {
+        if (!(mp.active && mp.roomCode)) { SOC.msg = T('Primero crea o únete a una sala online.', 'Create or join an online room first.'); return; }
+        sref('invites/' + fid + '/' + FB.user.uid).set({ n: myName(), rm: mp.roomCode, ts: SV() }).then(() => { SOC.msg = T('Invitación enviada ✔', 'Invite sent ✔'); socRedraw(); }).catch(() => { SOC.msg = T('No se pudo invitar.', 'Could not invite.'); socRedraw(); });
+      }
+
+      // ---- chat ----
+      function socOpenChat(kind, id) {
+        socDetachChat(); SOC.chat = null; SOC.msgs = []; SOC.cmsgs = [];
+        if (kind === 'dm') {
+          SOC.chat = id;
+          const r = sref('chats/' + pairId(FB.user.uid, id)).limitToLast(50); SOC.chatRef = r;
+          r.on('child_added', s => { SOC.msgs.push(s.val()); const ra = chatReadAt(); ra[id] = srvNow(); try { localStorage.setItem('cuadros3d_chatread', JSON.stringify(ra)); } catch (e) {} socBadge(); socRedraw(true); });
+          const ra = chatReadAt(); ra[id] = srvNow(); try { localStorage.setItem('cuadros3d_chatread', JSON.stringify(ra)); } catch (e) {}
+        } else if (kind === 'clan' && SOC.clanTag) {
+          SOC.chat = 'clan';
+          const r = sref('clanchat/' + SOC.clanTag).limitToLast(50); SOC.ccRef = r;
+          r.on('child_added', s => { SOC.cmsgs.push(s.val()); socRedraw(true); }, () => { SOC.msg = T('No se pudo leer el chat del clan.', 'Could not read clan chat.'); socRedraw(); });
+        }
+        socBadge(); socRedraw();
+      }
+      function socSend(text) {
+        text = cleanTxt(text, 200);
+        if (!text || Date.now() - SOC.lastSend < 1200) return;
+        SOC.lastSend = Date.now();
+        const me = FB.user.uid;
+        if (SOC.chat === 'clan') sref('clanchat/' + SOC.clanTag).push({ f: me, n: myName(), t: text, ts: SV() }).catch(() => {});
+        else if (SOC.chat) {
+          const to = SOC.chat;
+          sref('chats/' + pairId(me, to)).push({ f: me, n: myName(), t: text, ts: SV() }).catch(() => { SOC.msg = T('No se pudo enviar.', 'Could not send.'); socRedraw(); });
+          sref('inbox/' + to + '/' + me).set({ n: myName(), t: text.slice(0, 60), ts: SV() }).catch(() => {});
+        }
+      }
+
+      // ---- clanes ----
+      const weekX = (m) => (m && m.w === weekKey() ? (m.x || 0) : 0);
+      const clanWeekly = (c) => Object.keys(c.m || {}).reduce((a, u) => a + weekX(c.m[u]), 0);
+      async function clanCreate(name, tag) {
+        name = cleanTxt(name, 16); tag = String(tag || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+        if (name.length < 3) { SOC.msg = T('El nombre necesita 3 letras o más.', 'The name needs 3+ characters.'); return; }
+        if (tag.length < 3) { SOC.msg = T('La etiqueta necesita 3 o 4 letras/números.', 'The tag needs 3–4 letters/numbers.'); return; }
+        if ((await sref('clans/' + tag + '/n').once('value')).exists()) { SOC.msg = T('Esa etiqueta ya existe. Prueba otra.', 'That tag already exists. Try another.'); return; }
+        const w = ensureWeek(), me = FB.user.uid, now = Date.now();
+        await sref('clans/' + tag).set({ n: name, own: me, ts: now, d: '', m: { [me]: { n: myName(), x: Math.max(0, Math.floor(prog.xp - w.xp0)), w: weekKey(), lv: Math.max(1, Math.min(30, progLevelInfo(prog.xp).level)), ts: now } } });
+        SOC.clanTag = tag; await profilePublish(true); socWatchClan(); SOC.tab = 'clan'; SOC.msg = T('¡Clan creado!', 'Clan created!');
+      }
+      async function clanJoin(tag) {
+        tag = String(tag || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+        const c = (await sref('clans/' + tag).once('value')).val();
+        if (!c) { SOC.msg = T('No existe ese clan.', 'That clan does not exist.'); return; }
+        if (Object.keys(c.m || {}).length >= 30) { SOC.msg = T('El clan está lleno (30).', 'The clan is full (30).'); return; }
+        const w = ensureWeek();
+        await sref('clans/' + tag + '/m/' + FB.user.uid).set({ n: myName(), x: Math.max(0, Math.floor(prog.xp - w.xp0)), w: weekKey(), lv: Math.max(1, Math.min(30, progLevelInfo(prog.xp).level)), ts: Date.now() });
+        SOC.clanTag = tag; await profilePublish(true); socWatchClan(); SOC.msg = T('¡Te uniste al clan!', 'You joined the clan!');
+      }
+      async function clanLeave() {
+        const me = FB.user.uid, c = SOC.clan, tag = SOC.clanTag; if (!c) return;
+        const others = Object.keys(c.m || {}).filter(u => u !== me);
+        if (c.own === me) {
+          if (!others.length) { await sref('clanchat/' + tag).remove().catch(() => {}); await sref('clans/' + tag).remove(); }
+          else { others.sort((a, b) => (c.m[a].ts || 0) - (c.m[b].ts || 0)); const u = {}; u['clans/' + tag + '/own'] = others[0]; u['clans/' + tag + '/m/' + me] = null; await FB.db.ref().update(u); }
+        } else await sref('clans/' + tag + '/m/' + me).remove();
+        SOC.clan = null; SOC.clanTag = ''; socDetachChat(); SOC.chat = null; await profilePublish(true); SOC.msg = T('Saliste del clan.', 'You left the clan.');
+      }
+      async function clanTop() {
+        const snap = await sref('clans').orderByChild('ts').limitToLast(40).once('value'), o = snap.val() || {};
+        SOC.top = Object.keys(o).map(t => ({ tag: t, n: o[t].n, cnt: Object.keys(o[t].m || {}).length, wx: clanWeekly(o[t]) })).sort((a, b) => b.wx - a.wx || b.cnt - a.cnt).slice(0, 15);
+      }
+
+      // ---- interfaz ----
+      let socDrawing = false;
+      function socRedraw(keepScroll) { if (document.getElementById('social-overlay')) socRender(keepScroll); }
+      function msgHtml(arr) {
+        const me = FB.user && FB.user.uid;
+        return arr.map(m => `<div class="mb-1 ${m.f === me ? 'text-right' : ''}"><span class="inline-block max-w-[85%] px-2 py-1 border-2 border-[#18181b] ${m.f === me ? 'bg-[#bbf7d0]' : 'bg-white'} font-sport font-semibold text-sm text-left">${m.f === me ? '' : `<span class="font-mono-tech text-[9px] font-bold text-zinc-600 block">${esc(m.n || '')}</span>`}${esc(m.t)}</span></div>`).join('') || `<div class="font-mono-tech text-[11px] text-zinc-500 p-2">${T('Aún no hay mensajes. ¡Saluda!', 'No messages yet. Say hi!')}</div>`;
+      }
+      function chatBox(arr, title) {
+        return `<div class="flex items-center gap-2 mb-2"><button id="soc-back" class="arcade-btn bg-white px-2 py-1 font-sport font-extrabold text-sm cursor-pointer">←</button><div class="font-display text-2xl leading-none truncate">${esc(title)}</div></div>
+          <div id="soc-msgs" class="border-2 border-[#18181b] bg-zinc-100 p-2 h-64 overflow-y-auto">${msgHtml(arr)}</div>
+          <div class="flex gap-1.5 mt-2"><input id="soc-in" maxlength="200" autocomplete="off" placeholder="${T('Escribe un mensaje…', 'Type a message…')}" class="flex-1 min-w-0 bg-white border-2 border-[#18181b] px-2 py-1.5 font-sport font-semibold text-sm focus:outline-none"><button id="soc-send" class="arcade-btn bg-[#16a34a] text-white px-3 font-sport font-extrabold text-sm cursor-pointer">${T('ENVIAR', 'SEND')}</button></div>`;
+      }
+      function friendsTab() {
+        const me = FB.user.uid, rq = Object.keys(SOC.reqs), fr = Object.keys(SOC.friends);
+        fr.sort((a, b) => (isOnline(b) - isOnline(a)) || String((SOC.prof[a] || {}).n || '').localeCompare(String((SOC.prof[b] || {}).n || '')));
+        const inRoom = mp.active && mp.roomCode;
+        return `<div class="border-2 border-[#18181b] bg-[#fde047] px-2.5 py-1.5 mb-2 flex items-center justify-between gap-2"><div><div class="font-mono-tech text-[9px] font-bold text-zinc-700">${T('TU CÓDIGO DE AMIGO', 'YOUR FRIEND CODE')}</div><div class="font-display text-3xl leading-none tracking-widest">${esc(SOC.code || '······')}</div></div><button id="soc-copy" class="arcade-btn bg-white px-2 py-1 font-sport font-extrabold text-xs cursor-pointer">${T('COPIAR', 'COPY')}</button></div>
+          <div class="flex gap-1.5 mb-2"><input id="soc-add" maxlength="6" autocomplete="off" placeholder="${T('Código de tu amigo', 'Friend code')}" class="flex-1 min-w-0 uppercase bg-white border-2 border-[#18181b] px-2 py-1.5 font-mono-tech font-bold text-sm focus:outline-none"><button id="soc-add-go" class="arcade-btn bg-[#1d4ed8] text-white px-3 font-sport font-extrabold text-sm cursor-pointer">${T('AGREGAR', 'ADD')}</button></div>
+          ${rq.length ? `<div class="font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest mb-1">${T('SOLICITUDES', 'REQUESTS')} (${rq.length})</div>` + rq.map(f => `<div class="border-2 border-[#18181b] bg-white p-1.5 mb-1 flex items-center justify-between gap-2"><div class="font-sport font-extrabold text-sm truncate">${esc(SOC.reqs[f].n)}</div><div class="flex gap-1"><button data-acc="${f}" class="arcade-btn bg-[#16a34a] text-white px-2 py-0.5 font-sport font-extrabold text-sm cursor-pointer">✔</button><button data-dec="${f}" class="arcade-btn bg-white px-2 py-0.5 font-sport font-extrabold text-sm cursor-pointer">✖</button></div></div>`).join('') : ''}
+          <div class="font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest mt-2 mb-1">${T('AMIGOS', 'FRIENDS')} (${fr.length})</div>
+          ${fr.length ? fr.map(f => { const p = SOC.prof[f] || {}, pr = SOC.pres[f], canJoin = isOnline(f) && pr && pr.st === 'room' && pr.rm;
+            return `<div class="border-2 border-[#18181b] bg-white p-1.5 mb-1"><div class="flex items-center gap-2"><span style="width:12px;height:12px;border-radius:50%;background:${dotColor(f)};border:2px solid #18181b;flex:none"></span><div class="min-w-0 flex-1"><div class="font-sport font-extrabold text-sm truncate">${esc(p.n || '…')} <span class="font-mono-tech text-[9px] text-zinc-500">${T('Nv.', 'Lv.')}${p.lv || '?'}${p.cl ? ' · [' + esc(p.cl) + ']' : ''}</span></div><div class="font-mono-tech text-[10px] text-zinc-600">${esc(presText(f))}</div></div></div>
+            <div class="flex flex-wrap gap-1 mt-1"><button data-chat="${f}" class="arcade-btn bg-[#0ea5e9] text-white px-2 py-0.5 font-sport font-extrabold text-xs cursor-pointer">💬 ${T('Chat', 'Chat')}${unreadOf(f) ? ' 🔴' : ''}</button>${canJoin ? `<button data-join="${esc(pr.rm)}" class="arcade-btn bg-[#16a34a] text-white px-2 py-0.5 font-sport font-extrabold text-xs cursor-pointer">🎮 ${T('Unirme', 'Join')}</button>` : ''}${inRoom && isOnline(f) ? `<button data-inv="${f}" class="arcade-btn bg-[#eab308] px-2 py-0.5 font-sport font-extrabold text-xs cursor-pointer">✉ ${T('Invitar', 'Invite')}</button>` : ''}<button data-del="${f}" class="ml-auto border-2 border-red-700 text-red-700 px-2 py-0.5 font-sport font-extrabold text-xs cursor-pointer">${SOC.confirm === f ? T('¿Seguro?', 'Sure?') : '🗑'}</button></div></div>`; }).join('') : `<div class="font-mono-tech text-[11px] text-zinc-500 p-2">${T('Aún no tienes amigos agregados. Comparte tu código o escribe el de un amigo.', 'No friends yet. Share your code or type a friend\'s code.')}</div>`}`;
+      }
+      function clanTab() {
+        const me = FB.user.uid;
+        if (!SOC.clanTag || !SOC.clan) {
+          return `<div class="border-2 border-[#18181b] bg-white p-2 mb-2"><div class="font-sport font-extrabold text-sm mb-1.5">${T('Crear un clan', 'Create a clan')}</div>
+            <input id="cl-name" maxlength="16" placeholder="${T('Nombre del clan', 'Clan name')}" class="w-full bg-white border-2 border-[#18181b] px-2 py-1 font-sport font-bold text-sm mb-1 focus:outline-none">
+            <div class="flex gap-1.5"><input id="cl-tag" maxlength="4" placeholder="${T('ETIQ', 'TAG')}" class="w-24 uppercase bg-white border-2 border-[#18181b] px-2 py-1 font-mono-tech font-bold text-sm focus:outline-none"><button id="cl-create" class="arcade-btn bg-[#7c3aed] text-white flex-1 py-1 font-sport font-extrabold text-sm cursor-pointer">${T('CREAR CLAN', 'CREATE CLAN')}</button></div></div>
+            <div class="border-2 border-[#18181b] bg-white p-2 mb-2"><div class="font-sport font-extrabold text-sm mb-1.5">${T('Unirme con una etiqueta', 'Join with a tag')}</div><div class="flex gap-1.5"><input id="cl-jtag" maxlength="4" placeholder="${T('ETIQ', 'TAG')}" class="w-24 uppercase bg-white border-2 border-[#18181b] px-2 py-1 font-mono-tech font-bold text-sm focus:outline-none"><button id="cl-join" class="arcade-btn bg-[#16a34a] text-white flex-1 py-1 font-sport font-extrabold text-sm cursor-pointer">${T('UNIRME', 'JOIN')}</button></div></div>
+            <div class="font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest mb-1">${T('TOP CLANES DE LA SEMANA', 'TOP CLANS THIS WEEK')}</div>${clanTopHtml(true)}`;
+        }
+        const c = SOC.clan, mem = Object.keys(c.m), isOwner = c.own === me;
+        mem.sort((a, b) => weekX(c.m[b]) - weekX(c.m[a]));
+        return `<div class="border-2 border-[#18181b] bg-[#ddd6fe] px-2.5 py-2 mb-2"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-display text-3xl leading-none truncate">[${esc(SOC.clanTag)}] ${esc(c.n)}</div><div class="font-mono-tech text-[10px] text-zinc-700">${mem.length}/30 ${T('miembros', 'members')} · ⚡ ${clanWeekly(c)} XP ${T('esta semana', 'this week')}</div></div></div></div>
+          <div class="flex gap-1.5 mb-2"><button id="cl-chat" class="arcade-btn bg-[#0ea5e9] text-white flex-1 py-1.5 font-sport font-extrabold text-sm cursor-pointer">💬 ${T('Chat del clan', 'Clan chat')}</button><button id="cl-rank" class="arcade-btn bg-white flex-1 py-1.5 font-sport font-extrabold text-sm cursor-pointer">🏆 ${T('Ranking', 'Ranking')}</button></div>
+          ${SOC.top && SOC.showRank ? `<div class="mb-2">${clanTopHtml(false)}</div>` : ''}
+          <div class="font-mono-tech text-[10px] font-bold text-zinc-600 tracking-widest mb-1">${T('MIEMBROS', 'MEMBERS')}</div>
+          ${mem.map((u, i) => `<div class="border-2 border-[#18181b] bg-white p-1.5 mb-1 flex items-center gap-2"><span class="font-display text-lg w-5 text-center">${i + 1}</span><span style="width:11px;height:11px;border-radius:50%;background:${u === me ? '#16a34a' : dotColor(u)};border:2px solid #18181b;flex:none"></span><div class="min-w-0 flex-1"><div class="font-sport font-extrabold text-sm truncate">${esc(c.m[u].n)} ${c.own === u ? '👑' : ''}<span class="font-mono-tech text-[9px] text-zinc-500"> ${T('Nv.', 'Lv.')}${c.m[u].lv || '?'}</span></div><div class="font-mono-tech text-[10px] text-zinc-600">⚡ ${weekX(c.m[u])} XP</div></div>${isOwner && u !== me ? `<button data-kick="${u}" class="border-2 border-red-700 text-red-700 px-1.5 font-sport font-extrabold text-xs cursor-pointer">${SOC.confirm === 'k' + u ? T('¿Seguro?', 'Sure?') : T('Echar', 'Kick')}</button>` : ''}</div>`).join('')}
+          <button id="cl-leave" class="w-full mt-2 py-1.5 border-2 border-red-700 text-red-700 font-sport font-extrabold text-xs cursor-pointer">${SOC.confirm === 'leave' ? T('¿Seguro que quieres salir?', 'Really leave?') : T('Salir del clan', 'Leave clan')}</button>`;
+      }
+      function clanTopHtml(withJoin) {
+        if (!SOC.top) return `<div class="font-mono-tech text-[11px] text-zinc-500 p-2">${T('Cargando…', 'Loading…')}</div>`;
+        if (!SOC.top.length) return `<div class="font-mono-tech text-[11px] text-zinc-500 p-2">${T('Aún no hay clanes. ¡Crea el primero!', 'No clans yet. Create the first one!')}</div>`;
+        return SOC.top.map((c, i) => `<div class="border-2 border-[#18181b] bg-white p-1.5 mb-1 flex items-center gap-2"><span class="font-display text-lg w-5 text-center">${i + 1}</span><div class="min-w-0 flex-1"><div class="font-sport font-extrabold text-sm truncate">[${esc(c.tag)}] ${esc(c.n)}</div><div class="font-mono-tech text-[10px] text-zinc-600">${c.cnt}/30 · ⚡ ${c.wx} XP</div></div>${withJoin ? `<button data-cjoin="${esc(c.tag)}" ${c.cnt >= 30 ? 'disabled' : ''} class="arcade-btn bg-[#16a34a] text-white px-2 py-0.5 font-sport font-extrabold text-xs cursor-pointer">${T('Unirme', 'Join')}</button>` : ''}</div>`).join('');
+      }
+      function socRender(keepScroll) {
+        const o = document.getElementById('social-overlay'); if (!o || socDrawing) return;
+        socDrawing = true;
+        const prevIn = o.querySelector('#soc-in'), keepVal = prevIn ? prevIn.value : '', hadFocus = prevIn && document.activeElement === prevIn;
+        const prevAdd = o.querySelector('#soc-add'), addVal = prevAdd ? prevAdd.value : '', addFocus = prevAdd && document.activeElement === prevAdd;
+        const old = o.querySelector('#soc-msgs'), wasBottom = !old || old.scrollTop + old.clientHeight >= old.scrollHeight - 30;
+        let body;
+        if (!fbConfigured()) body = `<p class="font-sport font-semibold text-sm">${T('Falta la configuración de Firebase en config.js.', 'Firebase configuration is missing in config.js.')}</p>`;
+        else if (!FB.ready) body = `<p class="font-sport font-semibold text-sm">${T('Conectando…', 'Connecting…')}</p>`;
+        else if (!FB.user) body = `<p class="font-sport font-semibold text-sm">${T('Inicia sesión con Google para tener amigos, chat y clan.', 'Sign in with Google to get friends, chat and a clan.')}</p><button id="soc-login" class="arcade-btn bg-white w-full mt-3 py-2 font-sport font-extrabold cursor-pointer">🔐 ${T('Iniciar sesión con Google', 'Sign in with Google')}</button>`;
+        else if (!SOC.ready) body = `<p class="font-sport font-semibold text-sm">${T('Cargando tu perfil…', 'Loading your profile…')}</p>`;
+        else if (SOC.chat === 'clan') body = chatBox(SOC.cmsgs, '[' + SOC.clanTag + '] ' + T('Chat', 'Chat'));
+        else if (SOC.chat) body = chatBox(SOC.msgs, (SOC.prof[SOC.chat] || {}).n || 'Chat');
+        else body = `<div class="flex gap-1.5 mb-2"><button data-tab="friends" class="flex-1 border-2 border-[#18181b] py-1 font-sport font-extrabold text-sm cursor-pointer ${SOC.tab === 'friends' ? 'bg-[#eab308]' : 'bg-white'}">👥 ${T('Amigos', 'Friends')}</button><button data-tab="clan" class="flex-1 border-2 border-[#18181b] py-1 font-sport font-extrabold text-sm cursor-pointer ${SOC.tab === 'clan' ? 'bg-[#eab308]' : 'bg-white'}">🛡 ${T('Clan', 'Clan')}</button></div>` + (SOC.tab === 'friends' ? friendsTab() : clanTab());
+        o.innerHTML = `<div class="chalk-card max-w-md mx-auto p-3 sm:p-4 mt-4"><div class="flex items-center justify-between border-b-2 border-[#18181b] pb-2 mb-2"><div class="font-display text-3xl leading-none">${T('SOCIAL', 'SOCIAL')}</div><button id="soc-close" class="arcade-btn bg-[#18181b] text-[#f5f2eb] font-sport font-extrabold uppercase px-3 py-1 text-sm cursor-pointer">✕</button></div>${body}${SOC.msg ? `<div class="font-mono-tech text-[11px] text-red-700 mt-2">${esc(SOC.msg)}</div>` : ''}</div>`;
+        const ni = o.querySelector('#soc-in'); if (ni) { ni.value = keepVal; if (hadFocus || !keepScroll) ni.focus(); }
+        const na = o.querySelector('#soc-add'); if (na) { na.value = addVal; if (addFocus) na.focus(); }
+        const nm = o.querySelector('#soc-msgs'); if (nm && (wasBottom || !keepScroll)) nm.scrollTop = nm.scrollHeight;
+        socDrawing = false;
+      }
+      async function socOpen(tab) {
+        const o = progOverlay('social-overlay');
+        SOC.msg = ''; SOC.confirm = ''; SOC.chat = null; socDetachChat();
+        if (tab) SOC.tab = tab;
+        o.addEventListener('click', async e => {
+          const b = e.target.closest('button'); if (!b) return;
+          try {
+            SOC.msg = '';
+            if (b.id === 'soc-close') { socDetachChat(); SOC.chat = null; o.remove(); return; }
+            if (b.id === 'soc-login') { await fbSignIn(); }
+            else if (b.id === 'soc-back') { socDetachChat(); SOC.chat = null; }
+            else if (b.id === 'soc-send') { const i = o.querySelector('#soc-in'); socSend(i.value); i.value = ''; }
+            else if (b.dataset.tab) { SOC.tab = b.dataset.tab; SOC.confirm = ''; if (SOC.tab === 'clan') { if (!SOC.clanTag) clanTop().then(socRedraw).catch(() => {}); else clanPublishSelf(); } }
+            else if (b.id === 'soc-copy') { try { await navigator.clipboard.writeText(SOC.code); SOC.msg = T('Código copiado ✔', 'Code copied ✔'); } catch (er) { SOC.msg = SOC.code; } }
+            else if (b.id === 'soc-add-go') { await socAddByCode(o.querySelector('#soc-add').value); }
+            else if (b.dataset.acc) await socAccept(b.dataset.acc);
+            else if (b.dataset.dec) await socDecline(b.dataset.dec);
+            else if (b.dataset.chat) { socOpenChat('dm', b.dataset.chat); return; }
+            else if (b.dataset.join) { o.remove(); document.getElementById('menu-btn-multiplayer').click(); joinOnlineRoom(b.dataset.join); return; }
+            else if (b.dataset.inv) socInvite(b.dataset.inv);
+            else if (b.dataset.del) { if (SOC.confirm === b.dataset.del) { SOC.confirm = ''; await socUnfriend(b.dataset.del); } else SOC.confirm = b.dataset.del; }
+            else if (b.id === 'cl-create') { await clanCreate(o.querySelector('#cl-name').value, o.querySelector('#cl-tag').value); }
+            else if (b.id === 'cl-join') { await clanJoin(o.querySelector('#cl-jtag').value); }
+            else if (b.dataset.cjoin) { await clanJoin(b.dataset.cjoin); }
+            else if (b.id === 'cl-chat') { socOpenChat('clan'); return; }
+            else if (b.id === 'cl-rank') { SOC.showRank = !SOC.showRank; if (SOC.showRank) { await clanTop(); } }
+            else if (b.dataset.kick) { if (SOC.confirm === 'k' + b.dataset.kick) { SOC.confirm = ''; await sref('clans/' + SOC.clanTag + '/m/' + b.dataset.kick).remove(); } else SOC.confirm = 'k' + b.dataset.kick; }
+            else if (b.id === 'cl-leave') { if (SOC.confirm === 'leave') { SOC.confirm = ''; await clanLeave(); } else SOC.confirm = 'leave'; }
+          } catch (err) { SOC.msg = fbErrText(err); }
+          socRender();
+        });
+        o.addEventListener('keydown', e => {
+          e.stopPropagation();
+          if (e.key !== 'Enter') return;
+          if (e.target.id === 'soc-in') { socSend(e.target.value); e.target.value = ''; }
+          else if (e.target.id === 'soc-add') { socAddByCode(e.target.value).then(() => socRender()).catch(err => { SOC.msg = fbErrText(err); socRender(); }); }
+        });
+        if (fbConfigured() && !FB.ready) fbInit().then(() => { socStart(); socRender(); }).catch(() => socRender());
+        else if (FB.user && !SOC.ready) socStart().then(socRender);
+        socRender();
+        if (SOC.tab === 'clan' && FB.user && !SOC.clanTag) clanTop().then(socRedraw).catch(() => {});
+      }
+      document.getElementById('menu-btn-social').addEventListener('click', () => socOpen('friends'));
+      document.getElementById('menu-btn-clan').addEventListener('click', () => socOpen('clan'));
+      document.addEventListener('visibilitychange', () => presenceSet());
+      (function () {
+        const prevHook = window.progHook;
+        window.progHook = function (name, d) {
+          if (prevHook) prevHook(name, d);
+          try {
+            if (name === 'menu' || name === 'matchStart' || name === 'matchEnd') { presenceSet(); }
+            if (name === 'menu' || name === 'matchEnd') { profilePublish(false); clanPublishSelf(); socBadge(); }
+          } catch (e) { console.error(e); }
+        };
+      })();
+      // si ya había sesión al cargar, arrancar el sistema social cuando Firebase termine de iniciar
+      try { if (localStorage.getItem('cuadros3d_fb_signed') && fbConfigured()) fbInit().catch(() => {}); } catch (e) {}
 
       window.onload = function () {
         resizeAvatarPreview();
