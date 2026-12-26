@@ -5869,9 +5869,9 @@
         }
 
         if (!game.ball.hasBouncedSinceHit) {
-          if (player.isHuman && player.y > 0.22 && game.ball.pos.y > 1.15 && getSquareAt(game.ball.pos.x, game.ball.pos.z) === player.square) {
+          if ((player.isHuman || player.isRemoteHuman) && player.y > 0.22 && game.ball.pos.y > 1.15 && getSquareAt(game.ball.pos.x, game.ball.pos.z) === player.square) {
             const airDist = Math.hypot(game.ball.pos.x - player.x, game.ball.pos.z - player.z);
-            return airDist <= 3.8;
+            return airDist <= 3.8 + (player.isRemoteHuman ? 0.9 : 0);
           }
           return false;
         }
@@ -5882,8 +5882,8 @@
         const dz = game.ball.pos.z - player.z;
         const dist = Math.hypot(dx, dz);
 
-        if (player.isHuman) {
-          return dist <= 4.35;
+        if (player.isHuman || player.isRemoteHuman) {
+          return dist <= 4.35 + (player.isRemoteHuman ? 0.9 : 0);
         }
 
         if (dist > 1.85) return false;
@@ -7807,6 +7807,21 @@
           mp.selectedLives > 0 ? `${mp.selectedLives} VIDAS` : '∞ VIDAS';
       }
 
+      function mpPeerOpts() {
+        return { config: { iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' },
+          { urls: 'turn:eu-0.turn.peerjs.com:3478', username: 'peerjs', credential: 'peerjsp' },
+          { urls: 'turn:us-0.turn.peerjs.com:3478', username: 'peerjs', credential: 'peerjsp' },
+          { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+        ], sdpSemantics: 'unified-plan' } };
+      }
+      function mpKeepAwake() {
+        try {
+          if (navigator.wakeLock && !mp._wl) navigator.wakeLock.request('screen').then(l => { mp._wl = l; l.addEventListener('release', () => { mp._wl = null; }); }).catch(() => {});
+        } catch (e) {}
+      }
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && mp.active && game.screenState === 'PLAYING') mpKeepAwake(); });
+
       function loadPeerJsScript(callback) {
         if (typeof window.Peer !== 'undefined') {
           callback(true);
@@ -7845,6 +7860,13 @@
             isHost: false
           });
         });
+        const seen = new Map();
+        list.forEach(r => {
+          r.name = String(r.name || 'JUGADOR').replace(/[<>&"]/g, '').slice(0, 16) || 'JUGADOR';
+          const k = r.name.toLowerCase();
+          const n = (seen.get(k) || 0) + 1; seen.set(k, n);
+          if (n > 1) r.name = r.name.slice(0, 13) + ' ' + n;
+        });
         return list;
       }
 
@@ -7856,7 +7878,7 @@
           <div class="flex items-center justify-between bg-[#f5f2eb] border border-[#18181b] px-3 py-1.5">
             <div class="flex items-center gap-2">
               <span class="w-3 h-3 border border-[#18181b]" style="background:${r.shirt}"></span>
-              <span class="font-sport font-bold text-base uppercase text-[#18181b]">${r.name}</span>
+              <span class="font-sport font-bold text-base uppercase text-[#18181b]">${String(r.name).replace(/[<>&"]/g, '')}</span>
             </div>
             <span class="font-mono-tech text-[10px] font-bold bg-[#eab308] px-1.5 py-0.5 border border-[#18181b]">
               ${r.isHost ? 'ANFITRIÓN' : 'JUGADOR'}
@@ -7876,6 +7898,10 @@
       }
 
       function broadcastFromHost(payload) {
+        if ((payload.type === 'START_MATCH' || payload.type === 'MATCH_END' || payload.type === 'VAR_EVT') && !payload.cid) {
+          payload.cid = (mp.cidN = (mp.cidN || 0) + 1) + '-' + Date.now().toString(36);
+          [350, 1100, 2400].forEach(d => setTimeout(() => { if (mp.active && mp.isHost) broadcastFromHost(payload); }, d));
+        }
         mp.clients.forEach(c => {
           if (c.conn && c.conn.open) {
             try { c.conn.send(payload); } catch (e) {}
@@ -7898,6 +7924,8 @@
       function cleanupMultiplayer() {
         if (window.roomClose) window.roomClose();
         clearTimeout(mp.joinTimer); clearInterval(mp.joinRetry); clearInterval(mp.hbTimer);
+        clearTimeout(mp.rejoinT); mp.rejoining = false; mp.myNetId = null; mp.alias = {}; mp.seenCid = null;
+        try { if (mp._wl) { mp._wl.release(); mp._wl = null; } } catch (e) {}
         const nb = document.getElementById('net-badge'); if (nb) nb.remove();
         mp.ballBuf = []; mp.lastSnapSeq = 0; mp.rtt = 0;
         if (game.vr && game.vr.mp) game.vr = { v: 'std', t: 0, over: false, king: {}, hearts: 3, wave: 1, nextHeart: 180, hudT: 0, holdId: null, holdT: 0 };
@@ -7916,10 +7944,45 @@
         }
       }
 
+      function applyRemoteHit(slot, msg) {
+        const isSmash = !game.servePending && !canPlayerSaveTeammate(slot) && slot.y > 0.25;
+        launchBallToward(msg.aimX, msg.aimZ, msg.power || 0.65, msg.spin || 0, isSmash, slot);
+      }
+
+      function markGuestGone(senderId, why) {
+        const nid = (mp.alias && mp.alias[senderId]) || senderId;
+        mp.clients.delete(senderId);
+        const slot = players.find(p => p.remotePeerId === nid && p.isRemoteHuman);
+        if (slot && mp.active && mp.isHost && game.screenState === 'PLAYING') {
+          slot.isRemoteHuman = false; slot._gone = true; slot._hitBuf = null;
+          broadcastFromHost({ type: 'VAR_EVT', a: 'RED', b: (slot.name || 'Jugador') + ' se desconectó', c: 'Un bot toma su lugar', d: '#18181b', e: '#fca5a5' });
+          try { showEventToast('RED', (slot.name || 'Jugador') + ' se desconectó', 'Un bot toma su lugar', '#18181b', '#fca5a5'); } catch (e) {}
+        }
+        renderMpLobbyList();
+        broadcastFromHost({ type: 'LOBBY_UPDATE', roster: getCurrentLobbyRoster(), mode: mp.selectedMode, lives: mp.selectedLives, variant: mp.selectedVariant, kmin: mp.selectedKingMin });
+      }
+
       function handleHostIncomingMessage(senderId, msg, conn = null) {
         if (!msg || !msg.type) return;
+        { const _c = mp.clients.get(senderId); if (_c) _c.last = performance.now(); }
         if (msg.type === 'JOIN_REQ') {
-          mp.clients.set(senderId, { conn, profile: msg.profile || { name: 'AMIGO' } });
+          const running = game.screenState === 'PLAYING' && mp.active && mp.isHost;
+          if (running) {
+            const gone = msg.netId && players.find(p => p.remotePeerId === msg.netId && (p._gone || p.isRemoteHuman));
+            if (gone) {
+              if (!mp.alias) mp.alias = {};
+              mp.alias[senderId] = msg.netId;
+              [...mp.clients.keys()].filter(k => (mp.alias[k] || k) === msg.netId && k !== senderId).forEach(k => mp.clients.delete(k));
+              mp.clients.set(senderId, { conn, profile: msg.profile || { name: gone.name }, last: performance.now() });
+              gone.isRemoteHuman = true; gone._gone = false;
+              if (conn && conn.open) { try { conn.send({ type: 'REJOIN_OK' }); } catch (e) {} }
+              try { showEventToast('RED', gone.name + ' volvió', 'Reconectado a la partida', '#18181b', '#86efac'); } catch (e) {}
+              return;
+            }
+            if (conn && conn.open) { try { conn.send({ type: 'JOIN_DENIED', reason: 'running' }); } catch (e) {} }
+            return;
+          }
+          mp.clients.set(senderId, { conn, profile: msg.profile || { name: 'AMIGO' }, last: performance.now() });
           renderMpLobbyList();
           const roster = getCurrentLobbyRoster();
           broadcastFromHost({
@@ -7932,7 +7995,8 @@
           });
           setMpStatus(`¡${msg.profile?.name || 'Un amigo'} entró a la sala!`);
         } else if (msg.type === 'CLIENT_INPUT') {
-          const targetSlot = players.find(p => p.remotePeerId === senderId);
+          const nid = (mp.alias && mp.alias[senderId]) || senderId;
+          const targetSlot = players.find(p => p.remotePeerId === nid);
           if (targetSlot && !targetSlot.outOfMatch) {
             const freshInput = !msg.seq || !targetSlot._inSeq || msg.seq > targetSlot._inSeq;
             if (msg.seq && freshInput) targetSlot._inSeq = msg.seq;
@@ -7945,9 +8009,9 @@
                 triggerPlayerEmote(targetSlot, msg.emote, false);
               }
             }
-            if (msg.hit && canPlayerHitBall(targetSlot)) {
-              const isSmash = !game.servePending && !canPlayerSaveTeammate(targetSlot) && targetSlot.y > 0.25;
-              launchBallToward(msg.aimX, msg.aimZ, msg.power || 0.65, msg.spin || 0, isSmash, targetSlot);
+            if (msg.hit) {
+              if (canPlayerHitBall(targetSlot)) { targetSlot._hitBuf = null; applyRemoteHit(targetSlot, msg); }
+              else targetSlot._hitBuf = { until: performance.now() + 300, msg };
             }
           }
         } else if (msg.type === 'PING') {
@@ -7958,7 +8022,7 @@
           appendChatMessage(msg.sender || 'Amigo', msg.text || '', false);
           broadcastFromHost(msg);
         } else if (msg.type === 'EMOTE_EVENT') {
-          const targetSlot = players.find(p => p.remotePeerId === senderId);
+          const targetSlot = players.find(p => p.remotePeerId === ((mp.alias && mp.alias[senderId]) || senderId));
           if (targetSlot) triggerPlayerEmote(targetSlot, msg.emote, false);
           broadcastFromHost(msg);
         }
@@ -7967,6 +8031,21 @@
       function handleClientIncomingMessage(msg) {
         if (!msg || !msg.type) return;
         mp.lastHostMsg = performance.now();
+        if (msg.cid) {
+          if (!mp.seenCid) mp.seenCid = new Set();
+          if (mp.seenCid.has(msg.cid)) return;
+          mp.seenCid.add(msg.cid);
+        }
+        if (msg.type === 'REJOIN_OK') {
+          mp.rejoining = false; clearTimeout(mp.rejoinT); showNetBadge(null);
+          try { showEventToast('RED', 'Reconectado', 'Volviste a la partida', '#18181b', '#86efac'); } catch (e) {}
+          return;
+        }
+        if (msg.type === 'JOIN_DENIED') {
+          clearTimeout(mp.joinTimer); clearInterval(mp.joinRetry);
+          setJoinState(msg.reason === 'running' ? 'La partida ya empezó. Espera a que termine para entrar.' : 'No se pudo entrar a la sala.', true);
+          return;
+        }
         if (msg.type === 'LOBBY_UPDATE') {
           mp.remoteLobbyRoster = msg.roster;
           if (msg.mode) mp.selectedMode = msg.mode;
@@ -8042,7 +8121,7 @@
             return;
           }
           try {
-            const peer = new window.Peer(MP_PREFIX + code);
+            const peer = new window.Peer(MP_PREFIX + code, mpPeerOpts());
             mp.peer = peer;
             peer.on('open', () => {
               setMpStatus('Sala online activa. Comparte el enlace con tu amigo.');
@@ -8056,6 +8135,9 @@
             peer.on('connection', conn => {
               conn.on('data', data => handleHostIncomingMessage(conn.peer, data, conn));
               conn.on('close', () => {
+                const cur = mp.clients.get(conn.peer);
+                if (cur && cur.conn && cur.conn !== conn) return;
+                if (game.screenState === 'PLAYING') { markGuestGone(conn.peer, 'close'); return; }
                 mp.clients.delete(conn.peer);
                 renderMpLobbyList();
                 broadcastFromHost({
@@ -8095,8 +8177,41 @@
           if (now - lastTick > 4500) mp.lastHostMsg = now;
           lastTick = now;
           if (game.screenState !== 'PLAYING') sendToHost({ type: 'PING', t: now, rtt: mp.rtt || 0 });
-          if (now - (mp.lastHostMsg || now) > 8000) hostLost();
+          if (now - (mp.lastHostMsg || now) > 6000 && !mp.rejoining) tryRejoin();
         }, 2000);
+      }
+
+      function tryRejoin() {
+        if (!mp.active || mp.isHost || mp.rejoining) return;
+        if (game.screenState !== 'PLAYING' || !mp.myNetId || !mp.peer) { hostLost(); return; }
+        mp.rejoining = true;
+        let tries = 0;
+        const payload = {
+          type: 'JOIN_REQ', proto: 2, netId: mp.myNetId,
+          profile: { name: userSettings.avatar.name || 'AMIGO' }
+        };
+        const attempt = () => {
+          if (!mp.active || !mp.rejoining) return;
+          if (++tries > 8) { mp.rejoining = false; hostLost(); return; }
+          showNetBadge('🔄 Reconectando… (' + tries + ')', 999);
+          const peer = mp.peer;
+          const go = () => {
+            let c;
+            try { c = peer.connect(MP_PREFIX + mp.roomCode, { reliable: false }); } catch (e) { return; }
+            c.on('open', () => {
+              mp.hostConn = c;
+              try { c.send(payload); } catch (e) {}
+              const iv = setInterval(() => { if (!mp.rejoining || !c.open) { clearInterval(iv); return; } try { c.send(payload); } catch (e) {} }, 1000);
+            });
+            c.on('data', d => handleClientIncomingMessage(d));
+            c.on('close', () => { if (c === mp.hostConn && !mp.rejoining) tryRejoin(); });
+          };
+          if (!peer || peer.destroyed) { hostLost(); return; }
+          if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} }
+          else go();
+          mp.rejoinT = setTimeout(attempt, 3000);
+        };
+        attempt();
       }
 
       function hostLost() {
@@ -8140,7 +8255,7 @@
         setMpStatus(`Conectando a sala ${code}...`);
 
         const joinPayload = {
-          type: 'JOIN_REQ',
+          type: 'JOIN_REQ', proto: 2,
           profile: {
             name: userSettings.avatar.name || 'AMIGO',
             shirt: userSettings.avatar.shirt,
@@ -8165,7 +8280,7 @@
         loadPeerJsScript(ok => {
           if (!ok) { setJoinState('No se pudo cargar la red multijugador. Revisa tu conexión.', true); return; }
           try {
-            const peer = new window.Peer();
+            const peer = new window.Peer(undefined, mpPeerOpts());
             mp.peer = peer;
             let joined = false, failed = false;
             const fail = (msg) => { if (joined || failed) return; failed = true; clearTimeout(mp.joinTimer); clearInterval(mp.joinRetry); setJoinState(msg, true); };
@@ -8174,6 +8289,7 @@
             setJoinState('Conectando con el servidor de salas…');
             peer.on('open', id => {
               mp.localPeerId = id;
+              if (!mp.myNetId) { mp.myNetId = id; joinPayload.netId = id; }
               setJoinState('Buscando la sala ' + code + '…');
               const conn = peer.connect(MP_PREFIX + code, { reliable: false });
               mp.hostConn = conn;
@@ -8186,7 +8302,7 @@
               });
               conn.on('iceStateChanged', st => { if (st === 'failed') fail('No se pudo abrir la conexión directa entre los teléfonos (la red la bloquea). Prueba con los dos en el mismo Wi‑Fi.'); });
               conn.on('error', e => fail('Error de conexión (' + ((e && e.type) || e) + ').'));
-              conn.on('close', () => { if (!joined) fail('La sala cerró la conexión.'); else hostLost(); });
+              conn.on('close', () => { if (!joined) fail('La sala cerró la conexión.'); else if (conn === mp.hostConn) tryRejoin(); });
               conn.on('data', data => {
                 if (!joined) {
                   joined = true; clearTimeout(mp.joinTimer); clearInterval(mp.joinRetry);
@@ -8213,6 +8329,7 @@
         game.activeSquareCount = 6;
         resetSuperpowerState();
         syncClosedCourtsVisuals();
+        mpKeepAwake();
 
         const mySlotIdx = slots.findIndex(s => s.peerId === mp.localPeerId);
         const reordered = [...slots];
@@ -8228,6 +8345,7 @@
           p.isHuman = idx === 0;
           p.isRemoteHuman = idx !== 0 && !!slotData.peerId;
           p.remotePeerId = slotData.peerId || null;
+          p._gone = false; p._hitBuf = null;
           p.square = slotData.square;
           p.queuePos = slotData.queuePos;
           p.lives = lives;
@@ -8379,13 +8497,23 @@
         if (typeof snap.vhud === 'string' && game.screenState === 'PLAYING') { const _vh = vHud(true); if (_vh.textContent !== snap.vhud) _vh.textContent = snap.vhud; }
 
         snap.players.forEach(sp => {
-          const localMatch = players.find(p =>
-            (sp.peerId && (p.remotePeerId === sp.peerId || (p.isHuman && sp.peerId === mp.localPeerId))) ||
-            p.name === sp.name
-          );
+          const myNid = mp.myNetId || mp.localPeerId;
+          const localMatch = sp.peerId
+            ? players.find(p => p.remotePeerId === sp.peerId || (p.isHuman && sp.peerId === myNid))
+            : players.find(p => !p.isHuman && !p.remotePeerId && p.name === sp.name);
           if (localMatch) {
+            const prevSq = localMatch.square, prevQ = localMatch.queuePos;
             localMatch.square = sp.square;
             localMatch.queuePos = sp.queuePos;
+            if (localMatch.isHuman && (prevSq !== sp.square || (sp.square === 0 && prevQ !== sp.queuePos))) {
+              if (sp.square >= 1 && sp.square <= game.activeSquareCount) {
+                const sq = SQUARES[sp.square];
+                localMatch.x = sq.cx; localMatch.z = sq.cz + (sp.square <= 2 ? 0.6 : -0.4);
+              } else if (!sp.outOfMatch) {
+                localMatch.x = HALF_SQ + 0.8; localMatch.z = COURT_HALF_L + 2.6 + Math.max(0, sp.queuePos) * 1.4;
+              }
+              localMatch.y = 0; localMatch.vy = 0;
+            }
             localMatch.lives = sp.lives;
             localMatch.outOfMatch = !!sp.outOfMatch;
             localMatch.c1Count = sp.c1Count;
@@ -11115,7 +11243,7 @@ class StoryUI {
       // ======================================================================
       const FBCFG = (window.GAME_CONFIG && window.GAME_CONFIG.firebase)
         ? Object.assign({ databaseURL: window.GAME_CONFIG.statsUrl }, window.GAME_CONFIG.firebase) : null;
-      const APP_VER = 's2-fb14';
+      const APP_VER = 's2-fb16';
       (function endScreenFix() {
         const st = document.createElement('style');
         st.textContent = '#champion-overlay:not(.hidden){z-index:800!important;background:rgba(9,9,11,.97)!important;backdrop-filter:none!important}'
@@ -12314,11 +12442,14 @@ class StoryUI {
                 }
               }
             }
-            if (p.isRemoteHuman && typeof p.targetX === 'number') {
-              const lerpAlpha = Math.min(1, dt * 16);
-              p.x += (p.targetX - p.x) * lerpAlpha;
-              p.y += ((p.targetY || 0) - p.y) * lerpAlpha;
-              p.z += (p.targetZ - p.z) * lerpAlpha;
+            if ((p.isRemoteHuman || (mp.active && !mp.isHost && !p.isHuman)) && typeof p.targetX === 'number') {
+              const lerpAlpha = Math.min(1, dt * 14);
+              if (Math.hypot(p.targetX - p.x, p.targetZ - p.z) > 3.2) { p.x = p.targetX; p.z = p.targetZ; p.y = p.targetY || 0; }
+              else {
+                p.x += (p.targetX - p.x) * lerpAlpha;
+                p.y += ((p.targetY || 0) - p.y) * lerpAlpha;
+                p.z += (p.targetZ - p.z) * lerpAlpha;
+              }
             }
           });
 
@@ -12336,6 +12467,25 @@ class StoryUI {
             syncPlayersPositions(false, timeSec);
 
             if (mp.active && mp.isHost && now - (mp.lastBadgeTime || 0) > 2000) { mp.lastBadgeTime = now; hostNetBadge(); }
+            if (mp.active && mp.isHost) {
+              for (const p of players) {
+                if (p._hitBuf) {
+                  if (now > p._hitBuf.until || p.outOfMatch) p._hitBuf = null;
+                  else if (canPlayerHitBall(p)) { const m = p._hitBuf.msg; p._hitBuf = null; applyRemoteHit(p, m); }
+                }
+              }
+              if (now - (mp._wd || 0) > 2000) {
+                const slept = now - (mp._wdPrev || now) > 5000;
+                mp._wd = now;
+                if (game.screenState === 'PLAYING') {
+                  mp.clients.forEach((c, k) => {
+                    if (slept) { c.last = now; return; }
+                    if (c.last && now - c.last > 12000) markGuestGone(k, 'timeout');
+                  });
+                }
+              }
+              mp._wdPrev = now;
+            }
             if (mp.active && mp.isHost && now - mp.lastSnapshotTime > 33) {
               mp.lastSnapshotTime = now;
               broadcastHostSnapshot();
