@@ -156,7 +156,7 @@
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5"
         },
         "n": {
-          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 6"
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
         },
         "ts": {
           ".validate": "newData.isNumber()"
@@ -166,6 +166,9 @@
         },
         "$other": {
           ".validate": false
+        },
+        "st": {
+          ".validate": "newData.val() == 'p' || newData.val() == 'l'"
         }
       }
     },
@@ -342,7 +345,8 @@
     "clans": {
       ".read": "auth != null",
       ".indexOn": [
-        "ts"
+        "ts",
+        "sc"
       ],
       "$tag": {
         ".validate": "$tag.matches(/^[A-Z0-9]{3,4}$/)",
@@ -354,19 +358,78 @@
           ".validate": "newData.isString()"
         },
         "d": {
-          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 60"
+          ".write": "auth != null && root.child('clans').child($tag).child('m').child(auth.uid).child('r').val() == 2",
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "lg": {
+          ".write": "auth != null && root.child('clans').child($tag).child('m').child(auth.uid).child('r').val() == 2",
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "pub": {
+          ".write": "auth != null && root.child('clans').child($tag).child('m').child(auth.uid).child('r').val() == 2",
+          ".validate": "newData.isBoolean()"
+        },
+        "ml": {
+          ".write": "auth != null && root.child('clans').child($tag).child('m').child(auth.uid).child('r').val() == 2",
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 30"
         },
         "ts": {
           ".validate": "newData.isNumber()"
         },
+        "sc": {
+          ".write": "auth != null && root.child('clans').child($tag).child('m').child(auth.uid).exists()",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+        },
+        "tr": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999"
+        },
+        "war": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "wl": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "rq": {
+          "$uid": {
+            ".write": "auth != null && ((auth.uid == $uid && !root.child('clans').child($tag).child('m').child($uid).exists()) || root.child('clans').child($tag).child('m').child(auth.uid).child('r').val() >= 1)",
+            ".validate": "newData.hasChildren(['n','ts'])",
+            "n": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+            },
+            "lv": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 30"
+            },
+            "ts": {
+              ".validate": "newData.isNumber()"
+            },
+            "ok": {
+              ".validate": "newData.isBoolean() && (newData.val() == data.val() || root.child('clans').child($tag).child('own').val() == auth.uid || root.child('clans').child($tag).child('m').child(auth.uid).child('r').val() >= 1)"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
         "m": {
           "$uid": {
-            ".write": "auth != null && ((auth.uid == $uid && root.child('clans').child($tag).child('n').exists()) || root.child('clans').child($tag).child('own').val() == auth.uid)",
+            ".write": "auth != null && root.child('clans').child($tag).child('n').exists() && ((auth.uid == $uid && (data.exists() || root.child('clans').child($tag).child('pub').val() == true || root.child('clans').child($tag).child('rq').child($uid).child('ok').val() == true)) || (root.child('clans').child($tag).child('m').child(auth.uid).child('r').val() >= 1 && !newData.exists() && root.child('clans').child($tag).child('m').child(auth.uid).child('r').val() > (data.child('r').val() == null ? 0 : data.child('r').val())) || (root.child('clans').child($tag).child('m').child(auth.uid).child('r').val() == 2 && data.exists() && newData.exists()))",
             ".validate": "newData.hasChildren(['n','ts'])",
             "n": {
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
             },
             "x": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+            },
+            "wn": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+            },
+            "el": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+            },
+            "mt": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+            },
+            "xt": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
             },
             "w": {
@@ -377,6 +440,9 @@
             },
             "ts": {
               ".validate": "newData.isNumber()"
+            },
+            "r": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2 && (newData.val() == data.val() || (!data.exists() && newData.val() == 0) || root.child('clans').child($tag).child('own').val() == auth.uid || root.child('clans').child($tag).child('m').child(auth.uid).child('r').val() == 2)"
             },
             "$other": {
               ".validate": false
@@ -402,7 +468,19 @@
             ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
           },
           "t": {
-            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+          },
+          "k": {
+            ".validate": "newData.isString() && newData.val().length <= 2"
+          },
+          "it": {
+            ".validate": "newData.isString() && newData.val().length <= 24"
+          },
+          "rp": {
+            ".validate": "newData.isString() && newData.val().length <= 9000"
+          },
+          "id": {
+            ".validate": "newData.isString() && newData.val().length <= 24"
           },
           "ts": {
             ".validate": "newData.isNumber()"
@@ -434,6 +512,139 @@
           "$other": {
             ".validate": false
           }
+        }
+      }
+    },
+    "clanwars": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "b",
+        "a"
+      ],
+      "$wid": {
+        ".write": "auth != null && ((!data.exists() && root.child('clans').child(newData.child('a').val()).child('own').val() == auth.uid) || (data.exists() && (root.child('clans').child(data.child('b').val()).child('own').val() == auth.uid || root.child('clans').child(data.child('a').val()).child('own').val() == auth.uid)))",
+        ".validate": "newData.hasChildren(['a','b','st','ts'])",
+        "a": {
+          ".validate": "newData.isString() && newData.val().length <= 4"
+        },
+        "b": {
+          ".validate": "newData.isString() && newData.val().length <= 4"
+        },
+        "an": {
+          ".validate": "newData.isString() && newData.val().length <= 16"
+        },
+        "bn": {
+          ".validate": "newData.isString() && newData.val().length <= 16"
+        },
+        "la": {
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "lb": {
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "st": {
+          ".validate": "newData.val() == 'p' || newData.val() == 'a'"
+        },
+        "s": {
+          ".validate": "newData.isNumber()"
+        },
+        "e": {
+          ".validate": "newData.isNumber()"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "pa": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && root.child('clanwars').child($wid).child('st').val() == 'a' && now <= root.child('clanwars').child($wid).child('e').val() + 120000 && root.child('clans').child(root.child('clanwars').child($wid).child('a').val()).child('m').child(auth.uid).exists()",
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 30000 && (!data.exists() || newData.val() >= data.val())"
+          }
+        },
+        "pb": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && root.child('clanwars').child($wid).child('st').val() == 'a' && now <= root.child('clanwars').child($wid).child('e').val() + 120000 && root.child('clans').child(root.child('clanwars').child($wid).child('b').val()).child('m').child(auth.uid).exists()",
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 30000 && (!data.exists() || newData.val() >= data.val())"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "pubprof": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid == $uid",
+        ".validate": "newData.hasChildren(['n','lv','jn'])",
+        "n": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+        },
+        "lv": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99"
+        },
+        "xp": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+        },
+        "jn": {
+          ".validate": "newData.isNumber()"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "cl": {
+          ".validate": "newData.isString() && newData.val().length <= 4"
+        },
+        "cn": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "cr": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+        },
+        "ti": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "cc": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "tc": {
+          ".validate": "newData.isString() && newData.val().length <= 80"
+        },
+        "bio": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "ev": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "evn": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+        },
+        "sv": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "svn": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+        },
+        "av": {
+          "s": {
+            ".validate": "newData.isString() && newData.val().length <= 9"
+          },
+          "k": {
+            ".validate": "newData.isString() && newData.val().length <= 9"
+          },
+          "p": {
+            ".validate": "newData.isString() && newData.val().length <= 9"
+          },
+          "$o": {
+            ".validate": false
+          }
+        },
+        "st": {
+          "$k": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+          }
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }
